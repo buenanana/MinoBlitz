@@ -147,8 +147,8 @@ function pressAction(action) {
     repeatClock = 0;
     dcdClock = 0;
     game.move(horizontalDirection);
-  } else if (action === "cw") game.rotate(1);
-  else if (action === "ccw") game.rotate(-1);
+  } else if (action === "cw") { game.rotate(1); dcdClock = settings.dcd / 60; }
+  else if (action === "ccw") { game.rotate(-1); dcdClock = settings.dcd / 60; }
   else if (action === "softDrop") held.add("softDrop");
   else if (action === "hardDrop") game.hardDrop();
   else if (action === "hold") game.hold();
