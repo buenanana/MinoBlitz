@@ -293,7 +293,7 @@ export class GameEngine {
     return cleared;
   }
 
-  update(deltaSeconds, softDropFactor = 20) {
+  update(deltaSeconds, softDropFactor = 20, softDropActive = false) {
     if (this.gameOver || this.paused) return;
     this.timeLeft = Math.max(0, this.timeLeft - deltaSeconds);
     if (this.timeLeft === 0) {
@@ -303,7 +303,7 @@ export class GameEngine {
 
     this.dropTimer += deltaSeconds;
     const automaticFallInterval = 0.8; // Internal game pacing, not a player setting.
-    const interval = automaticFallInterval / Math.max(1, softDropFactor);
+    const interval = softDropActive ? automaticFallInterval / Math.max(1, softDropFactor) : automaticFallInterval;
     if (this.dropTimer >= interval) {
       this.dropTimer = 0;
       this.stepDown();
