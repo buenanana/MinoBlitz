@@ -269,6 +269,14 @@ button:focus-visible {
   border-radius: 8px;
 }
 
+.goal-label {
+  padding: 13px 0 7px;
+  color: var(--accent);
+  font-size: 19px;
+  font-weight: 1000;
+  font-variant-numeric: tabular-nums;
+}
+
 .mini-piece-card canvas {
   width: 72px;
   height: 54px;
