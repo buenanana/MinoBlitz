@@ -1,310 +1,336 @@
 // STACK BLITZ INTERFACE
-// This file connects the game engine to the page.
-// Most visual changes belong in style.css or index.html, not here.
+// This file connects the game engine to the page. Visual design lives in style.css.
 
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_HEIGHT } from "./game.js";
 
-// Find an HTML element by its ID. Keeping these in one place makes the UI
-// easier to connect and helps avoid repeating document.getElementById everywhere.
-const element = id => document.getElementById(id);
-
+const $ = id => document.getElementById(id);
 const ui = {
-  home: element("home-screen"),
-  game: element("game-screen"),
-  pause: element("pause-overlay"),
-  results: element("results-overlay"),
-  help: element("help-overlay"),
-  play: element("play-button"),
-  howTo: element("how-to-button"),
-  closeHelp: element("close-help-button"),
-  pauseButton: element("pause-button"),
-  resume: element("resume-button"),
-  quit: element("quit-button"),
-  replay: element("replay-button"),
-  homeButton: element("home-button"),
-  timer: element("timer"),
-  score: element("score"),
-  best: element("best-score"),
-  homeBest: element("home-best-score"),
-  lines: element("lines"),
-  finalScore: element("final-score"),
-  resultBest: element("result-best-score"),
-  resultHeading: element("result-heading"),
-  board: element("game-canvas"),
-  next: element("next-canvas"),
+  home: $("home-screen"), game: $("game-screen"), pause: $("pause-overlay"),
+  results: $("results-overlay"), help: $("help-overlay"), settings: $("settings-overlay"),
+  play: $("play-button"), howTo: $("how-to-button"), closeHelp: $("close-help-button"),
+  settingsButton: $("settings-button"), closeSettings: $("close-settings-button"),
+  pauseButton: $("pause-button"), resume: $("resume-button"), quit: $("quit-button"),
+  replay: $("replay-button"), homeButton: $("home-button"), timer: $("timer"),
+  score: $("score"), best: $("best-score"), homeBest: $("home-best-score"),
+  lines: $("lines"), finalScore: $("final-score"), resultBest: $("result-best-score"),
+  resultHeading: $("result-heading"), board: $("game-canvas"),
+  hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")]
 };
 
 const context = ui.board.getContext("2d");
-const nextContext = ui.next.getContext("2d");
+const holdContext = ui.hold.getContext("2d");
+const nextContexts = ui.queue.map(canvas => canvas.getContext("2d"));
 const game = new GameEngine();
 
-// EDIT: Change the storage key only if you intentionally want to reset saved scores.
 const BEST_SCORE_KEY = "stack-blitz-best-score";
-let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
+const SETTINGS_KEY = "stack-blitz-settings";
+const ACTIONS = ["left", "right", "cw", "ccw", "softDrop", "hardDrop", "hold", "pause"];
+const DEFAULT_KEYS = {
+  left: "ArrowLeft", right: "ArrowRight", cw: "ArrowUp",
+  ccw: "z", softDrop: "ArrowDown", hardDrop: " ", hold: "c", pause: "Escape"
+};
+const DEFAULT_TOUCH = ["left", "ccw", "cw", "right", "hold", "softDrop", "hardDrop"];
 
+function defaultSettings() {
+  return { das: 10, arr: 2, dcd: 0, sdf: 20, keys: { ...DEFAULT_KEYS }, touch: [...DEFAULT_TOUCH] };
+}
+let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
+settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
+settings.touch = Array.isArray(settings.touch) ? settings.touch : [...DEFAULT_TOUCH];
+
+let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
 let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
+let waitingForBind = null;
+const held = new Set();
+let horizontalDirection = 0;
+let horizontalCharge = 0;
+let repeatClock = 0;
+let dcdClock = 0;
+let previousPiece = null;
 
-// Show one screen and hide the others.
-function showScreen(screenName) {
-  ui.home.hidden = screenName !== "home";
-  ui.game.hidden = screenName !== "game";
+function saveSettings() {
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+  renderSettings();
 }
-
+function formatTime(seconds) {
+  const whole = Math.ceil(seconds);
+  return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
+}
+function showScreen(name) {
+  ui.home.hidden = name !== "home";
+  ui.game.hidden = name !== "game";
+}
 function updateBestScore() {
   if (game.score > bestScore) {
     bestScore = game.score;
     localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
   }
-
   ui.best.textContent = bestScore.toLocaleString();
   ui.homeBest.textContent = bestScore.toLocaleString();
   ui.resultBest.textContent = bestScore.toLocaleString();
 }
-
 function updateHUD() {
   ui.score.textContent = game.score.toLocaleString();
   ui.lines.textContent = game.lines;
   ui.timer.textContent = formatTime(game.timeLeft);
   updateBestScore();
 }
-
-function formatTime(seconds) {
-  const wholeSeconds = Math.ceil(seconds);
-  const minutes = Math.floor(wholeSeconds / 60);
-  const remainder = wholeSeconds % 60;
-  return minutes + ":" + String(remainder).padStart(2, "0");
-}
-
-// Draw one block cell. The CSS controls the canvas size; this function
-// controls the little gaps and highlights inside each block.
 function drawCell(ctx, x, y, size, color, gap = 2) {
   ctx.fillStyle = color;
   ctx.fillRect(x + gap, y + gap, size - gap * 2, size - gap * 2);
-
-  ctx.fillStyle = "rgba(255, 255, 255, 0.22)";
-  ctx.fillRect(x + gap, y + gap, size - gap * 2, Math.max(2, size * 0.1));
+  ctx.fillStyle = "rgba(255,255,255,.22)";
+  ctx.fillRect(x + gap, y + gap, size - gap * 2, Math.max(2, size * .1));
 }
-
 function drawBoard() {
-  const width = ui.board.width;
-  const height = ui.board.height;
-  const cellWidth = width / BOARD_WIDTH;
-  const cellHeight = height / BOARD_HEIGHT;
-
-  context.clearRect(0, 0, width, height);
-
-  // EDIT: This is the board's background color.
+  const w = ui.board.width, h = ui.board.height;
+  const cw = w / BOARD_WIDTH, ch = h / BOARD_HEIGHT;
+  context.clearRect(0, 0, w, h);
   context.fillStyle = "#101a34";
-  context.fillRect(0, 0, width, height);
-
-  // Draw the faint grid behind the blocks.
-  context.strokeStyle = "rgba(120, 160, 220, 0.13)";
+  context.fillRect(0, 0, w, h);
+  context.strokeStyle = "rgba(120,160,220,.13)";
   context.lineWidth = 1;
-  for (let col = 0; col <= BOARD_WIDTH; col++) {
-    context.beginPath();
-    context.moveTo(col * cellWidth, 0);
-    context.lineTo(col * cellWidth, height);
-    context.stroke();
+  for (let x = 0; x <= BOARD_WIDTH; x++) {
+    context.beginPath(); context.moveTo(x * cw, 0); context.lineTo(x * cw, h); context.stroke();
   }
-  for (let row = 0; row <= BOARD_HEIGHT; row++) {
-    context.beginPath();
-    context.moveTo(0, row * cellHeight);
-    context.lineTo(width, row * cellHeight);
-    context.stroke();
+  for (let y = 0; y <= BOARD_HEIGHT; y++) {
+    context.beginPath(); context.moveTo(0, y * ch); context.lineTo(w, y * ch); context.stroke();
   }
+  game.board.forEach((row, y) => row.forEach((color, x) => {
+    if (color) drawCell(context, x * cw, y * ch, cw, color);
+  }));
 
-  // Draw blocks that have already landed.
-  game.board.forEach((row, y) => {
-    row.forEach((color, x) => {
-      if (color) drawCell(context, x * cellWidth, y * cellHeight, cellWidth, color);
-    });
-  });
-
-  // Draw a translucent landing guide (ghost piece).
   const piece = game.currentPiece;
   let ghostY = piece.y;
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
-
-  piece.shape.forEach((row, y) => {
-    row.forEach((filled, x) => {
-      if (!filled) return;
-      context.fillStyle = "rgba(255, 255, 255, 0.16)";
-      context.fillRect(
-        (piece.x + x) * cellWidth + 2,
-        (ghostY + y) * cellHeight + 2,
-        cellWidth - 4,
-        cellHeight - 4
-      );
-    });
-  });
-
-  // Draw the active falling block.
-  piece.shape.forEach((row, y) => {
-    row.forEach((filled, x) => {
-      if (filled) drawCell(context, (piece.x + x) * cellWidth, (piece.y + y) * cellHeight, cellWidth, piece.color);
-    });
-  });
+  piece.shape.forEach((row, y) => row.forEach((filled, x) => {
+    if (!filled) return;
+    context.fillStyle = "rgba(255,255,255,.16)";
+    context.fillRect((piece.x + x) * cw + 2, (ghostY + y) * ch + 2, cw - 4, ch - 4);
+  }));
+  piece.shape.forEach((row, y) => row.forEach((filled, x) => {
+    if (filled) drawCell(context, (piece.x + x) * cw, (piece.y + y) * ch, cw, piece.color);
+  }));
 }
-
-function drawMiniPiece(ctx, canvas, piece) {
+function drawMini(ctx, canvas, piece) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
   if (!piece) return;
-
-  const cellSize = 17;
-  const shapeWidth = piece.shape[0].length * cellSize;
-  const shapeHeight = piece.shape.length * cellSize;
-  const startX = (canvas.width - shapeWidth) / 2;
-  const startY = (canvas.height - shapeHeight) / 2;
-
-  piece.shape.forEach((row, y) => {
-    row.forEach((filled, x) => {
-      if (filled) drawCell(ctx, startX + x * cellSize, startY + y * cellSize, cellSize, piece.color, 1);
-    });
-  });
+  const cell = Math.min(16, canvas.width / (piece.shape[0].length + 1), canvas.height / (piece.shape.length + 1));
+  const x0 = (canvas.width - piece.shape[0].length * cell) / 2;
+  const y0 = (canvas.height - piece.shape.length * cell) / 2;
+  piece.shape.forEach((row, y) => row.forEach((filled, x) => {
+    if (filled) drawCell(ctx, x0 + x * cell, y0 + y * cell, cell, piece.color, 1);
+  }));
 }
-
 function render() {
   drawBoard();
-  drawMiniPiece(nextContext, ui.next, game.nextPiece);
+  drawMini(holdContext, ui.hold, game.holdPiece);
+  game.queue.slice(0, 5).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
   updateHUD();
 }
-
 function finishRound() {
   if (resultShown) return;
   resultShown = true;
   cancelAnimationFrame(animationId);
   updateBestScore();
-
   ui.finalScore.textContent = game.score.toLocaleString();
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
 }
+function pressAction(action) {
+  if (game.paused || game.gameOver) return;
+  if (action === "left" || action === "right") {
+    horizontalDirection = action === "left" ? -1 : 1;
+    horizontalCharge = 0;
+    repeatClock = 0;
+    dcdClock = 0;
+    game.move(horizontalDirection);
+  } else if (action === "cw") game.rotate(1);
+  else if (action === "ccw") game.rotate(-1);
+  else if (action === "softDrop") held.add("softDrop");
+  else if (action === "hardDrop") game.hardDrop();
+  else if (action === "hold") game.hold();
+  else if (action === "pause") pauseRound();
+  render();
+}
+function releaseAction(action) {
+  if (action === "left" || action === "right") {
+    if (horizontalDirection === (action === "left" ? -1 : 1)) {
+      horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0;
+    }
+  }
+  if (action === "softDrop") held.delete("softDrop");
+}
+function updateHandling(delta) {
+  if (!horizontalDirection || game.paused || game.gameOver) return;
+  const pieceChanged = previousPiece !== game.currentPiece;
+  if (pieceChanged) {
+    previousPiece = game.currentPiece;
+    horizontalCharge = 0;
+    repeatClock = 0;
+    dcdClock = settings.dcd / 60;
+  }
+  if (dcdClock > 0) { dcdClock = Math.max(0, dcdClock - delta); return; }
 
+  horizontalCharge += delta;
+  const dasSeconds = settings.das / 60;
+  if (horizontalCharge < dasSeconds) return;
+  if (settings.arr === 0) {
+    while (game.move(horizontalDirection)) {}
+    repeatClock = 0;
+  } else {
+    repeatClock += delta;
+    const arrSeconds = settings.arr / 60;
+    while (repeatClock >= arrSeconds) {
+      repeatClock -= arrSeconds;
+      if (!game.move(horizontalDirection)) break;
+    }
+  }
+}
 function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
-  const deltaSeconds = Math.min((timestamp - previousFrame) / 1000, 0.05);
+  const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
-
-  game.update(deltaSeconds);
+  updateHandling(delta);
+  game.update(delta, settings.sdf, held.has("softDrop"));
   render();
-
-  if (game.gameOver) {
-    finishRound();
-    return;
-  }
-
+  if (game.gameOver) { finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
 }
-
 function startRound() {
   cancelAnimationFrame(animationId);
   game.reset();
   previousFrame = 0;
-  resultShown = false;
-  ui.pause.hidden = true;
-  ui.results.hidden = true;
-  showScreen("game");
-  render();
+  previousPiece = game.currentPiece;
+  horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0; dcdClock = 0;
+  held.clear(); resultShown = false;
+  ui.pause.hidden = true; ui.results.hidden = true;
+  showScreen("game"); render();
   animationId = requestAnimationFrame(gameLoop);
 }
-
 function pauseRound() {
   game.togglePause();
   ui.pause.hidden = !game.paused;
-
   if (!game.paused) {
     previousFrame = 0;
     animationId = requestAnimationFrame(gameLoop);
-  } else {
-    cancelAnimationFrame(animationId);
-  }
+  } else cancelAnimationFrame(animationId);
 }
-
 function returnHome() {
   cancelAnimationFrame(animationId);
-  ui.pause.hidden = true;
-  ui.results.hidden = true;
+  held.clear(); horizontalDirection = 0;
+  ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
 }
-
-// Handle a control action from either the keyboard or touch buttons.
-function handleControl(action) {
-  if (game.paused || game.gameOver) return;
-
-  if (action === "left") game.move(-1);
-  if (action === "right") game.move(1);
-  if (action === "rotate") game.rotate();
-  if (action === "down") game.softDrop();
-  if (action === "drop") game.hardDrop();
-
-  render();
+function renderSettings() {
+  ["das", "arr", "dcd", "sdf"].forEach(name => {
+    const input = $(name + "-setting");
+    const output = $(name + "-value");
+    input.value = settings[name];
+    output.textContent = settings[name];
+  });
+  const list = $("keybind-list");
+  list.innerHTML = "";
+  ACTIONS.forEach(action => {
+    const row = document.createElement("div");
+    row.className = "bind-row";
+    const label = document.createElement("span");
+    label.textContent = actionLabels[action];
+    const button = document.createElement("button");
+    button.className = "bind-button";
+    button.textContent = waitingForBind === action ? "PRESS A KEY..." : displayKey(settings.keys[action]);
+    button.addEventListener("click", () => { waitingForBind = action; renderSettings(); });
+    row.append(label, button); list.append(row);
+  });
+  const touchList = $("touch-bind-list");
+  touchList.innerHTML = "";
+  settings.touch.forEach((action, index) => {
+    const row = document.createElement("label");
+    row.className = "bind-row";
+    const title = document.createElement("span");
+    title.textContent = "Button " + (index + 1);
+    const select = document.createElement("select");
+    ACTIONS.filter(a => a !== "pause").forEach(optionAction => {
+      const option = document.createElement("option");
+      option.value = optionAction; option.textContent = actionLabels[optionAction];
+      select.append(option);
+    });
+    select.value = action;
+    select.addEventListener("change", () => { settings.touch[index] = select.value; saveSettings(); });
+    row.append(title, select); touchList.append(row);
+  });
+}
+const actionLabels = {
+  left: "Move left", right: "Move right", cw: "Rotate clockwise", ccw: "Rotate counterclockwise",
+  softDrop: "Soft drop", hardDrop: "Hard drop", hold: "Hold", pause: "Pause"
+};
+function displayKey(key) {
+  if (key === " ") return "Space";
+  if (key.startsWith("Arrow")) return key.replace("Arrow", "");
+  return key.length === 1 ? key.toUpperCase() : key;
 }
 
-// Main menu buttons.
 ui.play.addEventListener("click", startRound);
 ui.replay.addEventListener("click", startRound);
 ui.pauseButton.addEventListener("click", pauseRound);
 ui.resume.addEventListener("click", pauseRound);
 ui.quit.addEventListener("click", returnHome);
 ui.homeButton.addEventListener("click", returnHome);
-
 ui.howTo.addEventListener("click", () => { ui.help.hidden = false; });
 ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
-
-// On-screen controls.
-document.querySelectorAll("[data-control]").forEach(button => {
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    handleControl(button.dataset.control);
+ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
+ui.closeSettings.addEventListener("click", () => { ui.settings.hidden = true; waitingForBind = null; });
+$("reset-settings-button").addEventListener("click", () => { settings = defaultSettings(); waitingForBind = null; saveSettings(); });
+["das", "arr", "dcd", "sdf"].forEach(name => {
+  $(name + "-setting").addEventListener("input", event => {
+    settings[name] = Number(event.target.value);
+    $(name + "-value").textContent = settings[name];
+    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
   });
 });
 
-// Keyboard controls for Chromebook and desktop browsers.
-window.addEventListener("keydown", event => {
-  const key = event.key.toLowerCase();
-  const controls = {
-    arrowleft: "left", a: "left",
-    arrowright: "right", d: "right",
-    arrowup: "rotate", w: "rotate",
-    arrowdown: "down", s: "down",
-    " ": "drop"
-  };
-
-  if (key === "p" || key === "escape") {
-    if (!ui.game.hidden && ui.results.hidden) pauseRound();
-    return;
-  }
-
-  if (controls[key]) {
+ui.touchControls = $("touch-controls");
+ui.touchControls.querySelectorAll("button").forEach((button, index) => {
+  button.addEventListener("pointerdown", event => {
     event.preventDefault();
-    handleControl(controls[key]);
-  }
+    button.setPointerCapture(event.pointerId);
+    pressAction(settings.touch[index]);
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
+    button.addEventListener(type, () => releaseAction(settings.touch[index]));
+  });
 });
 
-// Simple swipe controls for playing directly on the board.
-let touchStart = null;
-ui.board.addEventListener("pointerdown", event => {
-  touchStart = { x: event.clientX, y: event.clientY };
+window.addEventListener("keydown", event => {
+  if (waitingForBind) {
+    event.preventDefault();
+    settings.keys[waitingForBind] = event.key;
+    waitingForBind = null; saveSettings(); return;
+  }
+  if (event.repeat) return;
+  const action = ACTIONS.find(name => settings.keys[name].toLowerCase() === event.key.toLowerCase());
+  if (action) { event.preventDefault(); pressAction(action); }
 });
+window.addEventListener("keyup", event => {
+  const action = ACTIONS.find(name => settings.keys[name].toLowerCase() === event.key.toLowerCase());
+  if (action) releaseAction(action);
+});
+window.addEventListener("blur", () => { held.clear(); horizontalDirection = 0; });
+
+let pointerStart = null;
+ui.board.addEventListener("pointerdown", event => { pointerStart = { x: event.clientX, y: event.clientY }; });
 ui.board.addEventListener("pointerup", event => {
-  if (!touchStart) return;
-
-  const deltaX = event.clientX - touchStart.x;
-  const deltaY = event.clientY - touchStart.y;
-  touchStart = null;
-
-  if (Math.max(Math.abs(deltaX), Math.abs(deltaY)) < 18) {
-    handleControl("rotate");
-  } else if (Math.abs(deltaX) > Math.abs(deltaY)) {
-    handleControl(deltaX > 0 ? "right" : "left");
-  } else {
-    handleControl(deltaY > 0 ? "down" : "rotate");
-  }
+  if (!pointerStart) return;
+  const dx = event.clientX - pointerStart.x, dy = event.clientY - pointerStart.y;
+  pointerStart = null;
+  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) pressAction("cw");
+  else if (Math.abs(dx) > Math.abs(dy)) pressAction(dx > 0 ? "right" : "left");
+  else pressAction(dy > 0 ? "softDrop" : "ccw");
+  releaseAction("softDrop");
 });
 
-// Keep the best score visible on the home screen.
+renderSettings();
 updateBestScore();
 showScreen("home");
