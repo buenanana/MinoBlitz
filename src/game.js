@@ -8,6 +8,7 @@ export const BOARD_HEIGHT = BOARD_VISIBLE_HEIGHT + BUFFER_ROWS;
 export const ROUND_LENGTH_SECONDS = 120;
 
 const LOCK_DELAY_SECONDS = 0.5;
+const PLACEMENT_LIMIT = 6;
 const MAX_LOCK_RESETS = 15;
 
 // SRS uses fixed square rotation boxes so every piece keeps its proper pivot.
@@ -257,7 +258,7 @@ export class GameEngine {
     this.holdUsed = true;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.gameOver = true;
+    if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
     return true;
   }
 
@@ -349,7 +350,7 @@ export class GameEngine {
         const y = piece.y + row;
         const x = piece.x + col;
         if (y < 0) {
-          this.gameOver = true;
+          this.clearTopFiveVisibleRows();
           return;
         }
 
@@ -359,11 +360,8 @@ export class GameEngine {
       }
     }
 
-    // Lock-out: a piece that locks entirely above the visible playfield ends the round.
-    if (maxY < BUFFER_ROWS) {
-      this.gameOver = true;
-      return;
-    }
+    // Top-out is a setback: erase the top five visible rows and continue.
+    if (maxY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     const cleared = this.clearLines();
     this.applyScore(cleared, spin);
@@ -371,7 +369,41 @@ export class GameEngine {
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.gameOver = true;
+    if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
+  }
+
+  clearTopFiveVisibleRows() {
+    for (let y = BUFFER_ROWS; y < Math.min(BUFFER_ROWS + 5, BOARD_HEIGHT); y++) this.board[y].fill(null);
+    if (this.currentPiece && this.collides(this.currentPiece)) this.currentPiece.y = Math.max(0, this.currentPiece.y - 5);
+  }
+
+  getPlacementOptions(limit = PLACEMENT_LIMIT) {
+    const start = { x:this.currentPiece.x, y:this.currentPiece.y, rotation:this.currentPiece.rotation, shape:copyShape(this.currentPiece.shape), path:[] };
+    const queue = [start], seen = new Set([start.x + ',' + start.y + ',' + start.rotation]), options = [], found = new Set();
+    const key = p => p.x + ',' + p.y + ',' + p.rotation;
+    while (queue.length && options.length < limit) {
+      const p = queue.shift();
+      const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
+      if (this.collides(probe, 0, 1)) {
+        if (!found.has(key(p))) { found.add(key(p)); options.push({ x:p.x, y:p.y, rotation:p.rotation, shape:copyShape(p.shape), path:p.path }); }
+        continue;
+      }
+      const moves = [{a:'left',dx:-1,dy:0},{a:'right',dx:1,dy:0},{a:'down',dx:0,dy:1},{a:'cw',rot:1},{a:'ccw',rot:-1}];
+      for (const m of moves) {
+        const n = { ...probe, shape:copyShape(p.shape) };
+        if (m.rot) {
+          if (n.name === 'O') continue;
+          const from=n.rotation, to=(from+(m.rot===1?1:3))%4, shape=rotateMatrix(n.shape,m.rot);
+          const table=n.name==='I'?I_KICKS:JLSTZ_KICKS, kicks=table[from+'>'+to];
+          let ok=false;
+          for (const kick of kicks) { const dx=kick[0], dy=-kick[1]; if (!this.collides(n,dx,dy,shape)) { n.x+=dx; n.y+=dy; n.shape=shape; n.rotation=to; ok=true; break; } }
+          if (!ok) continue;
+        } else { if (this.collides(n,m.dx,m.dy)) continue; n.x+=m.dx; n.y+=m.dy; }
+        const k=key(n); if (seen.has(k)) continue; seen.add(k);
+        queue.push({x:n.x,y:n.y,rotation:n.rotation,shape:n.shape,path:p.path.concat(m.a)});
+      }
+    }
+    return options;
   }
 
   applyScore(cleared, spin) {
@@ -427,7 +459,7 @@ export class GameEngine {
 
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
-    const automaticFallInterval = 0.8;
+    const automaticFallInterval = 1;
     const interval = softDropActive
       ? automaticFallInterval / Math.max(1, softDropFactor)
       : automaticFallInterval;
