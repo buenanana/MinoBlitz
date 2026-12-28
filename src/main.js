@@ -2,6 +2,7 @@
 // This file connects the game engine to the page.
 // Most visual changes belong in style.css or index.html, not here.
 
+import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_HEIGHT } from "./game.js";
 
 // Find an HTML element by its ID. Keeping these in one place makes the UI
