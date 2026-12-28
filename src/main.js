@@ -2,7 +2,7 @@
 // This file connects the game engine to the page. Visual design lives in style.css.
 
 import "./style.css";
-import { GameEngine, BOARD_WIDTH, BOARD_HEIGHT } from "./game.js";
+import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 
 const $ = id => document.getElementById(id);
 const ui = {
@@ -86,32 +86,42 @@ function drawCell(ctx, x, y, size, color, gap = 2) {
 }
 function drawBoard() {
   const w = ui.board.width, h = ui.board.height;
-  const cw = w / BOARD_WIDTH, ch = h / BOARD_HEIGHT;
+  const cw = w / BOARD_WIDTH, ch = h / BOARD_VISIBLE_HEIGHT;
   context.clearRect(0, 0, w, h);
   context.fillStyle = "#101a34";
   context.fillRect(0, 0, w, h);
+
+  // The engine has a hidden 20-row buffer above the visible playfield.
   context.strokeStyle = "rgba(120,160,220,.13)";
   context.lineWidth = 1;
   for (let x = 0; x <= BOARD_WIDTH; x++) {
     context.beginPath(); context.moveTo(x * cw, 0); context.lineTo(x * cw, h); context.stroke();
   }
-  for (let y = 0; y <= BOARD_HEIGHT; y++) {
+  for (let y = 0; y <= BOARD_VISIBLE_HEIGHT; y++) {
     context.beginPath(); context.moveTo(0, y * ch); context.lineTo(w, y * ch); context.stroke();
   }
-  game.board.forEach((row, y) => row.forEach((color, x) => {
+
+  game.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
     if (color) drawCell(context, x * cw, y * ch, cw, color);
   }));
 
   const piece = game.currentPiece;
   let ghostY = piece.y;
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
+
+  // Only draw cells that are inside the visible 20-row area.
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    if (!filled) return;
+    const boardY = ghostY + y;
+    const screenY = boardY - BUFFER_ROWS;
+    if (!filled || screenY < 0 || screenY >= BOARD_VISIBLE_HEIGHT) return;
     context.fillStyle = "rgba(255,255,255,.16)";
-    context.fillRect((piece.x + x) * cw + 2, (ghostY + y) * ch + 2, cw - 4, ch - 4);
+    context.fillRect((piece.x + x) * cw + 2, screenY * ch + 2, cw - 4, ch - 4);
   }));
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    if (filled) drawCell(context, (piece.x + x) * cw, (piece.y + y) * ch, cw, piece.color);
+    const screenY = piece.y + y - BUFFER_ROWS;
+    if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
+      drawCell(context, (piece.x + x) * cw, screenY * ch, cw, piece.color);
+    }
   }));
 }
 function drawMini(ctx, canvas, piece) {
