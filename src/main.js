@@ -33,12 +33,10 @@ const ui = {
   resultHeading: element("result-heading"),
   board: element("game-canvas"),
   next: element("next-canvas"),
-  hold: element("hold-canvas")
 };
 
 const context = ui.board.getContext("2d");
 const nextContext = ui.next.getContext("2d");
-const holdContext = ui.hold.getContext("2d");
 const game = new GameEngine();
 
 // EDIT: Change the storage key only if you intentionally want to reset saved scores.
