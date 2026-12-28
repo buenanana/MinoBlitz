@@ -3,94 +3,147 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#10182f" />
+  <meta name="theme-color" content="#090d20" />
   <meta name="description" content="Stack Blitz, a fast-paced falling-block arcade game." />
   <title>Stack Blitz</title>
 </head>
 <body>
   <main class="app-shell">
+    <!-- HOME: main menu and the main entry point into a round. -->
     <section id="home-screen" class="screen home-screen">
       <header class="top-bar">
-        <span class="small-brand">STACK BLITZ</span>
-        <button id="settings-button" class="text-button">SETTINGS</button>
+        <div class="brand-lockup">
+          <span class="brand-mark">SB</span>
+          <span class="small-brand">STACK <b>BLITZ</b></span>
+        </div>
+        <button id="settings-button" class="text-button">OPTIONS</button>
       </header>
-      <div class="hero-panel">
-        <p class="hero-kicker">THE ARCADE BLOCK RUSH</p>
-        <h1>STACK <span>BLITZ</span></h1>
-        <p class="hero-subtitle">DROP FAST. CLEAR LINES. CHASE YOUR BEST.</p>
+
+      <div class="home-hero">
+        <p class="hero-kicker">THE TWO-MINUTE BLOCK RUSH</p>
+        <h1>STACK<br><span>BLITZ</span></h1>
+        <p class="hero-subtitle">BUILD YOUR STACK. BREAK YOUR RECORD.</p>
+        <div class="hero-rule"><span></span><i></i><span></span></div>
       </div>
-      <div class="home-actions">
-        <button id="play-button" class="button button-primary button-large">PLAY</button>
-        <button id="how-to-button" class="button button-secondary">HOW TO PLAY</button>
+
+      <div class="home-grid">
+        <article class="menu-tile play-tile">
+          <div class="tile-art tile-art-play"><span>▶</span></div>
+          <div class="tile-copy">
+            <span class="tile-eyebrow">120 SECONDS</span>
+            <h2>READY?</h2>
+            <p>One round. One high score.</p>
+          </div>
+          <button id="play-button" class="button button-primary">PLAY BLITZ <span>▶</span></button>
+        </article>
+
+        <article class="menu-tile record-tile">
+          <div class="tile-art tile-art-record"><span>★</span></div>
+          <div class="tile-copy">
+            <span class="tile-eyebrow">PERSONAL RECORD</span>
+            <h2 id="home-best-score">0</h2>
+            <p>YOUR BEST SCORE</p>
+          </div>
+        </article>
+
+        <article class="menu-tile guide-tile">
+          <div class="tile-copy">
+            <span class="tile-eyebrow">NEW HERE?</span>
+            <h2>LEARN THE MOVES</h2>
+            <p>Controls, rotations and scoring basics.</p>
+          </div>
+          <button id="how-to-button" class="button button-secondary">HOW TO PLAY <span>↗</span></button>
+        </article>
       </div>
-      <p class="best-score">BEST SCORE <strong id="home-best-score">0</strong></p>
+      <footer class="home-footer"><span>STACK BLITZ</span><span>ARCADE MODE · 2:00</span></footer>
     </section>
 
+    <!-- GAME: board in the middle, hold and next pieces beside it. -->
     <section id="game-screen" class="screen game-screen" hidden>
       <header class="game-header">
         <button id="pause-button" class="icon-button" aria-label="Pause game">Ⅱ</button>
         <div class="game-title">
-          <span class="small-brand">STACK BLITZ</span>
-          <span class="round-label">2-MINUTE ROUND</span>
+          <span class="small-brand">STACK <b>BLITZ</b></span>
+          <span class="round-label">TWO-MINUTE BLITZ</span>
         </div>
-        <span id="timer" class="timer">2:00</span>
+        <div class="timer-panel"><span>TIME</span><strong id="timer" class="timer">2:00</strong></div>
       </header>
+
       <div class="score-strip">
         <div class="stat"><span>SCORE</span><strong id="score">0</strong></div>
         <div class="stat"><span>BEST</span><strong id="best-score">0</strong></div>
         <div class="stat"><span>LINES</span><strong id="lines">0</strong></div>
       </div>
 
-      <div class="game-info-row">
-        <div class="mini-piece-card">
-          <span class="mini-label">HOLD</span>
-          <canvas id="hold-canvas" width="80" height="64"></canvas>
-        </div>
-        <div class="mini-piece-card next-card">
-          <span class="mini-label">NEXT</span>
-          <div id="next-queue" class="next-queue">
-            <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
-            <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
-            <canvas width="72" height="48"></canvas>
+      <div class="playfield-layout">
+        <aside class="side-column left-column">
+          <div class="side-card hold-card">
+            <span class="mini-label">HOLD</span>
+            <canvas id="hold-canvas" width="80" height="64"></canvas>
           </div>
+          <div class="side-note"><span class="note-symbol">↻</span><span>PLAN<br>AHEAD</span></div>
+        </aside>
+
+        <div class="board-column">
+          <div class="board-topline"><span>PLAYFIELD</span><span>10 × 20</span></div>
+          <div class="board-frame">
+            <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
+          </div>
+          <div class="board-bottomline"><span>STACK SMART</span><span>DROP FAST</span></div>
         </div>
+
+        <aside class="side-column right-column">
+          <div class="side-card next-card">
+            <span class="mini-label">NEXT</span>
+            <div id="next-queue" class="next-queue">
+              <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
+              <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
+              <canvas width="72" height="48"></canvas>
+            </div>
+          </div>
+          <div class="side-note"><span class="note-symbol">✦</span><span>CHASE<br>THE SCORE</span></div>
+        </aside>
       </div>
 
-      <div class="board-frame">
-        <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
-      </div>
       <nav id="touch-controls" class="touch-controls" aria-label="Game controls">
-        <button class="control-button" data-control="left">◀</button>
-        <button class="control-button" data-control="ccw">↶</button>
-        <button class="control-button" data-control="cw">↻</button>
-        <button class="control-button" data-control="right">▶</button>
+        <button class="control-button" data-control="left" aria-label="Move left">◀</button>
+        <button class="control-button" data-control="ccw" aria-label="Rotate counterclockwise">↶</button>
+        <button class="control-button" data-control="cw" aria-label="Rotate clockwise">↻</button>
+        <button class="control-button" data-control="right" aria-label="Move right">▶</button>
         <button class="control-button" data-control="hold">HOLD</button>
         <button class="control-button" data-control="softDrop">▼</button>
         <button class="control-button control-drop" data-control="hardDrop">DROP</button>
       </nav>
     </section>
 
-    <section id="pause-overlay" class="overlay" hidden>
-      <div class="dialog">
-        <p class="dialog-kicker">TAKE A BREATHER</p><h2>PAUSED</h2>
-        <button id="resume-button" class="button button-primary">RESUME</button>
-        <button id="quit-button" class="button button-secondary">QUIT ROUND</button>
+    <!-- PAUSE: full-screen treatment inspired by the reference's strong hierarchy. -->
+    <section id="pause-overlay" class="overlay pause-overlay" hidden>
+      <div class="overlay-heading"><span>STACK BLITZ</span><i></i><span>ROUND IN PROGRESS</span></div>
+      <div class="dialog pause-dialog">
+        <p class="dialog-kicker">TAKE A BREATHER</p>
+        <h2>PAUSED</h2>
+        <p class="dialog-description">Your stack is waiting right where you left it.</p>
+        <button id="resume-button" class="button button-primary">RESUME ROUND <span>▶</span></button>
+        <button id="quit-button" class="button button-secondary">RETURN TO MENU</button>
       </div>
+      <div class="overlay-foot">THE CLOCK IS STOPPED</div>
     </section>
 
     <section id="results-overlay" class="overlay" hidden>
-      <div class="dialog">
-        <p class="dialog-kicker">ROUND COMPLETE</p><h2 id="result-heading">NICE RUN!</h2>
-        <p class="result-caption">YOUR SCORE</p><strong id="final-score" class="final-score">0</strong>
-        <p class="result-best">BEST: <span id="result-best-score">0</span></p>
-        <button id="replay-button" class="button button-primary">PLAY AGAIN</button>
+      <div class="overlay-heading"><span>STACK BLITZ</span><i></i><span>ROUND COMPLETE</span></div>
+      <div class="dialog results-dialog">
+        <p class="dialog-kicker">THAT'S THE ROUND</p><h2 id="result-heading">NICE RUN!</h2>
+        <p class="result-caption">FINAL SCORE</p><strong id="final-score" class="final-score">0</strong>
+        <p class="result-best">PERSONAL BEST: <span id="result-best-score">0</span></p>
+        <button id="replay-button" class="button button-primary">PLAY AGAIN <span>▶</span></button>
         <button id="home-button" class="button button-secondary">MAIN MENU</button>
       </div>
+      <div class="overlay-foot">ONE MORE ROUND?</div>
     </section>
 
     <section id="help-overlay" class="overlay" hidden>
       <div class="dialog help-dialog">
-        <button id="close-help-button" class="dialog-close">×</button>
+        <button id="close-help-button" class="dialog-close" aria-label="Close">×</button>
         <p class="dialog-kicker">QUICK GUIDE</p><h2>HOW TO PLAY</h2>
         <p>Clear lines, build combos and score as much as possible before the two-minute round ends.</p>
         <ul>
@@ -100,26 +153,27 @@
       </div>
     </section>
 
-    <section id="settings-overlay" class="overlay" hidden>
+    <section id="settings-overlay" class="overlay settings-overlay" hidden>
       <div class="dialog settings-dialog">
-        <button id="close-settings-button" class="dialog-close">×</button>
-        <p class="dialog-kicker">TUNE YOUR CONTROLS</p><h2>SETTINGS</h2>
+        <button id="close-settings-button" class="dialog-close" aria-label="Close">×</button>
+        <p class="dialog-kicker">MAKE IT FEEL RIGHT</p><h2>OPTIONS</h2>
+        <p class="settings-intro">Fine-tune your handling and input layout.</p>
         <div class="settings-section">
-          <h3>HANDLING</h3>
-          <label>DAS <span id="das-value">10</span> frames<input id="das-setting" type="range" min="1" max="20" value="10"></label>
-          <label>ARR <span id="arr-value">2</span> frames<input id="arr-setting" type="range" min="0" max="10" value="2"></label>
-          <label>DCD <span id="dcd-value">0</span> frames<input id="dcd-setting" type="range" min="0" max="10" value="0"></label>
-          <label>SDF <span id="sdf-value">20</span>×<input id="sdf-setting" type="range" min="2" max="30" value="20"></label>
+          <div class="section-heading"><h3>HANDLING</h3><span>ADVANCED</span></div>
+          <label><span><b>DAS</b><small>Delayed Auto Shift</small></span><output id="das-value">10</output><input id="das-setting" type="range" min="1" max="20" value="10"></label>
+          <label><span><b>ARR</b><small>Auto Repeat Rate</small></span><output id="arr-value">2</output><input id="arr-setting" type="range" min="0" max="10" value="2"></label>
+          <label><span><b>DCD</b><small>DAS Cut Delay</small></span><output id="dcd-value">0</output><input id="dcd-setting" type="range" min="0" max="10" value="0"></label>
+          <label><span><b>SDF</b><small>Soft Drop Factor</small></span><output id="sdf-value">20</output><input id="sdf-setting" type="range" min="2" max="30" value="20"></label>
         </div>
         <div class="settings-section">
-          <h3>KEYBOARD</h3>
+          <div class="section-heading"><h3>KEYBOARD</h3><span>INPUT</span></div>
           <div id="keybind-list" class="keybind-list"></div>
         </div>
         <div class="settings-section">
-          <h3>TOUCH BUTTON LAYOUT</h3>
+          <div class="section-heading"><h3>TOUCH CONTROLS</h3><span>LAYOUT</span></div>
           <div id="touch-bind-list" class="touch-bind-list"></div>
         </div>
-        <button id="reset-settings-button" class="button button-secondary">RESET SETTINGS</button>
+        <button id="reset-settings-button" class="button button-secondary reset-button">RESET TO DEFAULTS</button>
       </div>
     </section>
   </main>
