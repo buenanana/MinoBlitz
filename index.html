@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#10182f" />
+  <meta name="description" content="Stack Blitz, a fast-paced falling-block arcade game." />
+  <title>Stack Blitz</title>
+</head>
+<body>
+  <main class="app-shell">
+    <!-- HOME SCREEN: the first screen players see. -->
+    <section id="home-screen" class="screen home-screen">
+      <header class="top-bar">
+        <span class="small-brand">STACK BLITZ</span>
+        <span class="coin-counter">● <span id="coin-count">0</span> COINS</span>
+      </header>
+
+      <div class="hero-panel">
+        <p class="hero-kicker">THE ARCADE BLOCK RUSH</p>
+        <h1>STACK <span>BLITZ</span></h1>
+        <p class="hero-subtitle">DROP FAST. CLEAR LINES. CHASE YOUR BEST.</p>
+      </div>
+
+      <div class="home-actions">
+        <button id="play-button" class="button button-primary button-large">PLAY</button>
+        <button id="how-to-button" class="button button-secondary">HOW TO PLAY</button>
+      </div>
+
+      <p class="best-score">BEST SCORE <strong id="home-best-score">0</strong></p>
+    </section>
+
+    <!-- GAME SCREEN: JavaScript updates the score, timer and board here. -->
+    <section id="game-screen" class="screen game-screen" hidden>
+      <header class="game-header">
+        <button id="pause-button" class="icon-button" aria-label="Pause game">Ⅱ</button>
+        <div class="game-title">
+          <span class="small-brand">STACK BLITZ</span>
+          <span class="round-label">2-MINUTE ROUND</span>
+        </div>
+        <span id="timer" class="timer">2:00</span>
+      </header>
+
+      <div class="score-strip">
+        <div class="stat"><span>SCORE</span><strong id="score">0</strong></div>
+        <div class="stat"><span>BEST</span><strong id="best-score">0</strong></div>
+        <div class="stat"><span>LINES</span><strong id="lines">0</strong></div>
+      </div>
+
+      <div class="game-info-row">
+        <div class="mini-piece-card">
+          <span class="mini-label">HOLD</span>
+          <canvas id="hold-canvas" width="96" height="72" aria-label="Held block"></canvas>
+        </div>
+        <p class="game-tip">CLEAR LINES<br />BUILD YOUR SCORE</p>
+        <div class="mini-piece-card">
+          <span class="mini-label">NEXT</span>
+          <canvas id="next-canvas" width="96" height="72" aria-label="Next block"></canvas>
+        </div>
+      </div>
+
+      <!-- The board is drawn by JavaScript. Its size is controlled in CSS. -->
+      <div class="board-frame">
+        <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
+      </div>
+
+      <!-- Touch controls. These also work with a mouse. -->
+      <nav class="touch-controls" aria-label="Game controls">
+        <button class="control-button" data-control="left" aria-label="Move left">◀</button>
+        <button class="control-button" data-control="rotate" aria-label="Rotate block">↻</button>
+        <button class="control-button" data-control="right" aria-label="Move right">▶</button>
+        <button class="control-button control-drop" data-control="drop" aria-label="Drop block">▼ DROP</button>
+      </nav>
+    </section>
+
+    <!-- PAUSE OVERLAY: shown above the game without destroying the board. -->
+    <section id="pause-overlay" class="overlay" hidden>
+      <div class="dialog">
+        <p class="dialog-kicker">TAKE A BREATHER</p>
+        <h2>PAUSED</h2>
+        <button id="resume-button" class="button button-primary">RESUME</button>
+        <button id="quit-button" class="button button-secondary">QUIT ROUND</button>
+      </div>
+    </section>
+
+    <!-- RESULTS OVERLAY: shown when the timer runs out or the board fills. -->
+    <section id="results-overlay" class="overlay" hidden>
+      <div class="dialog">
+        <p class="dialog-kicker">ROUND COMPLETE</p>
+        <h2 id="result-heading">NICE RUN!</h2>
+        <p class="result-caption">YOUR SCORE</p>
+        <strong id="final-score" class="final-score">0</strong>
+        <p class="result-best">BEST: <span id="result-best-score">0</span></p>
+        <button id="replay-button" class="button button-primary">PLAY AGAIN</button>
+        <button id="home-button" class="button button-secondary">MAIN MENU</button>
+      </div>
+    </section>
+
+    <!-- HELP OVERLAY: simple instructions, no extra page needed. -->
+    <section id="help-overlay" class="overlay" hidden>
+      <div class="dialog help-dialog">
+        <button id="close-help-button" class="dialog-close" aria-label="Close instructions">×</button>
+        <p class="dialog-kicker">QUICK GUIDE</p>
+        <h2>HOW TO PLAY</h2>
+        <p>Move falling blocks, rotate them and complete horizontal lines to score points.</p>
+        <ul>
+          <li>Left / Right: move the block</li>
+          <li>Rotate: turn the block</li>
+          <li>Drop: send it straight down</li>
+          <li>Clear multiple lines for bigger scores</li>
+        </ul>
+        <p>You have two minutes. Make them count!</p>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
