@@ -1,0 +1,10 @@
+# Dependencies and generated build output
+node_modules/
+dist/
+.android/
+android/
+
+# Local editor and operating-system files
+.DS_Store
+.idea/
+.vscode/
