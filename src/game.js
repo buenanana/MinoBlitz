@@ -341,7 +341,7 @@ export class GameEngine {
     const piece = this.currentPiece;
     const spin = this.isSpin();
     let minY = BOARD_HEIGHT;
-    let maxY = -1;
+    let toppedOut = false;
 
     for (let row = 0; row < piece.shape.length; row++) {
       for (let col = 0; col < piece.shape[row].length; col++) {
@@ -349,19 +349,21 @@ export class GameEngine {
 
         const y = piece.y + row;
         const x = piece.x + col;
-        if (y < 0) {
-          this.clearTopFiveVisibleRows();
-          return;
-        }
+
+        // Anything above the hidden buffer counts as overflow. Do not write
+        // negative rows into the board array.
+        if (y < BUFFER_ROWS) toppedOut = true;
+        if (y < 0) continue;
 
         this.board[y][x] = piece.color;
         minY = Math.min(minY, y);
-        maxY = Math.max(maxY, y);
       }
     }
 
-    // Top-out is a setback: erase the top five visible rows and continue.
-    if (minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
+    // Clear the five visible top rows AND the hidden buffer above them.
+    // This keeps the board dimensions fixed while ensuring the next spawn
+    // cannot remain blocked by leftover overflow cells.
+    if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     const cleared = this.clearLines();
     this.applyScore(cleared, spin);
@@ -369,12 +371,28 @@ export class GameEngine {
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
+
+    // The recovery area is now empty, so a normal spawn should be valid.
+    // Keep a final guard in case a future spawn position changes.
+    if (this.collides(this.currentPiece)) {
+      this.clearTopFiveVisibleRows();
+      if (this.collides(this.currentPiece)) {
+        this.currentPiece.y = Math.max(0, BUFFER_ROWS - this.currentPiece.shape.length);
+      }
+    }
   }
 
   clearTopFiveVisibleRows() {
-    for (let y = BUFFER_ROWS; y < Math.min(BUFFER_ROWS + 5, BOARD_HEIGHT); y++) this.board[y].fill(null);
-    if (this.currentPiece && this.collides(this.currentPiece)) this.currentPiece.y = Math.max(0, this.currentPiece.y - 5);
+    // The visible board starts after BUFFER_ROWS. Clear its top five rows,
+    // plus hidden overflow cells so they cannot block the next spawn.
+    const recoveryEnd = Math.min(BUFFER_ROWS + 5, BOARD_HEIGHT);
+    for (let y = 0; y < recoveryEnd; y++) this.board[y].fill(null);
+
+    // Do not shift rows or change board height. Reset timers for a clean
+    // continuation after recovery.
+    this.dropTimer = 0;
+    this.lockTimer = 0;
+    this.lockResets = 0;
   }
 
   getPlacementOptions(limit = PLACEMENT_LIMIT) {
