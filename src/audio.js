@@ -51,18 +51,36 @@ class AudioManager {
     this.muted = false;
     this.effects = new Map();
     this.lastCountdownSecond = null;
-    this.volume = 0.72;
+    this.musicVolume = 0.72;
+    this.effectsVolume = 0.9;
 
     for (const [name, src] of Object.entries(EFFECTS)) {
       const voices = Array.from({ length: 3 }, () => {
         const audio = new Audio(src);
         audio.preload = "auto";
-        audio.volume = 0.9;
+        audio.volume = this.effectsVolume;
         audio.load();
         return audio;
       });
       this.effects.set(name, { voices, nextVoice: 0 });
     }
+  }
+
+  setMusicVolume(value) {
+    this.musicVolume = Math.max(0, Math.min(1, Number(value) || 0));
+    if (this.track) this.track.volume = this.muted ? 0 : this.musicVolume;
+  }
+
+  setEffectsVolume(value) {
+    this.effectsVolume = Math.max(0, Math.min(1, Number(value) || 0));
+    for (const { voices } of this.effects.values()) {
+      for (const voice of voices) voice.volume = this.effectsVolume;
+    }
+  }
+
+  setMuted(muted) {
+    this.muted = Boolean(muted);
+    if (this.track) this.track.volume = this.muted ? 0 : this.musicVolume;
   }
 
   unlock() {
@@ -87,8 +105,8 @@ class AudioManager {
     const started = performance.now();
     const fade = () => {
       const progress = Math.min(1, (performance.now() - started) / 450);
-      next.volume = this.muted ? 0 : this.volume * progress;
-      if (previous) previous.volume = this.muted ? 0 : this.volume * (1 - progress);
+      next.volume = this.muted ? 0 : this.musicVolume * progress;
+      if (previous) previous.volume = this.muted ? 0 : this.musicVolume * (1 - progress);
       if (progress < 1) requestAnimationFrame(fade);
       else if (previous) {
         previous.pause();
