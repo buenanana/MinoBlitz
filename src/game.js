@@ -102,10 +102,28 @@ export class GameEngine {
 
   reset() {
     this.board = emptyBoard();
+    this.coinBoard = emptyBoard();
+    this.powerupBoard = emptyBoard();
     this.score = 0;
+    this.scoreFirst30 = 0;
     this.lines = 0;
     this.combo = -1;
     this.backToBack = false;
+    this.multiplier = 1;
+    this.frenzyMeter = 0;
+    this.frenzy = false;
+    this.frenzyNoClear = 0;
+    this.cascadeCombos = 0;
+    this.coins = 0;
+    this.pendingTriggeredPowerups = [];
+    this.amplifierNext = false;
+    this.threeStrikes = 0;
+    this.equippedPowerups = this.equippedPowerups || [];
+    this.selectedFinisher = this.selectedFinisher || "none";
+    this.finisherUsed = false;
+    this.lastHurrahCount = 0;
+    this.inLastHurrah = false;
+    this.disableFrenzy = false;
     this.timeLeft = ROUND_LENGTH_SECONDS;
     this.timeExpired = false;
     this.gameOver = false;
@@ -137,11 +155,20 @@ export class GameEngine {
   }
 
   makePiece(template) {
+    if (this.threeStrikes > 0) {
+      template = PIECES.find(piece => piece.name === "I");
+      this.threeStrikes--;
+    }
     const shape = copyShape(template.shape);
+    const availablePowerups = this.equippedPowerups || [];
+    const powerup = availablePowerups.length && Math.random() < 0.16
+      ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
+      : null;
     const piece = {
       name: template.name,
       color: template.color,
       shape,
+      powerup,
       rotation: 0,
       x: Math.floor((BOARD_WIDTH - shape.length) / 2),
       // Spawn in the hidden buffer, then step down once as Guideline games do.
@@ -378,6 +405,8 @@ export class GameEngine {
         if (y < 0) continue;
 
         this.board[y][x] = piece.color;
+        if (piece.powerup && !this.powerupBoard[y].some(Boolean)) this.powerupBoard[y][x] = piece.powerup;
+        if (Math.random() < 0.025 && !this.coinBoard[y][x]) this.coinBoard[y][x] = true;
         minY = Math.min(minY, y);
       }
     }
@@ -387,19 +416,38 @@ export class GameEngine {
     // cannot remain blocked by leftover overflow cells.
     if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
+    this.score += 80;
     const cleared = this.clearLines();
+    const triggeredPowerups = [...this.pendingTriggeredPowerups];
+    if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
     this.applyScore(cleared, spin);
+    triggeredPowerups.forEach(name => this.activatePowerup(name));
+    this.pendingTriggeredPowerups = [];
+
+    if (cleared > 0) {
+      this.frenzyNoClear = 0;
+      if (!this.disableFrenzy) {
+        this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
+        if (!this.frenzy && this.frenzyMeter >= 100) {
+          this.frenzy = true;
+          this.addFrenzyRows(3);
+        }
+      }
+      if (this.frenzy) this.cascadeGravity();
+    } else if (this.frenzy) {
+      this.frenzyNoClear++;
+      if (this.frenzyNoClear >= 3) {
+        this.frenzy = false;
+        this.frenzyMeter = 0;
+        this.frenzyNoClear = 0;
+      }
+    }
+
     this.lastLockEvent = {
-      spin, cleared, toppedOut,
+      spin, cleared, toppedOut, triggeredPowerups,
       allClear: this.board.every(row => row.every(cell => !cell))
     };
-
-    // The clock may expire while a piece is traveling or falling. Let that
-    // piece finish and score, then end the round before spawning another.
-    if (this.timeExpired) {
-      this.gameOver = true;
-      return;
-    }
+    if (this.timeExpired) return;
 
     this.currentPiece = this.takeNextPiece();
     this.holdUsed = false;
@@ -618,23 +666,171 @@ export class GameEngine {
       this.combo = -1;
     }
 
-    this.score += points;
+    if (cleared >= 4) this.multiplier++;
+    const frenzyFactor = this.frenzy ? 2 : 1;
+    const amplifierFactor = this.amplifierNext ? 2 : 1;
+    const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
+    this.score += awarded;
+    if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
+    this.amplifierNext = false;
   }
 
   clearLines() {
     let cleared = 0;
-    this.board = this.board.filter(row => {
-      if (row.every(cell => cell !== null)) {
+    const nextBoard = [], nextCoins = [], nextPowerups = [];
+    for (let y = 0; y < this.board.length; y++) {
+      if (this.board[y].every(cell => cell !== null)) {
         cleared++;
-        return false;
+        for (const name of this.powerupBoard[y]) if (name) this.pendingTriggeredPowerups.push(name);
+      } else {
+        nextBoard.push(this.board[y]);
+        nextCoins.push(this.coinBoard[y]);
+        nextPowerups.push(this.powerupBoard[y]);
       }
-      return true;
-    });
-
+    }
+    this.board = nextBoard; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups;
     while (this.board.length < BOARD_HEIGHT) {
       this.board.unshift(Array(BOARD_WIDTH).fill(null));
+      this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
+      this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
     }
     return cleared;
+  }
+
+  addFrenzyRows(count = 3) {
+    for (let i = 0; i < count; i++) {
+      const gap = Math.floor(Math.random() * BOARD_WIDTH);
+      const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
+      this.board.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
+      this.board.push(row);
+      this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
+      this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
+    }
+  }
+
+  activatePowerup(name) {
+    if (!name) return;
+    if (name === "Lasers") {
+      for (let i = 0; i < 3; i++) {
+        const y = BUFFER_ROWS + Math.floor(Math.random() * BOARD_VISIBLE_HEIGHT);
+        this.board.splice(y, 1); this.coinBoard.splice(y, 1); this.powerupBoard.splice(y, 1);
+        this.board.unshift(Array(BOARD_WIDTH).fill(null));
+        this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
+        this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
+      }
+      this.applyScore(3, null);
+    } else if (name === "Time Shift") {
+      this.timeLeft += 5; this.timeExpired = false;
+    } else if (name === "Magnet") {
+      for (let y = 0; y < BOARD_HEIGHT; y++) {
+        const pack = values => { const filled = values.filter(Boolean); return [...filled, ...Array(BOARD_WIDTH-filled.length).fill(null)]; };
+        this.board[y] = pack(this.board[y]);
+        this.coinBoard[y] = pack(this.coinBoard[y]);
+        this.powerupBoard[y] = pack(this.powerupBoard[y]);
+      }
+    } else if (name === "Multiplier") this.multiplier++;
+    else if (name === "Three Strikes") this.threeStrikes = 3;
+    else if (name === "Amplifier") this.amplifierNext = true;
+    else if (name === "Super Seven") this.dropOptimizedSeven();
+  }
+
+  dropOptimizedSeven() {
+    for (let i = 0; i < 7; i++) {
+      this.currentPiece = this.takeNextPiece();
+      const best = this.getPlacementOptions()[0];
+      if (!best) break;
+      const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
+      best.shape.forEach((row,y) => row.forEach((filled,x) => {
+        if (filled && best.y+y >= 0) this.board[best.y+y][best.x+x] = this.currentPiece.color;
+      }));
+      this.score += 80;
+      this.applyScore(this.clearLines(), spin);
+    }
+    this.currentPiece = this.takeNextPiece();
+    this.holdUsed = false;
+  }
+
+  cascadeGravity() {
+    let safety = 0, moved = true;
+    while (moved && safety++ < BOARD_HEIGHT * 2) {
+      moved = false;
+      for (let y = BOARD_HEIGHT-2; y >= 0; y--) for (let x = 0; x < BOARD_WIDTH; x++) {
+        if (!this.board[y][x] || this.board[y+1][x]) continue;
+        this.board[y+1][x] = this.board[y][x]; this.board[y][x] = null;
+        this.coinBoard[y+1][x] = this.coinBoard[y][x]; this.coinBoard[y][x] = null;
+        this.powerupBoard[y+1][x] = this.powerupBoard[y][x]; this.powerupBoard[y][x] = null;
+        moved = true;
+      }
+      const cleared = this.clearLines();
+      if (cleared) {
+        this.cascadeCombos++;
+        this.applyScore(cleared, null);
+        if (this.cascadeCombos % 7 === 0) this.multiplier++;
+        this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
+      }
+    }
+  }
+
+  collectLastHurrah() {
+    this.inLastHurrah = true; this.disableFrenzy = true; this.frenzy = false; this.frenzyMeter = 0;
+    const powers = [];
+    for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
+      if (this.coinBoard[y][x]) { this.coins++; this.score += 250; this.coinBoard[y][x] = null; }
+      if (this.powerupBoard[y][x]) { powers.push(this.powerupBoard[y][x]); this.powerupBoard[y][x] = null; }
+    }
+    powers.forEach(name => this.activatePowerup(name));
+    this.lastHurrahCount++;
+  }
+
+  applyFinisher(name) {
+    if (!name || name === "none" || this.finisherUsed) return;
+    this.finisherUsed = true;
+    if (name === "Lucky Spin") {
+      const factor = 2 + Math.floor(Math.random() * 4);
+      this.score += this.scoreFirst30 * (factor - 1);
+      return;
+    }
+    if (name === "Inversion") {
+      let changed = 0;
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
+        if (this.board[y][x]) this.board[y][x] = null;
+        else { this.board[y][x] = "#64df83"; changed++; }
+      }
+      this.score += changed * 15;
+      this.applyScore(this.clearLines(), null);
+      this.cascadeGravity();
+      return;
+    }
+    if (name === "Gifting Tree" || name === "Starfall") {
+      const tree = ["....#.....","...###....","..#####...","...###....",".#######..","..#####...","#########.","....#.....","....#....."];
+      const star = ["....#.....","...###....","..#####...","#########.",".#########","########..","#########.","...#####..","....###..."];
+      const pattern = name === "Gifting Tree" ? tree : star;
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) { this.board[y].fill(null); this.coinBoard[y].fill(null); this.powerupBoard[y].fill(null); }
+      const start = BOARD_HEIGHT-pattern.length;
+      pattern.forEach((row,py) => [...row].forEach((cell,x) => { if(cell==="#") this.board[start+py][x] = name==="Gifting Tree" ? "#69df78" : "#ffe17a"; }));
+      this.score += pattern.join("").replace(/\./g,"").length * 20;
+      this.cascadeGravity();
+      return;
+    }
+    if (name === "Popcorn") {
+      for (let i=0;i<4;i++) {
+        const row = Array.from({length:BOARD_WIDTH},()=>Math.random()<.72?"#ffb21d":null);
+        this.board.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
+        this.board.push(row); this.coinBoard.push(Array(BOARD_WIDTH).fill(null)); this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
+      }
+      this.score += 500; this.cascadeGravity(); return;
+    }
+    if (name === "Mino Rain") {
+      let dropped=0;
+      for(let i=0;i<42;i++){const x=Math.floor(Math.random()*BOARD_WIDTH);for(let y=BUFFER_ROWS;y<BOARD_HEIGHT;y++)if(!this.board[y][x]){this.board[y][x]=["#35d7ed","#ffd34e","#b36bff","#64df83"][i%4];dropped++;break;}}
+      this.score += dropped*35; this.cascadeGravity();
+    }
+  }
+
+  resolveLastHurrahBoard() {
+    this.cascadeGravity();
+    this.applyScore(this.clearLines(), null);
+    this.inLastHurrah = false;
   }
 
   updateTimer(deltaSeconds) {
@@ -644,12 +840,9 @@ export class GameEngine {
   }
 
   update(deltaSeconds) {
-    if (this.gameOver || this.paused) return;
+    if (this.gameOver || this.paused || this.timeExpired || this.inLastHurrah) return;
     this.updateTimer(deltaSeconds);
-    if (this.timeExpired) {
-      this.gameOver = true;
-      return;
-    }
+    if (this.timeExpired) return;
 
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
