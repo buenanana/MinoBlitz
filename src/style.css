@@ -966,9 +966,9 @@ body.reduced-flashing .game-score-text {
 
 /* Round-start sequence: bold time card, flight to the HUD, then 3-2-1. */
 .round-intro-layer { position:fixed; z-index:20; inset:0; display:grid; place-items:center; overflow:hidden; pointer-events:all; background:rgba(4,9,25,.28); }
-.round-intro-time { position:fixed; left:50vw; top:48vh; transform:translate(-50%,-50%) scale(1); color:#ffe17a; font-family:var(--font-display); font-size:clamp(66px,18vw,112px); font-weight:1000; font-variant-numeric:tabular-nums; letter-spacing:1px; line-height:1; white-space:nowrap; text-shadow:0 5px 0 #82470b,0 0 30px #ffb21d99; opacity:0; transition:left .68s cubic-bezier(.2,.8,.2,1),top .68s cubic-bezier(.2,.8,.2,1),transform .68s cubic-bezier(.2,.8,.2,1),opacity .2s; }
-.round-intro-time.is-visible { opacity:1; }
-.round-intro-time.is-flying { transform:translate(-50%,-50%) scale(.34); }
+.round-intro-time { position:fixed; left:50vw; top:48vh; transform:translate(-50%,-50%) scale(.55); color:#ffe17a; font-family:var(--font-display); font-size:clamp(66px,18vw,112px); font-weight:1000; font-variant-numeric:tabular-nums; letter-spacing:1px; line-height:1; white-space:nowrap; text-shadow:0 5px 0 #82470b,0 0 30px #ffb21d99; opacity:0; transition:left .68s cubic-bezier(.2,.8,.2,1),top .68s cubic-bezier(.2,.8,.2,1),transform .68s cubic-bezier(.2,.8,.2,1),opacity .2s; }
+.round-intro-time.is-visible { opacity:1; transform:translate(-50%,-50%) scale(1); }
+.round-intro-time.is-flying { transform:translate(-50%,-50%) scale(.24); filter:brightness(1.35); }
 .round-intro-countdown { color:#fff; font-family:var(--font-display); font-size:clamp(100px,30vw,190px); font-weight:1000; line-height:1; text-shadow:0 7px 0 #243d78,0 0 35px #48d8ef99; opacity:0; transform:scale(.55); transition:opacity .12s,transform .24s cubic-bezier(.15,.8,.25,1.2); }
 .round-intro-countdown.is-visible { opacity:1; transform:scale(1); }
 .round-intro-countdown.is-exiting { opacity:0; transform:scale(1.35); }
