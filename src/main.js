@@ -169,10 +169,10 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
     unseen = allPlacementOptions;
   }
 
-  // Pick up to four high-scoring ghost placements whose cells do not overlap.
-  // If four mutually separate placements do not exist, show fewer rather than overlap them.
+  // A reachable quad remains an available one-tap choice, even when it is
+  // not among the four highest raw scores.
+  const bestQuad = allPlacementOptions.find(option => option.cleared === 4);
   const chosen = [];
-  const remaining = [...unseen].sort((a,b) => b.score - a.score);
   const occupiedCells = new Set();
   const cellsFor = option => {
     const cells = [];
@@ -181,18 +181,38 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
     }));
     return cells;
   };
+  const canAdd = option => cellsFor(option).every(cell => !occupiedCells.has(cell));
+  const add = option => {
+    if (!option || chosen.includes(option) || !canAdd(option)) return false;
+    chosen.push(option);
+    cellsFor(option).forEach(cell => occupiedCells.add(cell));
+    return true;
+  };
 
-  while (remaining.length && chosen.length < 4) {
-    const bestIndex = remaining.findIndex(option =>
-      cellsFor(option).every(cell => !occupiedCells.has(cell))
+  if (bestQuad) add(bestQuad);
+
+  // Spread the remaining one-tap choices across the board, then fill any
+  // unused slots with the strongest remaining non-interfering placements.
+  const zones = [
+    option => option.x + option.shape.length / 2 < BOARD_WIDTH / 3,
+    option => option.x + option.shape.length / 2 >= BOARD_WIDTH / 3
+      && option.x + option.shape.length / 2 < BOARD_WIDTH * 2 / 3,
+    option => option.x + option.shape.length / 2 >= BOARD_WIDTH * 2 / 3
+  ];
+  const ranked = [...unseen].sort((a,b) => b.score - a.score);
+  for (const inZone of zones) {
+    const candidate = ranked.find(option =>
+      !chosen.includes(option) && inZone(option) && canAdd(option)
     );
-    if (bestIndex < 0) break;
-    const [best] = remaining.splice(bestIndex,1);
-    chosen.push(best);
-    cellsFor(best).forEach(cell => occupiedCells.add(cell));
+    if (candidate) add(candidate);
   }
 
-  placementOptions = chosen;
+  for (const option of ranked) {
+    if (chosen.length >= 4) break;
+    add(option);
+  }
+
+  placementOptions = chosen.slice(0,4);
   placementOptions.forEach(option => seenPlacementKeys.add(placementKey(option)));
   selectedPlacement = 0;
 }
