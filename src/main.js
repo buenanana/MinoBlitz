@@ -18,6 +18,7 @@ const ui = {
   resultHeading: $("result-heading"), board: $("game-canvas"),
   multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"), coins: $("coin-count"),
   lastHurrahBanner: $("last-hurrah-banner"),
+  actionText: $("action-text"), multiplierText: $("multiplier-text"), scoreText: $("score-text"),
   hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")]
 };
 
@@ -60,6 +61,7 @@ let horizontalCharge = 0;
 let repeatClock = 0;
 let dcdClock = 0;
 let previousPiece = null;
+let previousMultiplier = 1;
 
 function saveSettings() {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -86,6 +88,10 @@ function updateHUD() {
   ui.timer.textContent = formatTime(game.timeLeft);
   ui.score.textContent = game.score.toLocaleString();
   ui.multiplier.textContent = "×" + game.multiplier;
+  if (game.multiplier !== previousMultiplier) {
+    showGameText(ui.multiplierText, `×${game.multiplier}`, "multiplier-pop");
+    previousMultiplier = game.multiplier;
+  }
   ui.coins.textContent = game.coins.toLocaleString();
   ui.frenzyFill.style.width = (game.frenzyMeter / 7 * 100) + "%";
   document.body.classList.toggle("frenzy-mode", game.frenzy);
@@ -409,6 +415,21 @@ function render() {
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
   updateHUD();
+  consumeGameTextEvents();
+}
+function showGameText(element, message, animationClass) {
+  if (!element || !message) return;
+  element.textContent = message;
+  element.classList.remove(animationClass);
+  void element.offsetWidth;
+  element.classList.add(animationClass);
+}
+function consumeGameTextEvents() {
+  for (const message of game.actionEvents.splice(0)) showGameText(ui.actionText, message, "action-pop");
+  for (const event of game.scoreEvents.splice(0)) {
+    const suffix = event.amplified ? " AMPLIFIED" : "";
+    showGameText(ui.scoreText, `+${event.amount.toLocaleString()}${suffix}`, "score-pop");
+  }
 }
 function finishRound() {
   if (resultShown) return;
@@ -743,6 +764,8 @@ function startRound() {
   game.equippedPowerups=[...selectedPowerups];
   game.selectedFinisher=selectedFinisher;
   game.reset();
+  previousMultiplier = game.multiplier;
+  [ui.actionText, ui.multiplierText, ui.scoreText].forEach(el => { if (el) { el.textContent = ""; el.className = el.className.replace(/\b(action-pop|multiplier-pop|score-pop)\b/g, ""); } });
   lastHurrahRunning=false;
   ui.lastHurrahBanner.hidden=true;
   placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
