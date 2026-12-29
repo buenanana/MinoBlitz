@@ -827,6 +827,9 @@ function finishLastHurrah() {
   lastHurrahRunning = false;
   game.gameOver = true;
   game.inLastHurrah = false;
+  if (game.finisherUsed && Number.isFinite(game.finisherScoreBaseline)) {
+    game.finisherPoints = Math.max(0, game.score - game.finisherScoreBaseline);
+  }
   audio.playEffect("timeout");
   render();
   finishRound();
