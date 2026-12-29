@@ -110,13 +110,22 @@ function drawBoard() {
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
 
   // Only draw cells that are inside the visible 20-row area.
-  piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    const boardY = ghostY + y;
-    const screenY = boardY - BUFFER_ROWS;
-    if (!filled || screenY < 0 || screenY >= BOARD_VISIBLE_HEIGHT) return;
-    context.fillStyle = "rgba(255,255,255,.16)";
-    context.fillRect((piece.x + x) * cw + 2, screenY * ch + 2, cw - 4, ch - 4);
-  }));
+  placementOptions.forEach((option, index) => {
+    option.shape.forEach((row,y) => row.forEach((filled,x) => {
+      const sy=option.y+y-BUFFER_ROWS;
+      if(!filled || sy<0 || sy>=BOARD_VISIBLE_HEIGHT) return;
+      context.strokeStyle="rgba(120,235,255,.95)"; context.lineWidth=2;
+      context.strokeRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
+      context.fillStyle="rgba(100,220,255,.12)"; context.fillRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
+    }));
+    const firstRow=option.shape.findIndex(row=>row.some(Boolean));
+    const firstCol=option.shape[firstRow].findIndex(Boolean);
+    const lx=option.x+firstCol, ly=option.y+firstRow-BUFFER_ROWS;
+    if(ly>=0 && ly<BOARD_VISIBLE_HEIGHT) {
+      context.fillStyle="#fff"; context.font="bold 12px Arial"; context.textAlign="center";
+      context.fillText(String(index+1),(lx+.5)*cw,(ly+.5)*ch);
+    }
+  });
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
     const screenY = piece.y + y - BUFFER_ROWS;
     if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
@@ -332,16 +341,16 @@ window.addEventListener("keyup", event => {
 });
 window.addEventListener("blur", () => { held.clear(); horizontalDirection = 0; });
 
-let pointerStart = null;
-ui.board.addEventListener("pointerdown", event => { pointerStart = { x: event.clientX, y: event.clientY }; });
-ui.board.addEventListener("pointerup", event => {
-  if (!pointerStart) return;
-  const dx = event.clientX - pointerStart.x, dy = event.clientY - pointerStart.y;
-  pointerStart = null;
-  if (Math.max(Math.abs(dx), Math.abs(dy)) < 18) pressAction("cw");
-  else if (Math.abs(dx) > Math.abs(dy)) pressAction(dx > 0 ? "right" : "left");
-  else pressAction(dy > 0 ? "softDrop" : "ccw");
-  releaseAction("softDrop");
+ui.board.addEventListener("pointerdown", event => {
+  if(placementAnimating) return;
+  const rect=ui.board.getBoundingClientRect();
+  const px=(event.clientX-rect.left)/rect.width*ui.board.width;
+  const py=(event.clientY-rect.top)/rect.height*ui.board.height;
+  const cellW=ui.board.width/BOARD_WIDTH, cellH=ui.board.height/BOARD_VISIBLE_HEIGHT;
+  for(let i=placementOptions.length-1;i>=0;i--){
+    const p=placementOptions[i], x=Math.floor(px/cellW)-p.x, y=Math.floor(py/cellH)+BUFFER_ROWS-p.y;
+    if(y>=0&&y<p.shape.length&&x>=0&&x<p.shape[y].length&&p.shape[y][x]) { choosePlacement(i); break; }
+  }
 });
 
 renderSettings();
