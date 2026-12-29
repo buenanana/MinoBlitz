@@ -219,7 +219,7 @@ function consumeLockAudio() {
   game.lastLockEvent = null;
   if (event.toppedOut) audio.playEffect("topout");
   else if (event.allClear) audio.playEffect("allClear");
-  else if (event.spin) audio.playEffect("tspin");
+  else if (event.spin) audio.playSpin(event.spin);
 }
 
 function choosePlacement(index) {
