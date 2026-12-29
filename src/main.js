@@ -167,30 +167,34 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
     seenPlacementKeys.clear();
     unseen = allPlacementOptions;
   }
-  // Split the board into left, middle, and right zones. Take the best
-  // available option from each zone before filling the remaining slots.
-  const zones = [[], [], []];
-  unseen.forEach(option => {
-    const width = option.shape[0].length;
-    const center = option.x + width / 2;
-    const zone = Math.min(2, Math.floor(center / (BOARD_WIDTH / 3)));
-    zones[zone].push(option);
+
+  // Greedy diversity selection: retain strong scores while avoiding options
+  // that occupy almost the same columns or repeat the same orientation.
+  const chosen = [];
+  const remaining = [...unseen].sort((a,b) => b.score - a.score);
+  const zones = option => {
+    const cells = [];
+    option.shape.forEach((row,y) => row.forEach((filled,x) => {
+      if (filled) cells.push(option.x + x);
+    }));
+    const center = cells.reduce((sum,x) => sum + x, 0) / Math.max(1,cells.length);
+    return Math.min(2, Math.floor(center / (BOARD_WIDTH / 3)));
+  };
+  const isDistinct = (candidate, selected) => selected.every(existing => {
+    const sameZone = zones(candidate) === zones(existing);
+    const sameRotation = candidate.rotation === existing.rotation;
+    const centerDistance = Math.abs(candidate.x - existing.x);
+    return !(sameZone && sameRotation && centerDistance <= 1);
   });
 
-  const chosen = [];
-  for (let round = 0; round < 6 && chosen.length < 6; round++) {
-    for (const zone of zones) {
-      if (zone[round] && chosen.length < 6) chosen.push(zone[round]);
-    }
-  }
-  if (chosen.length < 6) {
-    const chosenKeys = new Set(chosen.map(placementKey));
-    unseen.forEach(option => {
-      if (chosen.length < 6 && !chosenKeys.has(placementKey(option))) chosen.push(option);
-    });
+  while (remaining.length && chosen.length < 6) {
+    let bestIndex = remaining.findIndex(option => isDistinct(option, chosen));
+    if (bestIndex < 0) bestIndex = 0;
+    const [best] = remaining.splice(bestIndex,1);
+    chosen.push(best);
   }
 
-  placementOptions = chosen.sort((a, b) => b.score - a.score);
+  placementOptions = chosen;
   placementOptions.forEach(option => seenPlacementKeys.add(placementKey(option)));
   selectedPlacement = 0;
 }
