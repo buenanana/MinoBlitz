@@ -1,0 +1,32 @@
+{
+    "name": "gifting_tree",
+    "grid": [
+        "....YY....",
+        "....GG....",
+        "...GGG#...",
+        "..GGGGGG..",
+        "...#GGG...",
+        ".GGGGGGGG.",
+        "..GG#GGG..",
+        ".GGGGGGGG.",
+        "GGGGGGGGGG",
+        ".#GGGGGGG.",
+        "GGGG#GGGGG",
+        ".GGGGGGGG.",
+        "GGGGGGGGGG",
+        "GGGGG#GG#G",
+        "GGGGGGGGGG",
+        "#GGGGGGGGG",
+        "GGGGGGGG#G",
+        ".GGG#GGGG.",
+        "..GGOOGG..",
+        "....OO...."
+        ],
+    "legend": {
+        ".": "air",
+        "O": "orange",
+        "G": "green",
+        "Y": "yellow",
+        "#": "powerup, starts off green"
+    }
+}
