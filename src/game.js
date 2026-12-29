@@ -435,8 +435,10 @@ export class GameEngine {
 
     if (cleared > 0) {
       this.updateFrenzyMeter(cleared);
-      // Cascades are a core board rule, not a Frenzy-only effect.
-      this.cascadeGravity();
+      // During Frenzy, only the newly locked tetromino breaks into minos.
+      this.cascadeGravity({
+        independentPieceIds: this.frenzy ? new Set([piece.pieceId]) : null
+      });
     } else {
       this.updateFrenzyMeter(0);
     }
@@ -736,11 +738,13 @@ export class GameEngine {
     }
   }
 
-  breakPiecesIntoMinos() {
+  breakPiecesIntoMinos(pieceIds) {
+    if (!pieceIds?.size) return;
     for (let y = 0; y < BOARD_HEIGHT; y++) {
       for (let x = 0; x < BOARD_WIDTH; x++) {
-        if (this.board[y][x]) this.pieceIdBoard[y][x] = this.nextPieceId++;
-        else this.pieceIdBoard[y][x] = null;
+        if (this.board[y][x] && pieceIds.has(this.pieceIdBoard[y][x])) {
+          this.pieceIdBoard[y][x] = this.nextPieceId++;
+        }
       }
     }
   }
@@ -801,6 +805,7 @@ export class GameEngine {
       coinBoard: this.coinBoard.map(row => [...row]),
       powerupBoard: this.powerupBoard.map(row => [...row])
     });
+    const placedPieceIds = new Set();
     this.cascadeFrames.push(snapshot());
 
     for (let i = 0; i < 7; i++) {
@@ -809,6 +814,7 @@ export class GameEngine {
       if (!best) break;
       const moving = {...this.currentPiece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
       const pieceId = this.currentPiece.pieceId || (this.currentPiece.pieceId = this.nextPieceId++);
+      placedPieceIds.add(pieceId);
       // Replay a quick vertical fall in the final orientation. Keep the real
       // board untouched until the piece reaches its selected landing row.
       const startY = Math.min(BUFFER_ROWS, best.y);
@@ -853,7 +859,9 @@ export class GameEngine {
       this.cascadeFrames.push(snapshot());
       const clearFrame = this.cascadeFrames.length - 1;
       this.superSevenSoundEvents.push({ frame: clearFrame, lineClear: cleared });
-      this.cascadeGravity();
+      this.cascadeGravity({
+        independentPieceIds: this.frenzy ? placedPieceIds : null
+      });
       const triggered = [...this.pendingTriggeredPowerups];
       this.pendingTriggeredPowerups = [];
       if (triggered.includes("Amplifier")) this.amplifierNext = true;
@@ -865,7 +873,7 @@ export class GameEngine {
     this.holdUsed = activeHoldUsed;
   }
 
-  cascadeGravity({ clearDuringFall = true } = {}) {
+  cascadeGravity({ clearDuringFall = true, independentPieceIds = null } = {}) {
     // Capture each completed gravity step for the interface to replay.
     const rootCascade = !this.cascadeResolving;
     if (rootCascade) {
@@ -885,8 +893,9 @@ export class GameEngine {
       powerupBoard: this.powerupBoard.map(row => [...row])
     });
     if (rootCascade) {
-      // Frenzy turns every mino into an independent falling unit.
-      if (this.frenzy) this.breakPiecesIntoMinos();
+      // Frenzy only breaks apart tetrominoes placed by the action that
+      // triggered this cascade. Older board pieces remain connected.
+      if (this.frenzy) this.breakPiecesIntoMinos(independentPieceIds);
       captureFrame();
     }
     let safety = 0;
@@ -941,9 +950,8 @@ export class GameEngine {
       const cleared = clearDuringFall ? this.clearLines() : 0;
       if (cleared) {
         if (this.frenzy) {
-          // Every Frenzy cascade clear breaks all remaining pieces apart
-          // before the next gravity pass, letting individual minos tumble.
-          this.breakPiecesIntoMinos();
+          // Re-break only the newly placed pieces after each cascade clear.
+          this.breakPiecesIntoMinos(independentPieceIds);
           this.cascadeCombos++;
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
