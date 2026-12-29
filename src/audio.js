@@ -26,7 +26,11 @@ const EFFECTS = {
   lucky7_4: new URL("../assets/superseven/SFX_Lucky7_Mino_land_4.mp3", import.meta.url).href,
   lucky7_5: new URL("../assets/superseven/SFX_Lucky7_Mino_land_5.mp3", import.meta.url).href,
   lucky7_6: new URL("../assets/superseven/SFX_Lucky7_Mino_land_6.mp3", import.meta.url).href,
-  lucky7_7: new URL("../assets/superseven/SFX_Lucky7_Mino_land_7.mp3", import.meta.url).href
+  lucky7_7: new URL("../assets/superseven/SFX_Lucky7_Mino_land_7.mp3", import.meta.url).href,
+  ...Object.fromEntries(Array.from({ length: 9 }, (_, index) => {
+    const chain = index + 1;
+    return [`cascadeChain${chain}`, new URL(`../assets/cascade_chain/cascade_chain${chain}.mp3`, import.meta.url).href];
+  }))
 };
 
 // Only a T-spin recording currently exists. Keep the other spin categories
@@ -132,6 +136,14 @@ class AudioManager {
   playLuckySevenLanding(index) {
     const safeIndex = Math.max(1, Math.min(7, index));
     this.playEffect(`lucky7_${safeIndex}`);
+  }
+
+  playCascadeChain(chain) {
+    const safeChain = Math.max(1, Math.floor(chain));
+    const soundChain = safeChain > 9
+      ? 7 + Math.floor(Math.random() * 3)
+      : safeChain;
+    this.playEffect(`cascadeChain${soundChain}`);
   }
 
   playSpin(spin) {
