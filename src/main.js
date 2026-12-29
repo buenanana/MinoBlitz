@@ -29,10 +29,11 @@ const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "so
 const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", softDrop:"ArrowDown", pause:"Escape" };
 
 function defaultSettings() {
-  return { sdf:20, keys:{...DEFAULT_KEYS} };
+  return { sdf:20, keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4","place5","place6"] };
 }
 let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
 settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
+settings.touch = Array.isArray(settings.touch) ? settings.touch : ["place1","place2","place3","place4","place5","place6"];
 
 
 let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
@@ -40,6 +41,9 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let waitingForBind = null;
+let placementOptions = [];
+let placementAnimating = false;
+let placementToken = 0;
 const held = new Set();
 let horizontalDirection = 0;
 let horizontalCharge = 0;
@@ -131,6 +135,7 @@ function drawMini(ctx, canvas, piece) {
   }));
 }
 function render() {
+  if (!placementAnimating && !game.gameOver && !game.paused) placementOptions = game.getPlacementOptions(6);
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, 5).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
@@ -145,19 +150,25 @@ function finishRound() {
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
 }
+function choosePlacement(index) {
+  if (game.paused || game.gameOver || placementAnimating) return;
+  const option = placementOptions[index]; if (!option) return;
+  placementAnimating = true; const token = ++placementToken; const path = [...option.path];
+  const animate = () => {
+    if (token !== placementToken || game.paused || game.gameOver) { placementAnimating = false; return; }
+    const action = path.shift();
+    if (action === "left") game.move(-1); else if (action === "right") game.move(1);
+    else if (action === "down") game.stepDown(); else if (action === "cw") game.rotate(1); else if (action === "ccw") game.rotate(-1);
+    render();
+    if (path.length) setTimeout(animate, 24);
+    else { placementAnimating = false; if (game.isGrounded()) game.lockPiece(); render(); }
+  };
+  if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
+}
 function pressAction(action) {
-  if (game.paused || game.gameOver) return;
-  if (action === "left" || action === "right") {
-    horizontalDirection = action === "left" ? -1 : 1;
-    horizontalCharge = 0;
-    repeatClock = 0;
-    dcdClock = 0;
-    game.move(horizontalDirection);
-  } else if (action === "cw") { game.rotate(1); dcdClock = settings.dcd / 60; }
-  else if (action === "ccw") { game.rotate(-1); dcdClock = settings.dcd / 60; }
+  if (game.paused || game.gameOver || placementAnimating) return;
+  if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "softDrop") held.add("softDrop");
-  else if (action === "hardDrop") game.hardDrop();
-  else if (action === "hold") game.hold();
   else if (action === "pause") pauseRound();
   render();
 }
@@ -199,8 +210,7 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
-  updateHandling(delta);
-  game.update(delta, settings.sdf, held.has("softDrop"));
+  if (!placementAnimating) game.update(delta, settings.sdf, held.has("softDrop"));
   render();
   if (game.gameOver) { finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
