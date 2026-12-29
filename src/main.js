@@ -25,6 +25,7 @@ const ui = {
   multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"), coins: $("coin-count"),
   lastHurrahBanner: $("last-hurrah-banner"),
   actionText: $("action-text"), multiplierText: $("multiplier-text"), scoreText: $("score-text"),
+  actionTextLayer: document.querySelector(".action-text-layer"),
   superSevenDebug: $("super-seven-debug"),
   hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")],
   powerupQueue: $("powerup-queue")
@@ -580,11 +581,22 @@ function showGameText(element, message, animationClass) {
   void element.offsetWidth;
   element.classList.add(animationClass);
 }
+function showScorePopup(event, suffix = "") {
+  if (!ui.actionTextLayer || !event?.amount) return;
+  const popup = document.createElement("div");
+  popup.className = "game-score-text score-pop score-popup-instance";
+  popup.textContent = `+${event.amount.toLocaleString()}${suffix}`;
+  popup.style.left = `${10 + Math.random() * 80}%`;
+  const rowY = Number.isFinite(event.rowY) ? event.rowY : (BOARD_VISIBLE_HEIGHT - 1) / 2;
+  popup.style.top = `${((rowY + 0.5) / BOARD_VISIBLE_HEIGHT) * 100}%`;
+  ui.actionTextLayer.appendChild(popup);
+  window.setTimeout(() => popup.remove(), 1250);
+}
 function consumeGameTextEvents() {
   for (const message of game.actionEvents.splice(0)) showGameText(ui.actionText, message, "action-pop");
   for (const event of game.scoreEvents.splice(0)) {
     const suffix = event.amplified ? " AMPLIFIED" : "";
-    showGameText(ui.scoreText, `+${event.amount.toLocaleString()}${suffix}`, "score-pop");
+    showScorePopup(event, suffix);
   }
 }
 function finishRound() {
