@@ -45,6 +45,7 @@ let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
 let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
+let transitionBusy = false;
 let waitingForBind = null;
 let placementOptions = [];
 let allPlacementOptions = [];
@@ -588,6 +589,7 @@ function cyclePlacement() {
   render();
 }
 function pressAction(action) {
+  if (transitionBusy) return;
   if (((cascadeAnimationActive || game.powerupBusy) && action !== "pause") || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
@@ -918,7 +920,7 @@ function gameLoop(timestamp) {
   if (game.gameOver) { audio.playEffect("timeout"); finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
 }
-function startRound() {
+function initializeRound() {
   audio.unlock();
   document.body.classList.remove("frenzy-mode");
   audio.playTrack("game");
@@ -940,7 +942,37 @@ function startRound() {
   resultShown = false;
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("game"); render();
-  animationId = requestAnimationFrame(gameLoop);
+}
+async function runDoorTransition(prepare, afterOpen) {
+  if (transitionBusy) return;
+  transitionBusy = true;
+  const doors = $("screen-transition");
+  doors.hidden = false;
+  doors.classList.remove("is-opening", "is-closing");
+  void doors.offsetWidth;
+  doors.classList.add("is-closing");
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  try {
+    await wait(440);
+    prepare();
+    await wait(180);
+    doors.classList.remove("is-closing");
+    doors.classList.add("is-opening");
+    await wait(440);
+    doors.hidden = true;
+    doors.classList.remove("is-opening");
+    if (afterOpen) afterOpen();
+  } finally {
+    doors.hidden = true;
+    doors.classList.remove("is-closing", "is-opening");
+    transitionBusy = false;
+  }
+}
+function startRound() {
+  runDoorTransition(initializeRound, () => {
+    previousFrame = 0;
+    animationId = requestAnimationFrame(gameLoop);
+  });
 }
 function pauseRound() {
   game.togglePause();
@@ -950,13 +982,15 @@ function pauseRound() {
     animationId = requestAnimationFrame(gameLoop);
   } else cancelAnimationFrame(animationId);
 }
-function returnHome() {
+function initializeHome() {
   document.body.classList.remove("frenzy-mode");
-  audio.playTrack("menu");
   cancelAnimationFrame(animationId);
   horizontalDirection = 0;
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
+}
+function returnHome() {
+  runDoorTransition(initializeHome, () => audio.playTrack("menu"));
 }
 function renderSettings() {
   const list = $("keybind-list");
@@ -1011,6 +1045,7 @@ $("reset-settings-button").addEventListener("click", () => { settings = defaultS
 // Placement ghosts are the touch controls; no separate numbered buttons.
 
 window.addEventListener("keydown", event => {
+  if (transitionBusy) { event.preventDefault(); return; }
   if (waitingForBind) {
     event.preventDefault();
     settings.keys[waitingForBind] = event.key;
