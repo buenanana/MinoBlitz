@@ -423,6 +423,7 @@ function consumeLockAudio() {
   const event = game.lastLockEvent;
   if (!event) return;
   game.lastLockEvent = null;
+  audio.playEffect("pieceLock");
   if (event.toppedOut) audio.playEffect("topout");
   else if (event.allClear) audio.playEffect("allClear");
   else if (event.spin) audio.playSpin(event.spin);
