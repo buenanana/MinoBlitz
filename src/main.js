@@ -341,7 +341,7 @@ function cyclePlacement() {
   render();
 }
 function pressAction(action) {
-  if (cascadeAnimationActive || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
+  if ((cascadeAnimationActive && action !== "pause") || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "cycle") cyclePlacement();
