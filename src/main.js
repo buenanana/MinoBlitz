@@ -92,6 +92,20 @@ function drawCell(ctx, x, y, size, color, gap = 2) {
   ctx.fillStyle = "rgba(255,255,255,.22)";
   ctx.fillRect(x + gap, y + gap, size - gap * 2, Math.max(2, size * .1));
 }
+
+// Draw one mino while hiding seams on sides shared with the same piece.
+function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2) {
+  const left = neighbors.left ? 0 : gap;
+  const right = neighbors.right ? 0 : gap;
+  const top = neighbors.top ? 0 : gap;
+  const bottom = neighbors.bottom ? 0 : gap;
+  ctx.fillStyle = color;
+  ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+  if (!neighbors.top) {
+    ctx.fillStyle = "rgba(255,255,255,.22)";
+    ctx.fillRect(x + left, y + top, width - left - right, Math.max(2, height * .1));
+  }
+}
 function drawBoard() {
   const w = ui.board.width, h = ui.board.height;
   const cw = w / BOARD_WIDTH, ch = h / BOARD_VISIBLE_HEIGHT;
@@ -110,7 +124,17 @@ function drawBoard() {
   }
 
   game.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
-    if (color) drawCell(context, x * cw, y * ch, cw, color);
+    if (color) {
+      const boardY = BUFFER_ROWS + y;
+      const id = game.pieceIdBoard?.[boardY]?.[x];
+      const same = (nx, ny) => ny >= 0 && ny < game.board.length
+        && nx >= 0 && nx < BOARD_WIDTH && id != null
+        && game.pieceIdBoard?.[ny]?.[nx] === id;
+      drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
+        left: same(x - 1, boardY), right: same(x + 1, boardY),
+        top: same(x, boardY - 1), bottom: same(x, boardY + 1)
+      });
+    }
     if (game.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
       context.arc((x+.5)*cw,(y+.5)*ch,cw*.24,0,Math.PI*2); context.fill();
@@ -161,7 +185,10 @@ function drawBoard() {
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
     const screenY = piece.y + y - BUFFER_ROWS;
     if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
-      drawCell(context, (piece.x + x) * cw, screenY * ch, cw, piece.color);
+      drawConnectedCell(context, (piece.x + x) * cw, screenY * ch, cw, ch, piece.color, {
+        left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
+        top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
+      });
       if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
         context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
         context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
