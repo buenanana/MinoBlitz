@@ -117,6 +117,8 @@ export class GameEngine {
     this.frenzyNoClear = 0;
     this.frenzyRowIds = new Set();
     this.cascadeFrames = [];
+    this.cascadeSoundEvents = [];
+    this.superSevenSoundEvents = [];
     this.cascadeCombos = 0;
     this.coins = 0;
     this.pendingTriggeredPowerups = [];
@@ -786,6 +788,7 @@ export class GameEngine {
     const activePiece = this.currentPiece;
     const activeHoldUsed = this.holdUsed;
     this.cascadeFrames = [];
+    this.superSevenSoundEvents = [];
     this.superSevenAnimation = true;
     const snapshot = () => ({
       board: this.board.map(row => [...row]),
@@ -823,8 +826,12 @@ export class GameEngine {
         }
       }));
       this.score += 80;
-      this.applyScore(this.clearLines(), spin);
+      const cleared = this.clearLines();
+      this.applyScore(cleared, spin);
       this.cascadeFrames.push(snapshot());
+      const landingFrame = this.cascadeFrames.length - 1;
+      this.superSevenSoundEvents.push({ frame: landingFrame, index: i + 1 });
+      if (cleared > 0) this.superSevenSoundEvents.push({ frame: landingFrame, lineClear: cleared });
     }
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
@@ -907,12 +914,16 @@ export class GameEngine {
         this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
       }
       if (moved || cleared) captureFrame();
+      if (cleared) this.cascadeSoundEvents.push({ frame: this.cascadeFrames.length - 1, lineClear: cleared });
       if (!moved && !cleared) break;
     }
     if (!clearDuringFall) {
       const finalClears = this.clearLines();
       if (finalClears) this.applyScore(finalClears, null);
-      if (finalClears) captureFrame();
+      if (finalClears) {
+        captureFrame();
+        this.cascadeSoundEvents.push({ frame: this.cascadeFrames.length - 1, lineClear: finalClears });
+      }
     }
     if (rootCascade) this.cascadeResolving = false;
   }
