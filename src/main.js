@@ -241,7 +241,7 @@ function drawBoard() {
   // Interpolate each connected piece between cascade snapshots. The engine
   // still resolves gravity one row at a time; this only smooths its rendering.
   const previous = cascadeAnimationActive ? cascadeFrames[cascadeFrameIndex - 1] : null;
-  const visualFrameDuration = visual.clearedRows?.length ? 0.18 : game.superSevenAnimation ? 0.018 : 0.065;
+  const visualFrameDuration = visual.clearedRows?.length ? 0.5 : game.superSevenAnimation ? 0.018 : 0.065;
   const progress = cascadeAnimationActive ? Math.min(1, cascadeFrameElapsed / visualFrameDuration) : 1;
   const previousMinY = new Map();
   const previousIds = visual.preClearPieceIdBoard || previous?.pieceIdBoard;
@@ -266,22 +266,50 @@ function drawBoard() {
       if (found == null || by < found) currentMinY.set(id, by);
     }
   }
-  // Cleared rows slide upward and fade instead of disappearing in one frame.
+  // Cleared rows compress vertically, while small fragments fall away and fade.
+  // The particles finish after 0.25s; the full clear/compression frame lasts 0.5s.
   if (visual.clearedRows?.length && cascadeAnimationActive) {
-    const clearProgress = Math.min(1, cascadeFrameElapsed / 0.18);
-    context.save();
-    context.globalAlpha = 1 - clearProgress;
+    const compressionProgress = Math.min(1, cascadeFrameElapsed / 0.25);
+    const particleProgress = Math.min(1, cascadeFrameElapsed / 0.25);
     for (const clearedRow of visual.clearedRows) {
-      const screenY = (clearedRow.y - BUFFER_ROWS - clearProgress * 1.15) * ch;
+      const screenY = (clearedRow.y - BUFFER_ROWS) * ch;
       if (screenY < -ch || screenY > h) continue;
-      clearedRow.cells.forEach((color, x) => {
-        if (!color) return;
-        drawConnectedCell(context, x * cw, screenY, cw, ch, color, {
-          left: x > 0, right: x < BOARD_WIDTH - 1, top: false, bottom: false
-        }, 1, clearedRow.frenzy ? frenzyMinoPattern : null);
-      });
+      const centerY = screenY + ch / 2;
+      const rowScale = 1 - compressionProgress;
+      if (rowScale > 0.01) {
+        context.save();
+        context.translate(0, centerY);
+        context.scale(1, rowScale);
+        context.translate(0, -centerY);
+        clearedRow.cells.forEach((color, x) => {
+          if (!color) return;
+          drawConnectedCell(context, x * cw, screenY, cw, ch, color, {
+            left: x > 0, right: x < BOARD_WIDTH - 1, top: false, bottom: false
+          }, 1, clearedRow.frenzy ? frenzyMinoPattern : null);
+        });
+        context.restore();
+      }
+      if (particleProgress < 1) {
+        const particleAlpha = 1 - particleProgress;
+        context.save();
+        context.globalAlpha = particleAlpha;
+        clearedRow.cells.forEach((color, x) => {
+          if (!color) return;
+          // Two deterministic fragments per mino keep the animation stable
+          // across redraws without storing random particle state.
+          for (let particle = 0; particle < 2; particle++) {
+            const seed = (x * 17 + clearedRow.y * 31 + particle * 13) % 23;
+            const startX = (x + 0.25 + particle * 0.5) * cw;
+            const drift = ((seed % 7) - 3) * cw * 0.035 * particleProgress;
+            const fall = (ch * (0.35 + (seed % 5) * 0.12)) * particleProgress;
+            const size = Math.max(1.5, Math.min(cw, ch) * (0.09 + (seed % 3) * 0.025));
+            context.fillStyle = color;
+            context.fillRect(startX + drift - size / 2, centerY + fall - size / 2, size, size);
+          }
+        });
+        context.restore();
+      }
     }
-    context.restore();
   }
 
   visual.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
@@ -810,7 +838,7 @@ function gameLoop(timestamp) {
     cascadeFrameElapsed += delta;
     const activeCascadeFrame = cascadeFrames[cascadeFrameIndex];
     const frameDuration = activeCascadeFrame?.clearedRows?.length
-      ? 0.18
+      ? 0.5
       : game.superSevenAnimation ? 0.018 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
