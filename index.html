@@ -55,6 +55,29 @@
       </div>
     </section>
 
+    <section id="loadout-screen" class="screen loadout-screen" hidden>
+      <header class="loadout-top">
+        <button id="loadout-back" class="loadout-back" type="button">◀</button>
+        <div class="loadout-wallet"><span>◉</span><strong>0</strong></div>
+        <div class="loadout-title">CHOOSE YOUR POWER-UPS</div>
+      </header>
+      <div class="finisher-choice">
+        <div><small>FINISHER</small><strong id="selected-finisher-name">NO FINISHER</strong></div>
+        <button id="change-finisher" class="loadout-orange" type="button">CHANGE</button>
+      </div>
+      <div id="selected-powerups" class="selected-powerups"></div>
+      <div class="loadout-section-title">ORIGINAL POWER-UPS</div>
+      <div id="powerup-list" class="powerup-list"></div>
+      <button id="loadout-play" class="loadout-play" type="button">PLAY ▶</button>
+    </section>
+    <div id="finisher-picker" class="picker-overlay" hidden>
+      <div class="picker-panel">
+        <button id="close-finisher-picker" class="picker-close" type="button">×</button>
+        <h2>CHOOSE FINISHER</h2>
+        <div id="finisher-options" class="finisher-options"></div>
+      </div>
+    </div>
+
     <!-- GAME: board in the middle, hold and next pieces beside it. -->
     <section id="game-screen" class="screen game-screen" hidden>
       <header class="game-header">
@@ -63,6 +86,8 @@
       </header>
 
 
+      <div class="frenzy-meter-wrap"><span>FRENZY</span><div class="frenzy-meter"><i id="frenzy-meter-fill"></i></div></div>
+      <div id="last-hurrah-banner" class="last-hurrah-banner" hidden>LAST HURRAH!</div>
       <div class="playfield-layout">
         <aside class="side-column left-column">
           <button id="hold-button" class="side-card hold-card" type="button" aria-label="Hold current piece">
@@ -87,7 +112,7 @@
             </div>
             <span class="mini-label">NEXT</span>
           </div>
-          <div class="side-card multiplier-card"><strong>×1</strong></div>
+          <div class="side-card multiplier-card"><strong id="multiplier-value">×1</strong></div>
         </aside>
       </div>
 
