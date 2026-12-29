@@ -517,7 +517,7 @@ export class GameEngine {
     return cleared;
   }
 
-  update(deltaSeconds, softDropFactor = 20, softDropActive = false) {
+  update(deltaSeconds) {
     if (this.gameOver || this.paused) return;
 
     this.timeLeft = Math.max(0, this.timeLeft - deltaSeconds);
@@ -529,12 +529,8 @@ export class GameEngine {
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
     const automaticFallInterval = 2;
-    const interval = softDropActive
-      ? automaticFallInterval / Math.max(1, softDropFactor)
-      : automaticFallInterval;
-
-    while (this.dropTimer >= interval) {
-      this.dropTimer -= interval;
+    while (this.dropTimer >= automaticFallInterval) {
+      this.dropTimer -= automaticFallInterval;
       if (!this.stepDown()) {
         this.dropTimer = 0;
         break;
