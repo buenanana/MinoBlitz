@@ -116,6 +116,7 @@ export class GameEngine {
     this.frenzy = false;
     this.frenzyNoClear = 0;
     this.frenzyRowIds = new Set();
+    this.cascadeFrames = [];
     this.cascadeCombos = 0;
     this.coins = 0;
     this.pendingTriggeredPowerups = [];
@@ -469,8 +470,11 @@ export class GameEngine {
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
 
-    // The recovery area is now empty, so a normal spawn should be valid.
-    // Keep a final guard in case a future spawn position changes.
+    // Defer spawn recovery until any cascade animation has finished.
+    if (!this.cascadeFrames.length) this.recoverBlockedSpawn();
+  }
+
+  recoverBlockedSpawn() {
     if (this.collides(this.currentPiece)) {
       this.clearTopFiveVisibleRows();
       if (this.collides(this.currentPiece)) {
@@ -795,8 +799,19 @@ export class GameEngine {
   }
 
   cascadeGravity() {
-    // Cascade gravity moves complete locked pieces, never individual minos.
-    // Each locked tetromino receives one ID shared by all four of its cells.
+    // Capture each completed gravity step for the interface to replay.
+    const rootCascade = !this.cascadeResolving;
+    if (rootCascade) {
+      this.cascadeResolving = true;
+      this.cascadeFrames = [];
+    }
+    const captureFrame = () => this.cascadeFrames.push({
+      board: this.board.map(row => [...row]),
+      pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+      coinBoard: this.coinBoard.map(row => [...row]),
+      powerupBoard: this.powerupBoard.map(row => [...row])
+    });
+    if (rootCascade) captureFrame();
     let safety = 0;
     while (safety++ < BOARD_HEIGHT * 2) {
       const ids = new Set();
@@ -856,8 +871,10 @@ export class GameEngine {
         if (this.frenzy) this.ensureFrenzyRows();
         this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
       }
+      if (moved || cleared) captureFrame();
       if (!moved && !cleared) break;
     }
+    if (rootCascade) this.cascadeResolving = false;
   }
 
   collectLastHurrah() {
