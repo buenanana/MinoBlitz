@@ -1,0 +1,30 @@
+{
+    "name": "starfall",
+    "grid": [
+        "CC#CCCCCCC",
+        "YYYYYYYYYY",
+        "BBBBBBBBBB",
+        "..........",
+        "..........",
+        "..........",
+        "CCCCCCCCC#",
+        "YYYYYYYYYY",
+        "BBBBBBBBBB",
+        "..........",
+        "..........",
+        "..........",
+        "CC##CCC#C#",
+        "YYYYYYYYYY",
+        "BBBBBBBBBB",
+        "..........",
+        "..........",
+        ".........."
+        ],
+    "legend": {
+        ".": "air",
+        "C": "cyan",
+        "Y": "yellow",
+        "B": "blue",
+        "#": "powerup, initially red"
+    }
+}
