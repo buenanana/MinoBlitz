@@ -63,6 +63,8 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let transitionBusy = false;
+let roundIntroRunning = false;
+let roundIntroToken = 0;
 let waitingForBind = null;
 let placementOptions = [];
 let allPlacementOptions = [];
@@ -566,6 +568,10 @@ function consumeGameTextEvents() {
 }
 function finishRound() {
   if (resultShown) return;
+  roundIntroRunning = false;
+  roundIntroToken++;
+  const introLayer = $("round-intro-layer");
+  if (introLayer) introLayer.hidden = true;
   resultShown = true;
   cancelAnimationFrame(animationId);
   updateBestScore();
@@ -1008,13 +1014,74 @@ async function runDoorTransition(prepare, afterOpen) {
     transitionBusy = false;
   }
 }
-function startRound() {
-  runDoorTransition(initializeRound, () => {
-    previousFrame = 0;
-    animationId = requestAnimationFrame(gameLoop);
+async function runRoundIntro() {
+  const token = ++roundIntroToken;
+  roundIntroRunning = true;
+  const layer = $("round-intro-layer");
+  const timeLabel = $("round-intro-time");
+  const countLabel = $("round-intro-countdown");
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  const stillCurrent = () => token === roundIntroToken && roundIntroRunning;
+  const hideIntro = () => { layer.hidden = true; timeLabel.className = "round-intro-time"; countLabel.className = "round-intro-countdown"; };
+  const startTime = Math.max(0, game.timeLeft);
+  layer.hidden = false;
+  timeLabel.textContent = formatTime(startTime);
+  countLabel.textContent = "";
+  timeLabel.style.left = "50vw"; timeLabel.style.top = "48vh";
+  timeLabel.style.transform = "translate(-50%, -50%) scale(1)";
+  timeLabel.className = "round-intro-time";
+  void timeLabel.offsetWidth;
+  timeLabel.classList.add("is-visible");
+  audio.playEffect("roundIntroTimeAppear");
+  await wait(420);
+  if (!stillCurrent()) return;
+  const timerRect = ui.timer.getBoundingClientRect();
+  timeLabel.style.left = (timerRect.left + timerRect.width / 2) + "px";
+  timeLabel.style.top = (timerRect.top + timerRect.height / 2) + "px";
+  timeLabel.classList.add("is-flying");
+  audio.playEffect("roundIntroTimeFly");
+  await wait(700);
+  if (!stillCurrent()) return;
+  timeLabel.classList.remove("is-visible");
+  ui.timer.textContent = "0:00";
+  await wait(180);
+  if (!stillCurrent()) return;
+  const countStarted = performance.now();
+  await new Promise(resolve => {
+    const tick = now => {
+      if (!stillCurrent()) { resolve(); return; }
+      const progress = Math.min(1, (now - countStarted) / 1000);
+      ui.timer.textContent = formatTime(startTime * progress);
+      if (progress < 1) requestAnimationFrame(tick); else resolve();
+    };
+    requestAnimationFrame(tick);
   });
+  if (!stillCurrent()) return;
+  ui.timer.textContent = formatTime(startTime);
+  audio.playEffect("roundIntro321");
+  for (const numeral of ["3", "2", "1"]) {
+    if (!stillCurrent()) return;
+    countLabel.textContent = numeral;
+    countLabel.className = "round-intro-countdown";
+    void countLabel.offsetWidth;
+    countLabel.classList.add("is-visible");
+    await wait(760);
+    if (!stillCurrent()) return;
+    countLabel.classList.add("is-exiting");
+    await wait(240);
+  }
+  if (!stillCurrent()) return;
+  hideIntro();
+  roundIntroRunning = false;
+  previousFrame = 0;
+  animationId = requestAnimationFrame(gameLoop);
+}
+
+function startRound() {
+  runDoorTransition(initializeRound, () => { runRoundIntro(); });
 }
 function pauseRound() {
+  if (roundIntroRunning) return;
   game.togglePause();
   ui.pause.hidden = !game.paused;
   if (!game.paused) {
@@ -1023,6 +1090,10 @@ function pauseRound() {
   } else cancelAnimationFrame(animationId);
 }
 function initializeHome() {
+  roundIntroRunning = false;
+  roundIntroToken++;
+  const introLayer = $("round-intro-layer");
+  if (introLayer) introLayer.hidden = true;
   document.body.classList.remove("frenzy-mode");
   cancelAnimationFrame(animationId);
   horizontalDirection = 0;
