@@ -157,6 +157,54 @@ export class GameEngine {
     this.currentPiece = this.takeNextPiece();
   }
 
+  createInitialMinoRain() {
+    // Six connected garbage-style rows fall in together. Every mino gets
+    // its own random standard color, while all rows share the same well.
+    const well = Math.floor(Math.random() * BOARD_WIDTH);
+    let extraHole = Math.floor(Math.random() * (BOARD_WIDTH - 1));
+    if (extraHole >= well) extraHole++;
+    const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
+    const rows = Array.from({ length: 6 }, (_, rowIndex) =>
+      Array.from({ length: BOARD_WIDTH }, (_, x) => {
+        if (x === well || (rowIndex === 0 && x === extraHole)) return null;
+        return colors[Math.floor(Math.random() * colors.length)];
+      })
+    );
+    const rowIds = rows.map(() => this.nextPieceId++);
+    const frames = [];
+    const startY = 0;
+    const endY = BOARD_HEIGHT - rows.length;
+
+    for (let step = 0; step <= endY - startY; step++) {
+      const board = emptyBoard();
+      const pieceIdBoard = emptyBoard();
+      rows.forEach((row, rowIndex) => {
+        const y = startY + step + rowIndex;
+        row.forEach((color, x) => {
+          if (!color) return;
+          board[y][x] = color;
+          pieceIdBoard[y][x] = rowIds[rowIndex];
+        });
+      });
+      frames.push({
+        board,
+        pieceIdBoard,
+        coinBoard: emptyBoard(),
+        powerupBoard: emptyBoard(),
+        frenzyRowIds: new Set(),
+        clearedRows: []
+      });
+    }
+
+    const finalFrame = frames[frames.length - 1];
+    this.board = finalFrame.board.map(row => [...row]);
+    this.pieceIdBoard = finalFrame.pieceIdBoard.map(row => [...row]);
+    this.coinBoard = emptyBoard();
+    this.powerupBoard = emptyBoard();
+    this.cascadeFrames = frames;
+    return frames;
+  }
+
   fillQueue() {
     while (this.queue.length < 6) {
       if (!this.bag.length) this.bag = shuffledBag();
