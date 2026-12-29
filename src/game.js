@@ -865,6 +865,19 @@ export class GameEngine {
     this.frenzyRowIds.clear();
   }
 
+  addFrenzyMeter(amount = 1) {
+    if (this.disableFrenzy || this.frenzy || amount <= 0) return;
+    this.frenzyMeter = Math.min(7, this.frenzyMeter + amount);
+    if (this.frenzyMeter >= 7) {
+      this.frenzyMeter = 7;
+      this.frenzy = true;
+      this.frenzyPieceCounter = 0;
+      this.frenzyNoClear = 0;
+      this.frenzyRowIds = new Set();
+      this.addFrenzyRows(5);
+    }
+  }
+
   updateFrenzyMeter(clearedLines = 0) {
     if (this.disableFrenzy) return;
 
@@ -888,17 +901,7 @@ export class GameEngine {
       this.frenzyPieceCounter = 0;
       this.frenzyMeter = Math.max(0, this.frenzyMeter - 1);
     }
-    if (clearedLines > 0) {
-      this.frenzyMeter = Math.min(7, this.frenzyMeter + clearedLines);
-      if (this.frenzyMeter >= 7) {
-        this.frenzyMeter = 7;
-        this.frenzy = true;
-        this.frenzyPieceCounter = 0;
-        this.frenzyNoClear = 0;
-        this.frenzyRowIds = new Set();
-        this.addFrenzyRows(5);
-      }
-    }
+    if (clearedLines > 0) this.addFrenzyMeter(clearedLines);
   }
 
   breakPiecesIntoMinos(pieceIds) {
@@ -1228,6 +1231,8 @@ export class GameEngine {
       const cleared = clearDuringFall ? this.clearLines() : 0;
       if (cleared) {
         this.cascadeCombos++;
+        // Every additional line-clear step in a cascade adds one Frenzy point.
+        this.addFrenzyMeter(1);
         if (this.cascadeCombos === 7) this.actionEvents.push("CASCADE");
         else if (this.cascadeCombos === 14) this.actionEvents.push("MEGA CASCADE");
         else if (this.cascadeCombos === 21) this.actionEvents.push("ULTRA CASCADE");
