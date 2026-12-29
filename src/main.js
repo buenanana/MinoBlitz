@@ -132,9 +132,9 @@ function drawBoard() {
     if (color) {
       const boardY = BUFFER_ROWS + y;
       const id = visual.pieceIdBoard?.[boardY]?.[x];
-      const same = (nx, ny) => ny >= 0 && ny < game.board.length
+      const same = (nx, ny) => ny >= 0 && ny < visual.board.length
         && nx >= 0 && nx < BOARD_WIDTH && id != null
-        && game.pieceIdBoard?.[ny]?.[nx] === id;
+        && visual.pieceIdBoard?.[ny]?.[nx] === id;
       drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
@@ -493,6 +493,7 @@ function startRound() {
   audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
+  cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0;
   game.equippedPowerups=[...selectedPowerups];
   game.selectedFinisher=selectedFinisher;
   game.reset();
