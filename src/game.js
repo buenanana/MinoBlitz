@@ -448,7 +448,8 @@ export class GameEngine {
           }
         }
       }
-      if (this.frenzy) this.cascadeGravity();
+      // Cascades are a core board rule, not a Frenzy-only effect.
+      this.cascadeGravity();
     } else if (this.frenzy) {
       this.frenzyNoClear++;
       if (this.frenzyNoClear >= 3) {
@@ -798,7 +799,7 @@ export class GameEngine {
     this.holdUsed = false;
   }
 
-  cascadeGravity() {
+  cascadeGravity({ clearDuringFall = true } = {}) {
     // Capture each completed gravity step for the interface to replay.
     const rootCascade = !this.cascadeResolving;
     if (rootCascade) {
@@ -861,7 +862,7 @@ export class GameEngine {
         moved = true;
       }
 
-      const cleared = this.clearLines();
+      const cleared = clearDuringFall ? this.clearLines() : 0;
       if (cleared) {
         if (this.frenzy) {
           this.cascadeCombos++;
@@ -873,6 +874,11 @@ export class GameEngine {
       }
       if (moved || cleared) captureFrame();
       if (!moved && !cleared) break;
+    }
+    if (!clearDuringFall) {
+      const finalClears = this.clearLines();
+      if (finalClears) this.applyScore(finalClears, null);
+      if (finalClears) captureFrame();
     }
     if (rootCascade) this.cascadeResolving = false;
   }
@@ -936,8 +942,13 @@ export class GameEngine {
   }
 
   resolveLastHurrahBoard() {
-    this.cascadeGravity();
-    this.applyScore(this.clearLines(), null);
+    // Last Hurrah breaks every remaining mino away from its original piece.
+    for (let y = 0; y < BOARD_HEIGHT; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        this.pieceIdBoard[y][x] = this.board[y][x] ? this.nextPieceId++ : null;
+      }
+    }
+    this.cascadeGravity({ clearDuringFall: false });
     this.inLastHurrah = false;
   }
 
