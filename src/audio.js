@@ -1,10 +1,11 @@
 // STACK BLITZ AUDIO
-// Tracks and effects are replaceable files in /assets.
+// Preload effect voices early so the first trigger does not have to fetch its file.
 const TRACKS = {
   menu: new URL("../assets/MenuMusic.mp3", import.meta.url).href,
   game: new URL("../assets/gameplayLoop_OLD.mp3", import.meta.url).href,
   frenzy: new URL("../assets/frenzy_OLD.mp3", import.meta.url).href
 };
+
 const EFFECTS = {
   hold: new URL("../assets/hold.wav", import.meta.url).href,
   cycle: new URL("../assets/cycle.wav", import.meta.url).href,
@@ -13,6 +14,14 @@ const EFFECTS = {
   countdown: new URL("../assets/LAST_10_SEC_CLICK.wav", import.meta.url).href,
   timeout: new URL("../assets/time_out.wav", import.meta.url).href,
   topout: new URL("../assets/topout.wav", import.meta.url).href
+};
+
+// Only a T-spin recording currently exists. Keep the other spin categories
+// separate so they never accidentally play the T-spin recording.
+const SPIN_EFFECTS = {
+  "t-spin": "tspin",
+  "t-spin-mini": null,
+  "all-spin": null
 };
 
 class AudioManager {
@@ -24,11 +33,22 @@ class AudioManager {
     this.effects = new Map();
     this.lastCountdownSecond = null;
     this.volume = 0.72;
+
+    for (const [name, src] of Object.entries(EFFECTS)) {
+      const voices = Array.from({ length: 3 }, () => {
+        const audio = new Audio(src);
+        audio.preload = "auto";
+        audio.volume = 0.9;
+        audio.load();
+        return audio;
+      });
+      this.effects.set(name, { voices, nextVoice: 0 });
+    }
   }
 
   unlock() {
     this.unlocked = true;
-    if (this.track) this.track.play().catch(() => {});
+    if (this.track && !this.muted) this.track.play().catch(() => {});
   }
 
   playTrack(name) {
@@ -38,41 +58,57 @@ class AudioManager {
     next.loop = true;
     next.preload = "auto";
     next.volume = 0;
+    next.load();
+
     const previous = this.track;
     this.track = next;
     this.trackName = name;
     if (this.unlocked && !this.muted) next.play().catch(() => {});
+
     const started = performance.now();
     const fade = () => {
-      const progress = Math.min(1, (performance.now() - started) / 650);
+      const progress = Math.min(1, (performance.now() - started) / 450);
       next.volume = this.muted ? 0 : this.volume * progress;
       if (previous) previous.volume = this.muted ? 0 : this.volume * (1 - progress);
       if (progress < 1) requestAnimationFrame(fade);
-      else if (previous) { previous.pause(); previous.src = ""; }
+      else if (previous) {
+        previous.pause();
+        previous.removeAttribute("src");
+        previous.load();
+      }
     };
     requestAnimationFrame(fade);
   }
 
   stopTrack() {
-    if (this.track) {
-      this.track.pause();
-      this.track.currentTime = 0;
-    }
+    if (!this.track) return;
+    this.track.pause();
+    this.track.currentTime = 0;
     this.track = null;
     this.trackName = null;
   }
 
   playEffect(name) {
-    const src = EFFECTS[name];
-    if (!src || this.muted || !this.unlocked) return;
-    const now = performance.now();
-    const previous = this.effects.get(name);
-    if (previous && !previous.ended && now - (previous._startedAt || 0) < 90) return;
-    const effect = new Audio(src);
-    effect.volume = 0.9;
-    effect._startedAt = now;
-    this.effects.set(name, effect);
-    effect.play().catch(() => {});
+    const entry = this.effects.get(name);
+    if (!entry || this.muted || !this.unlocked) return;
+
+    const { voices } = entry;
+    let voice = voices.find(candidate => candidate.paused || candidate.ended);
+    if (!voice) {
+      voice = voices[entry.nextVoice];
+      entry.nextVoice = (entry.nextVoice + 1) % voices.length;
+    }
+
+    try {
+      voice.pause();
+      voice.currentTime = 0;
+    } catch {}
+    voice.play().catch(() => {});
+  }
+
+  playSpin(spin) {
+    const effectName = SPIN_EFFECTS[spin];
+    if (effectName) this.playEffect(effectName);
   }
 
   countdown(timeLeft) {
