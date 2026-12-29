@@ -990,10 +990,10 @@ function gameLoop(timestamp) {
         cascadeAnimationActive = false;
         cascadeFrames = [];
         game.cascadeFrames = [];
-        if (game.superSevenAnimation) {
-          game.completeSuperSevenScoring();
-          game.superSevenAnimation = false;
-        }
+        // Always flush deferred Super Seven points at cascade completion.
+        // The scoring method is idempotent, so this is safe for ordinary cascades too.
+        game.completeSuperSevenScoring();
+        game.superSevenAnimation = false;
         game.superSevenSoundEvents = [];
         game.cascadeSoundEvents = [];
         if (game.powerupBusy) game.powerupBusy = false;
