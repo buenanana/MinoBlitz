@@ -289,14 +289,29 @@ export class GameEngine {
     return distance;
   }
 
-  isOccupiedCorner(x, y) {
+  isOccupiedCorner(x, y, board = this.board) {
+    // Guideline-style T-spin checks count walls and the floor as occupied.
     if (x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT) return true;
-    return Boolean(this.board[y][x]);
+    return Boolean(board[y][x]);
   }
 
-  isSpin() {
-    const piece = this.currentPiece;
-    if (!this.lastMoveWasRotation) return null;
+  pieceCollidesOnBoard(piece, dx, dy, board = this.board) {
+    for (let row = 0; row < piece.shape.length; row++) {
+      for (let col = 0; col < piece.shape[row].length; col++) {
+        if (!piece.shape[row][col]) continue;
+        const x = piece.x + col + dx;
+        const y = piece.y + row + dy;
+        if (x < 0 || x >= BOARD_WIDTH || y >= BOARD_HEIGHT) return true;
+        if (y >= 0 && board[y][x]) return true;
+      }
+    }
+    return false;
+  }
+
+  detectSpin(piece, board = this.board, lastMoveWasRotation = this.lastMoveWasRotation, lastKickIndex = this.lastKickIndex) {
+    // A spin must finish with a successful rotation. A later shift or fall
+    // cancels the spin attempt, even if the final position is cramped.
+    if (!lastMoveWasRotation || piece.name === "O") return null;
 
     const centerX = piece.x + 1;
     const centerY = piece.y + 1;
@@ -305,29 +320,43 @@ export class GameEngine {
       [-1, 1], [1, 1]
     ];
     const occupiedCorners = corners.filter(([dx, dy]) =>
-      this.isOccupiedCorner(centerX + dx, centerY + dy)
-    );
-
-    if (occupiedCorners.length < 3) return null;
-
-    if (piece.name !== "T") {
-      return piece.name === "O" ? null : "all-spin";
-    }
-
-    // The two corners in front of the T determine full vs. mini.
-    const frontCorners = [
-      [[-1, -1], [1, -1]],
-      [[1, -1], [1, 1]],
-      [[-1, 1], [1, 1]],
-      [[-1, -1], [-1, 1]]
-    ][piece.rotation];
-
-    const frontCount = frontCorners.filter(([dx, dy]) =>
-      this.isOccupiedCorner(centerX + dx, centerY + dy)
+      this.isOccupiedCorner(centerX + dx, centerY + dy, board)
     ).length;
 
-    if (frontCount === 2 || this.lastKickIndex === 4) return "t-spin";
-    return "t-spin-mini";
+    if (piece.name === "T") {
+      // Guideline T-spins use the three-corner rule, then classify Mini
+      // versus normal by the two front corners and the SRS fifth-kick rule.
+      if (occupiedCorners < 3) return null;
+      const frontCorners = [
+        [[-1, -1], [1, -1]],
+        [[1, -1], [1, 1]],
+        [[-1, 1], [1, 1]],
+        [[-1, -1], [-1, 1]]
+      ][piece.rotation];
+      const frontCount = frontCorners.filter(([dx, dy]) =>
+        this.isOccupiedCorner(centerX + dx, centerY + dy, board)
+      ).length;
+
+      return frontCount === 2 || lastKickIndex === 4
+        ? "t-spin"
+        : "t-spin-mini";
+    }
+
+    // Non-T twists use the immobility test: after rotating into place,
+    // the tetromino must be unable to move left, right, OR upward.
+    // This rejects ordinary edge rotations where the piece can still escape.
+    const trapped = this.pieceCollidesOnBoard(piece, -1, 0, board)
+      && this.pieceCollidesOnBoard(piece, 1, 0, board)
+      && this.pieceCollidesOnBoard(piece, 0, -1, board);
+    if (!trapped) return null;
+
+    // For all-spins, four blocked pivot corners is a normal spin;
+    // a tighter three-corner twist is classified as a Mini.
+    return occupiedCorners === 4 ? "all-spin" : "all-spin-mini";
+  }
+
+  isSpin() {
+    return this.detectSpin(this.currentPiece);
   }
 
   lockPiece() {
@@ -514,29 +543,20 @@ export class GameEngine {
         wellPenalty += depth * depth * 0.22;
       }
 
-      // Detect spin-capable final states from the actual post-placement board.
-      const centerX = option.x + 1, centerY = option.y + 1;
-      const corners = [[-1,-1],[1,-1],[-1,1],[1,1]];
-      const occupied = corners.filter(([dx,dy]) => {
-        const x = centerX + dx, y = centerY + dy;
-        return x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT || Boolean(board[y][x]);
-      }).length;
-      let spin = null;
-      if (option.lastRotation && occupied >= 3) {
-        if (this.currentPiece.name === "T") {
-          const fronts = [
-            [[-1,-1],[1,-1]], [[1,-1],[1,1]],
-            [[-1,1],[1,1]], [[-1,-1],[-1,1]]
-          ][option.rotation];
-          const frontCount = fronts.filter(([dx,dy]) => {
-            const x = centerX + dx, y = centerY + dy;
-            return x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT || Boolean(board[y][x]);
-          }).length;
-          spin = frontCount === 2 || option.lastKickIndex === 4 ? "t-spin" : "t-spin-mini";
-        } else if (this.currentPiece.name !== "O") spin = "all-spin";
-      }
+      // Use the same spin detector for placement previews and actual locks.
+      // The detector reads the pre-placement board, matching lock-time rules.
+      const optionPiece = {
+        ...this.currentPiece,
+        x: option.x, y: option.y,
+        rotation: option.rotation, shape: option.shape
+      };
+      const spin = this.detectSpin(optionPiece, this.board, option.lastRotation, option.lastKickIndex);
 
-      const spinBonus = spin === "t-spin" ? 34 : spin === "t-spin-mini" ? 20 : spin === "all-spin" ? 16 : 0;
+      const spinBonus = spin === "t-spin" ? 34
+        : spin === "t-spin-mini" ? 20
+        : spin === "all-spin" ? 16
+        : spin === "all-spin-mini" ? 10
+        : 0;
       const clearBonus = [0, 24, 58, 100, 155][cleared] || cleared * 38;
       const difficultBonus = cleared > 0 && (cleared === 4 || spin) ? 24 : 0;
       const lowBonus = Math.max(0, option.y - BUFFER_ROWS) * 0.32;
@@ -580,6 +600,8 @@ export class GameEngine {
       points = [100, 200, 400][cleared] ?? 400;
     } else if (spin === "all-spin") {
       points = [200, 400, 600, 800][cleared] ?? 800;
+    } else if (spin === "all-spin-mini") {
+      points = [100, 200, 400, 600][cleared] ?? 600;
     }
 
     if (cleared > 0) {
