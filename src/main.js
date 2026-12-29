@@ -139,21 +139,20 @@ function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, 
   ctx.fillStyle = color;
   ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
   if (pattern) {
-    // Every cell gets the COMPLETE mino image. Connected edges pull the image
-    // outward beneath the neighboring cell, creating a small per-cell warp.
-    // The clip keeps each copy inside its own mino silhouette.
-    const pullX = width * 0.34;
-    const pullY = height * 0.34;
-    const drawX = x - (neighbors.left ? pullX : 0);
-    const drawY = y - (neighbors.top ? pullY : 0);
-    const drawWidth = width + (neighbors.left ? pullX : 0) + (neighbors.right ? pullX : 0);
-    const drawHeight = height + (neighbors.top ? pullY : 0) + (neighbors.bottom ? pullY : 0);
-
+    // Each mino gets one complete, independently scaled texture image.
+    // Keep its proportions local to this cell instead of stretching it toward
+    // neighbors, which made individual minos look distorted.
     ctx.save();
     ctx.beginPath();
     ctx.rect(cellX, cellY, cellWidth, cellHeight);
     ctx.clip();
-    ctx.drawImage(pattern, drawX, drawY, drawWidth, drawHeight);
+    ctx.drawImage(pattern, cellX, cellY, cellWidth, cellHeight);
+
+    // Multiply-tint the texture with the guideline piece color while retaining
+    // the texture's light and dark detail.
+    ctx.globalCompositeOperation = "multiply";
+    ctx.fillStyle = color;
+    ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
     ctx.restore();
   }
   if (!neighbors.top) {
