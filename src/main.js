@@ -98,27 +98,22 @@ const frenzyMinoTexture = new Image();
 let minoPattern = null;
 let frenzyMinoPattern = null;
 
-function loadMinoTexture(image, filename, onReady) {
-  const localPath = `${import.meta.env.BASE_URL}assets/${filename}`;
-  const fallbackPath = `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/${filename}`;
-  let usingFallback = false;
+const minoTextureUrl = new URL("../assets/mino.png", import.meta.url).href;
+const frenzyMinoTextureUrl = new URL("../assets/mino-frenzy.png", import.meta.url).href;
+
+function loadMinoTexture(image, filename, sourceUrl, onReady) {
   image.onload = () => {
     onReady(context.createPattern(image, "repeat"));
     render();
   };
   image.onerror = () => {
-    if (!usingFallback) {
-      usingFallback = true;
-      image.src = fallbackPath;
-    } else {
-      console.error("Stack Blitz: failed to load mino texture", filename, localPath, fallbackPath);
-    }
+    console.error("Stack Blitz: failed to load bundled mino texture", filename, sourceUrl);
   };
-  image.src = localPath;
+  image.src = sourceUrl;
 }
 
-loadMinoTexture(minoTexture, "mino.png", pattern => { minoPattern = pattern; });
-loadMinoTexture(frenzyMinoTexture, "mino-frenzy.png", pattern => { frenzyMinoPattern = pattern; });
+loadMinoTexture(minoTexture, "mino.png", minoTextureUrl, pattern => { minoPattern = pattern; });
+loadMinoTexture(frenzyMinoTexture, "mino-frenzy.png", frenzyMinoTextureUrl, pattern => { frenzyMinoPattern = pattern; });
 
 function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
