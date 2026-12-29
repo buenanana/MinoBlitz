@@ -84,9 +84,9 @@ let previousMultiplier = 1;
 let lockFlashPieceId = null;
 let lockFlashUntil = 0;
 
-function saveSettings() {
+function saveSettings(render = true) {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  renderSettings();
+  if (render) renderSettings();
 }
 function formatTime(seconds) {
   const whole = Math.ceil(seconds);
@@ -1044,13 +1044,13 @@ function renderSettings() {
     settings.audio.music = Number(music.value);
     $("music-volume-value").textContent = settings.audio.music + "%";
     audio.setMusicVolume(settings.audio.music / 100);
-    saveSettings();
+    saveSettings(false);
   };
   effects.oninput = () => {
     settings.audio.effects = Number(effects.value);
     $("effects-volume-value").textContent = settings.audio.effects + "%";
     audio.setEffectsVolume(settings.audio.effects / 100);
-    saveSettings();
+    saveSettings(false);
   };
   reducedFlashing.onchange = () => {
     settings.reducedFlashing = reducedFlashing.checked;
@@ -1090,7 +1090,15 @@ ui.howTo.addEventListener("click", () => { ui.help.hidden = false; });
 ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
 ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
 ui.closeSettings.addEventListener("click", () => { ui.settings.hidden = true; waitingForBind = null; });
-$("reset-settings-button").addEventListener("click", () => { settings = defaultSettings(); waitingForBind = null; saveSettings(); });
+$("reset-settings-button").addEventListener("click", () => {
+  settings = defaultSettings();
+  waitingForBind = null;
+  audio.setMusicVolume(settings.audio.music / 100);
+  audio.setEffectsVolume(settings.audio.effects / 100);
+  audio.setMuted(!settings.audio.enabled);
+  document.body.classList.toggle("reduced-flashing", settings.reducedFlashing);
+  saveSettings();
+});
 
 // Placement ghosts are the touch controls; no separate numbered buttons.
 
