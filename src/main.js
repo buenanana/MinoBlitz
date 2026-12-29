@@ -954,6 +954,7 @@ async function runDoorTransition(prepare, afterOpen) {
   transitionBusy = true;
   const doors = $("screen-transition");
   doors.hidden = false;
+  audio.playEffect("loadingScreen");
   doors.classList.remove("is-opening", "is-closing");
   void doors.offsetWidth;
   doors.classList.add("is-closing");
