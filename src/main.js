@@ -724,9 +724,11 @@ function beginLastHurrah(){
   setTimeout(()=>{
     ui.lastHurrahBanner.hidden=true;
     ui.board.classList.remove("finisher-impact");
-    // Time Shift may add seconds during collection, but once Last Hurrah
-    // has begun, its two-stage finale always completes instead of resuming play.
-    startLastHurrahMinoFall("first");
+    // Resolve collected power-ups before the first Last Hurrah fall.
+    // Any power-up-created cascades must finish before the finale starts.
+    lastHurrahPhase = "powerups";
+    previousFrame = 0;
+    animationId = requestAnimationFrame(gameLoop);
   },900);
 }
 
@@ -773,11 +775,16 @@ function gameLoop(timestamp) {
       if (cascadeAnimationActive || game.gameOver || lastHurrahRunning) return;
     }
   } else if (placementAnimating) game.updateTimer(delta);
-  else game.update(delta);
+  else if (!lastHurrahRunning) game.update(delta);
   if (game.timeExpired && !lastHurrahRunning && !placementAnimating && !cascadeAnimationActive) { beginLastHurrah(); return; }
   audio.countdown(game.timeLeft);
   consumeLockAudio();
   render();
+  if (lastHurrahRunning && lastHurrahPhase === "powerups" &&
+      game.powerupQueue.length === 0 && !cascadeAnimationActive &&
+      !game.cascadeFrames.length) {
+    startLastHurrahMinoFall("first");
+  }
   if (game.gameOver) { audio.playEffect("timeout"); finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
 }
