@@ -781,6 +781,11 @@ export class GameEngine {
   }
 
   dropOptimizedSeven() {
+    // Super Seven places seven queued pieces directly onto the board. Preserve
+    // the live falling piece so the seventh placed piece is not also drawn as
+    // an active piece after the power-up finishes.
+    const activePiece = this.currentPiece;
+    const activeHoldUsed = this.holdUsed;
     for (let i = 0; i < 7; i++) {
       this.currentPiece = this.takeNextPiece();
       const best = this.getPlacementOptions()[0];
@@ -796,7 +801,8 @@ export class GameEngine {
       this.score += 80;
       this.applyScore(this.clearLines(), spin);
     }
-    this.holdUsed = false;
+    this.currentPiece = activePiece;
+    this.holdUsed = activeHoldUsed;
   }
 
   cascadeGravity({ clearDuringFall = true } = {}) {
