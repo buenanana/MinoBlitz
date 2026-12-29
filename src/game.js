@@ -704,6 +704,7 @@ export class GameEngine {
     let clearedFrenzyRows = 0;
     const clearedFrenzyRowIds = new Set();
     const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [];
+    const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
@@ -732,6 +733,7 @@ export class GameEngine {
         nextPowerups.push(this.powerupBoard[y]);
       }
     }
+    if (clearedRowsForAnimation.length) this.preClearPieceIdBoardForAnimation = preClearPieceIdBoard;
     this.clearedLineAnimations.push(...clearedRowsForAnimation);
     this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups;
     while (this.board.length < BOARD_HEIGHT) {
@@ -904,8 +906,10 @@ export class GameEngine {
       coinBoard: this.coinBoard.map(row => [...row]),
       powerupBoard: this.powerupBoard.map(row => [...row]),
       frenzyRowIds: new Set(this.frenzyRowIds),
-      clearedRows: this.clearedLineAnimations.splice(0)
+      clearedRows: this.clearedLineAnimations.splice(0),
+      preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
     });
+    this.preClearPieceIdBoardForAnimation = null;
     const placedPieceIds = new Set();
     let piecesPlaced = 0;
     this.cascadeFrames.push(snapshot());
