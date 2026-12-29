@@ -303,8 +303,10 @@ function drawBoard() {
             const drift = ((seed % 7) - 3) * cw * 0.035 * particleProgress;
             const fall = (ch * (0.35 + (seed % 5) * 0.12)) * particleProgress;
             const size = Math.max(1.5, Math.min(cw, ch) * (0.09 + (seed % 3) * 0.025));
-            context.fillStyle = color;
-            context.fillRect(startX + drift - size / 2, centerY + fall - size / 2, size, size);
+            context.fillStyle = "#ffffff";
+            context.beginPath();
+            context.arc(startX + drift, centerY + fall, size / 2, 0, Math.PI * 2);
+            context.fill();
           }
         });
         context.restore();
