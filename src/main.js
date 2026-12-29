@@ -499,7 +499,7 @@ const POWERUPS = [
   ["Lasers","Clears three random rows."],["Time Shift","Adds five seconds to the timer."],
   ["Magnet","Pulls blocks toward the left."],["Multiplier","Raises the score multiplier."],
   ["Three Strikes","Turns the next three pieces into I pieces."],
-  ["Super Seven","Uses the placement evaluator to drop seven optimized pieces."],
+  ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
   ["Amplifier","Doubles the next line-clear award."]
 ];
 const FINISHERS = [
