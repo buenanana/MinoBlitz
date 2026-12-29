@@ -421,11 +421,23 @@ function renderLoadout(){
     row.append(icon,copy,choose,count); list.append(row);
   });
 }
+function finisherIconPath(name) {
+  return name === "none" ? null : `/assets/finishers/${encodeURIComponent(name)}.png`;
+}
+function makeFinisherIcon(name, className) {
+  const img=document.createElement("img");
+  img.className=className;
+  img.src=finisherIconPath(name);
+  img.alt=`${name} icon`;
+  img.decoding="async";
+  return img;
+}
 function openFinisherPicker(){
   const list=$("finisher-options"); list.innerHTML="";
   FINISHERS.forEach(([id,name,description])=>{
     const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
-    const art=document.createElement("span"); art.className="finisher-placeholder"; art.textContent=id==="none"?"×":name.split(" ").map(w=>w[0]).join("");
+    const art=document.createElement("span"); art.className="finisher-placeholder";
+    if(id==="none") art.textContent="×"; else art.append(makeFinisherIcon(id,"finisher-option-icon"));
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description;
     card.append(art,title,desc); card.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();}); list.append(card);
@@ -435,10 +447,7 @@ function openFinisherPicker(){
 function showLastHurrahFinisher(name) {
   const banner = ui.lastHurrahBanner;
   banner.replaceChildren();
-  const icon = document.createElement("span");
-  icon.className = "last-hurrah-finisher-icon";
-  icon.textContent = name.split(" ").map(word => word[0]).join("").slice(0, 2);
-  icon.style.cssText = "display:grid;place-items:center;width:56px;height:56px;margin:0 auto 8px;border:3px solid currentColor;border-radius:14px;font-size:22px;font-weight:900;letter-spacing:1px;";
+  const icon = makeFinisherIcon(name, "last-hurrah-finisher-icon");
   const label = document.createElement("span");
   label.style.cssText = "display:block;text-align:center;";
   label.textContent = name.toUpperCase();
