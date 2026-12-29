@@ -115,6 +115,7 @@ export class GameEngine {
     this.frenzyMeter = 0;
     this.frenzy = false;
     this.frenzyNoClear = 0;
+    this.frenzyRowIds = new Set();
     this.cascadeCombos = 0;
     this.coins = 0;
     this.pendingTriggeredPowerups = [];
@@ -432,10 +433,17 @@ export class GameEngine {
     if (cleared > 0) {
       this.frenzyNoClear = 0;
       if (!this.disableFrenzy) {
-        this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
-        if (!this.frenzy && this.frenzyMeter >= 100) {
-          this.frenzy = true;
-          this.addFrenzyRows(3);
+        if (this.frenzy) {
+          // Clears pause Frenzy depletion; they never refill the meter.
+          this.frenzyNoClear = 0;
+          this.ensureFrenzyRows();
+        } else {
+          this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
+          if (this.frenzyMeter >= 100) {
+            this.frenzy = true;
+            this.frenzyNoClear = 0;
+            this.addFrenzyRows(5);
+          }
         }
       }
       if (this.frenzy) this.cascadeGravity();
@@ -710,17 +718,31 @@ export class GameEngine {
     return cleared;
   }
 
-  addFrenzyRows(count = 3) {
+  addFrenzyRows(count = 5) {
     for (let i = 0; i < count; i++) {
       const gap = Math.floor(Math.random() * BOARD_WIDTH);
       const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
       this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
       this.board.push(row);
       const rowPieceId = this.nextPieceId++;
+      this.frenzyRowIds.add(rowPieceId);
       this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null));
       this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
     }
+  }
+
+  ensureFrenzyRows() {
+    if (!this.frenzy) return;
+    const presentIds = new Set();
+    for (let y = 0; y < BOARD_HEIGHT; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        const id = this.pieceIdBoard[y][x];
+        if (this.board[y][x] && this.frenzyRowIds.has(id)) presentIds.add(id);
+      }
+    }
+    this.frenzyRowIds = presentIds;
+    if (presentIds.size < 5) this.addFrenzyRows(5 - presentIds.size);
   }
 
   activatePowerup(name) {
@@ -829,6 +851,7 @@ export class GameEngine {
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
         this.applyScore(cleared, null);
+        if (this.frenzy) this.ensureFrenzyRows();
         this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
       }
       if (!moved && !cleared) break;
