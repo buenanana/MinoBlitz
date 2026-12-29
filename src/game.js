@@ -755,7 +755,7 @@ export class GameEngine {
     else if (isMiniSpin) points = miniSpinScores[cleared] ?? points;
 
     // Blitz Back-to-Back applies to Tetrises/Tetris+ and non-mini spin clears.
-    const difficult = cleared >= 4 || (isTSpin && cleared > 0);
+    const difficult = cleared >= 4 || (spin && cleared > 0 && !(isMiniSpin && cleared === 2));
     if (cleared > 0) {
       if (difficult && this.backToBack) points = Math.floor(points * 1.5);
       this.backToBack = difficult ? true : false;
