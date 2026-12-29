@@ -451,19 +451,11 @@ export class GameEngine {
       }
     }
 
-    // Sort by horizontal position, then rotation. Pick evenly spaced choices
-    // so previews cover the available width instead of clustering at spawn.
-    const candidates = [...landings.values()].sort((a,b) =>
-      a.x - b.x || a.rotation - b.rotation
+    // Return every unique reachable landing. The interface reveals these
+    // in batches of six instead of throwing away the other valid choices.
+    return [...landings.values()].sort((a,b) =>
+      a.x - b.x || a.y - b.y || a.rotation - b.rotation
     );
-    if (candidates.length <= limit) return candidates;
-
-    const selected = [];
-    for (let i = 0; i < limit; i++) {
-      const index = Math.round(i * (candidates.length - 1) / (limit - 1));
-      selected.push(candidates[index]);
-    }
-    return selected;
   }
 
   applyScore(cleared, spin) {
