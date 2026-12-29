@@ -113,22 +113,36 @@ function drawBoard() {
   let ghostY = piece.y;
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
 
-  // Only draw cells that are inside the visible 20-row area.
+  // Draw each placement as one connected silhouette. Shared cell edges
+  // are not outlined, so every tetromino reads as a single ghost piece.
   placementOptions.forEach((option, index) => {
     const selected = index === selectedPlacement;
+    const fill = selected ? "rgba(255,210,90,.28)" : "rgba(100,220,255,.2)";
+    const edge = selected ? "#ffe17a" : "rgba(120,235,255,.98)";
     option.shape.forEach((row,y) => row.forEach((filled,x) => {
-      const sy=option.y+y-BUFFER_ROWS;
-      if(!filled || sy<0 || sy>=BOARD_VISIBLE_HEIGHT) return;
-      context.strokeStyle=selected ? "#ffe17a" : "rgba(120,235,255,.95)"; context.lineWidth=selected ? 3 : 2;
-      context.strokeRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
-      context.fillStyle=selected ? "rgba(255,210,90,.2)" : "rgba(100,220,255,.12)"; context.fillRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
+      const sy = option.y + y - BUFFER_ROWS;
+      if (!filled || sy < 0 || sy >= BOARD_VISIBLE_HEIGHT) return;
+      const gx = option.x + x, left = gx * cw, top = sy * ch;
+      context.fillStyle = fill;
+      context.fillRect(left + 1, top + 1, cw - 2, ch - 2);
+      context.strokeStyle = edge;
+      context.lineWidth = selected ? 2.5 : 2;
+      context.beginPath();
+      if (!option.shape[y][x-1]) { context.moveTo(left+1,top+1); context.lineTo(left+1,top+ch-1); }
+      if (!option.shape[y][x+1]) { context.moveTo(left+cw-1,top+1); context.lineTo(left+cw-1,top+ch-1); }
+      if (!option.shape[y-1]?.[x]) { context.moveTo(left+1,top+1); context.lineTo(left+cw-1,top+1); }
+      if (!option.shape[y+1]?.[x]) { context.moveTo(left+1,top+ch-1); context.lineTo(left+cw-1,top+ch-1); }
+      context.stroke();
     }));
-    const firstRow=option.shape.findIndex(row=>row.some(Boolean));
-    const firstCol=option.shape[firstRow].findIndex(Boolean);
-    const lx=option.x+firstCol, ly=option.y+firstRow-BUFFER_ROWS;
-    if(ly>=0 && ly<BOARD_VISIBLE_HEIGHT) {
-      context.fillStyle=selected ? "#ffe17a" : "#fff"; context.font="bold 12px Arial"; context.textAlign="center";
-      context.fillText(String(index+1),(lx+.5)*cw,(ly+.5)*ch);
+    const firstRow = option.shape.findIndex(row => row.some(Boolean));
+    const firstCol = option.shape[firstRow].findIndex(Boolean);
+    const lx = option.x + firstCol, ly = option.y + firstRow - BUFFER_ROWS;
+    if (ly >= 0 && ly < BOARD_VISIBLE_HEIGHT) {
+      context.fillStyle = selected ? "#ffe17a" : "#fff";
+      context.font = "bold 12px Arial";
+      context.textAlign = "center";
+      context.textBaseline = "middle";
+      context.fillText(String(index+1), (lx+.5)*cw, (ly+.5)*ch);
     }
   });
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
@@ -394,17 +408,7 @@ ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; 
 ui.closeSettings.addEventListener("click", () => { ui.settings.hidden = true; waitingForBind = null; });
 $("reset-settings-button").addEventListener("click", () => { settings = defaultSettings(); waitingForBind = null; saveSettings(); });
 
-ui.touchControls = $("touch-controls");
-ui.touchControls.querySelectorAll("button").forEach((button, index) => {
-  button.addEventListener("pointerdown", event => {
-    event.preventDefault();
-    button.setPointerCapture(event.pointerId);
-    pressAction(settings.touch[index]);
-  });
-  ["pointerup", "pointercancel", "lostpointercapture"].forEach(type => {
-    button.addEventListener(type, () => releaseAction(settings.touch[index]));
-  });
-});
+// Placement ghosts are the touch controls; no separate numbered buttons.
 
 window.addEventListener("keydown", event => {
   if (waitingForBind) {
@@ -423,14 +427,27 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", () => { horizontalDirection = 0; });
 
 ui.board.addEventListener("pointerdown", event => {
-  if(placementAnimating) return;
-  const rect=ui.board.getBoundingClientRect();
-  const px=(event.clientX-rect.left)/rect.width*ui.board.width;
-  const py=(event.clientY-rect.top)/rect.height*ui.board.height;
-  const cellW=ui.board.width/BOARD_WIDTH, cellH=ui.board.height/BOARD_VISIBLE_HEIGHT;
-  for(let i=placementOptions.length-1;i>=0;i--){
-    const p=placementOptions[i], x=Math.floor(px/cellW)-p.x, y=Math.floor(py/cellH)+BUFFER_ROWS-p.y;
-    if(y>=0&&y<p.shape.length&&x>=0&&x<p.shape[y].length&&p.shape[y][x]) { choosePlacement(i); break; }
+  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;
+  event.preventDefault();
+  const rect = ui.board.getBoundingClientRect();
+  const px = (event.clientX - rect.left) * (ui.board.width / rect.width);
+  const py = (event.clientY - rect.top) * (ui.board.height / rect.height);
+  const cellW = ui.board.width / BOARD_WIDTH;
+  const cellH = ui.board.height / BOARD_VISIBLE_HEIGHT;
+  const boardX = Math.floor(px / cellW);
+  const boardY = Math.floor(py / cellH) + BUFFER_ROWS;
+
+  // Tapping any occupied cell selects its entire ghost placement.
+  for (let i = placementOptions.length - 1; i >= 0; i--) {
+    const option = placementOptions[i];
+    const localX = boardX - option.x;
+    const localY = boardY - option.y;
+    if (localY >= 0 && localY < option.shape.length
+      && localX >= 0 && localX < option.shape[localY].length
+      && option.shape[localY][localX]) {
+      choosePlacement(i);
+      return;
+    }
   }
 });
 
