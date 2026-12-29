@@ -134,7 +134,8 @@ const MINO_TEXTURES = {
   "#ff647c": "mino-red.png",
   "#e74c3c": "mino-red.png", // Frenzy rows become this red when Frenzy ends.
   "#568bff": "mino-blue.png",
-  "#ff9b45": "mino-orange.png"
+  "#ff9b45": "mino-orange.png",
+  "#f5f5f5": "mino-white.png"
 };
 
 function loadMinoTexture(filename, onReady) {
