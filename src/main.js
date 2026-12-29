@@ -263,7 +263,11 @@ function drawMini(ctx, canvas, piece) {
   const x0 = (canvas.width - piece.shape[0].length * cell) / 2;
   const y0 = (canvas.height - piece.shape.length * cell) / 2;
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    if (filled) drawCell(ctx, x0 + x * cell, y0 + y * cell, cell, piece.color, 1, minoPattern);
+    if (!filled) return;
+    drawConnectedCell(ctx, x0 + x * cell, y0 + y * cell, cell, cell, piece.color, {
+      left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
+      top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
+    }, 1, minoPattern);
   }));
 }
 function placementKey(option) {
