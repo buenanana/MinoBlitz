@@ -710,14 +710,11 @@ export class GameEngine {
     if (this.disableFrenzy) return;
 
     if (this.frenzy) {
-      // Clearing lines pauses depletion, but never refills an active meter.
-      if (clearedLines > 0) {
-        this.frenzyNoClear = 0;
-        return;
-      }
+      // Line clears neither fill nor drain the meter during Frenzy.
+      if (clearedLines > 0) return;
 
-      this.frenzyMeter = Math.max(0, this.frenzyMeter - (10 / 3));
-      this.frenzyNoClear++;
+      // Each piece that locks without a line clear removes half a point.
+      this.frenzyMeter = Math.max(0, this.frenzyMeter - 0.5);
       if (this.frenzyMeter <= 0) {
         this.frenzyMeter = 0;
         this.frenzy = false;
@@ -728,13 +725,22 @@ export class GameEngine {
     }
 
     if (clearedLines > 0) {
-      this.frenzyMeter = Math.min(10, this.frenzyMeter + clearedLines * 2.5);
-      if (this.frenzyMeter >= 10) {
-        this.frenzyMeter = 10;
+      this.frenzyMeter = Math.min(7, this.frenzyMeter + clearedLines);
+      if (this.frenzyMeter >= 7) {
+        this.frenzyMeter = 7;
         this.frenzy = true;
         this.frenzyNoClear = 0;
         this.frenzyRowIds = new Set();
         this.addFrenzyRows(5);
+      }
+    }
+  }
+
+  breakPiecesIntoMinos() {
+    for (let y = 0; y < BOARD_HEIGHT; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        if (this.board[y][x]) this.pieceIdBoard[y][x] = this.nextPieceId++;
+        else this.pieceIdBoard[y][x] = null;
       }
     }
   }
@@ -878,7 +884,11 @@ export class GameEngine {
       coinBoard: this.coinBoard.map(row => [...row]),
       powerupBoard: this.powerupBoard.map(row => [...row])
     });
-    if (rootCascade) captureFrame();
+    if (rootCascade) {
+      // Frenzy turns every mino into an independent falling unit.
+      if (this.frenzy) this.breakPiecesIntoMinos();
+      captureFrame();
+    }
     let safety = 0;
     while (safety++ < BOARD_HEIGHT * 2) {
       const ids = new Set();
@@ -931,6 +941,9 @@ export class GameEngine {
       const cleared = clearDuringFall ? this.clearLines() : 0;
       if (cleared) {
         if (this.frenzy) {
+          // Every Frenzy cascade clear breaks all remaining pieces apart
+          // before the next gravity pass, letting individual minos tumble.
+          this.breakPiecesIntoMinos();
           this.cascadeCombos++;
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
