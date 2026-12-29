@@ -25,11 +25,11 @@ const game = new GameEngine();
 
 const BEST_SCORE_KEY = "stack-blitz-best-score";
 const SETTINGS_KEY = "stack-blitz-settings";
-const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "hold", "softDrop", "pause"];
-const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", hold:"c", softDrop:"ArrowDown", pause:"Escape" };
+const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "hold", "pause"];
+const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", hold:"c", pause:"Escape" };
 
 function defaultSettings() {
-  return { sdf:20, keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4","place5","place6"] };
+  return { keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4","place5","place6"] };
 }
 let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
 settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
@@ -45,7 +45,6 @@ let placementOptions = [];
 let selectedPlacement = 0;
 let placementAnimating = false;
 let placementToken = 0;
-const held = new Set();
 let horizontalDirection = 0;
 let horizontalCharge = 0;
 let repeatClock = 0;
@@ -185,7 +184,6 @@ function pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { placementOptions = []; selectedPlacement = 0; } }
-  else if (action === "softDrop") held.add("softDrop");
   else if (action === "pause") pauseRound();
   render();
 }
@@ -195,7 +193,6 @@ function releaseAction(action) {
       horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0;
     }
   }
-  if (action === "softDrop") held.delete("softDrop");
 }
 function updateHandling(delta) {
   if (!horizontalDirection || game.paused || game.gameOver) return;
@@ -227,7 +224,7 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
-  if (!placementAnimating) game.update(delta, settings.sdf, held.has("softDrop"));
+  if (!placementAnimating) game.update(delta);
   render();
   if (game.gameOver) { finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
@@ -253,13 +250,11 @@ function pauseRound() {
 }
 function returnHome() {
   cancelAnimationFrame(animationId);
-  held.clear(); horizontalDirection = 0;
+  horizontalDirection = 0;
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
 }
 function renderSettings() {
-  $("sdf-setting").value = settings.sdf;
-  $("sdf-value").textContent = settings.sdf;
   const list = $("keybind-list");
   list.innerHTML = "";
   ACTIONS.forEach(action => {
@@ -275,7 +270,7 @@ function renderSettings() {
   });
 
 }
-const actionLabels = { hold:"Hold piece", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", softDrop:"Soft drop", pause:"Pause" };
+const actionLabels = { hold:"Hold piece", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", pause:"Pause" };
 function displayKey(key) {
   if (key === " ") return "Space";
   if (key.startsWith("Arrow")) return key.replace("Arrow", "");
@@ -295,11 +290,6 @@ ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
 ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
 ui.closeSettings.addEventListener("click", () => { ui.settings.hidden = true; waitingForBind = null; });
 $("reset-settings-button").addEventListener("click", () => { settings = defaultSettings(); waitingForBind = null; saveSettings(); });
-$("sdf-setting").addEventListener("input", event => {
-  settings.sdf = Number(event.target.value);
-  $("sdf-value").textContent = settings.sdf;
-  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-});
 
 ui.touchControls = $("touch-controls");
 ui.touchControls.querySelectorAll("button").forEach((button, index) => {
@@ -327,7 +317,7 @@ window.addEventListener("keyup", event => {
   const action = ACTIONS.find(name => settings.keys[name].toLowerCase() === event.key.toLowerCase());
   if (action) releaseAction(action);
 });
-window.addEventListener("blur", () => { held.clear(); horizontalDirection = 0; });
+window.addEventListener("blur", () => { horizontalDirection = 0; });
 
 ui.board.addEventListener("pointerdown", event => {
   if(placementAnimating) return;
