@@ -8,6 +8,7 @@ const TRACKS = {
 
 const EFFECTS = {
   hold: new URL("../assets/hold.wav", import.meta.url).href,
+  pieceLock: new URL("../assets/Piece-Lock.mp3", import.meta.url).href,
   cycle: new URL("../assets/cycle.wav", import.meta.url).href,
   tspin: new URL("../assets/Tspin.mp3", import.meta.url).href,
   allClear: new URL("../assets/AllClear.wav", import.meta.url).href,
