@@ -442,6 +442,7 @@ export class GameEngine {
           if (this.frenzyMeter >= 100) {
             this.frenzy = true;
             this.frenzyNoClear = 0;
+            this.frenzyRowIds = new Set();
             this.addFrenzyRows(5);
           }
         }
@@ -453,6 +454,7 @@ export class GameEngine {
         this.frenzy = false;
         this.frenzyMeter = 0;
         this.frenzyNoClear = 0;
+        this.frenzyRowIds.clear();
       }
     }
 
