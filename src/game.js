@@ -161,9 +161,9 @@ export class GameEngine {
     }
     const shape = copyShape(template.shape);
     const availablePowerups = this.equippedPowerups || [];
-    const powerup = availablePowerups.length && Math.random() < 0.16
+    const powerup = template.powerup || (availablePowerups.length && Math.random() < 0.16
       ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
-      : null;
+      : null);
     const piece = {
       name: template.name,
       color: template.color,
@@ -272,7 +272,8 @@ export class GameEngine {
     const outgoing = {
       name: this.currentPiece.name,
       color: this.currentPiece.color,
-      shape: copyShape(PIECES.find(p => p.name === this.currentPiece.name).shape)
+      shape: copyShape(PIECES.find(p => p.name === this.currentPiece.name).shape),
+      powerup: this.currentPiece.powerup || null
     };
 
     if (this.holdPiece) {
@@ -311,7 +312,6 @@ export class GameEngine {
       distance++;
     }
 
-    this.score += distance * 2;
     this.lockPiece();
     return distance;
   }
@@ -468,7 +468,11 @@ export class GameEngine {
     // The visible board starts after BUFFER_ROWS. Clear its top five rows,
     // plus hidden overflow cells so they cannot block the next spawn.
     const recoveryEnd = Math.min(BUFFER_ROWS + 5, BOARD_HEIGHT);
-    for (let y = 0; y < recoveryEnd; y++) this.board[y].fill(null);
+    for (let y = 0; y < recoveryEnd; y++) {
+      this.board[y].fill(null);
+      this.coinBoard[y].fill(null);
+      this.powerupBoard[y].fill(null);
+    }
 
     // Do not shift rows or change board height. Reset timers for a clean
     // continuation after recovery.
@@ -681,7 +685,8 @@ export class GameEngine {
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
-        for (const name of this.powerupBoard[y]) if (name) this.pendingTriggeredPowerups.push(name);
+        for (const name of this.powerupBoard[y]) if (name && !this.pendingTriggeredPowerups.includes(name)) this.pendingTriggeredPowerups.push(name);
+        for (const coin of this.coinBoard[y]) if (coin) { this.coins++; this.score += 50; }
       } else {
         nextBoard.push(this.board[y]);
         nextCoins.push(this.coinBoard[y]);
@@ -763,9 +768,11 @@ export class GameEngine {
       }
       const cleared = this.clearLines();
       if (cleared) {
-        this.cascadeCombos++;
+        if (this.frenzy) {
+          this.cascadeCombos++;
+          if (this.cascadeCombos % 7 === 0) this.multiplier++;
+        }
         this.applyScore(cleared, null);
-        if (this.cascadeCombos % 7 === 0) this.multiplier++;
         this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
       }
     }
