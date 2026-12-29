@@ -397,7 +397,7 @@ const FINISHERS = [
   ["Gifting Tree","Gifting Tree","Build a festive tree-shaped mino formation."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."]
 ];
-let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false;
+let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false;
 function renderLoadout(){
   const slots=$("selected-powerups"); slots.innerHTML="";
   for(let i=0;i<3;i++){
@@ -450,7 +450,18 @@ function beginLastHurrah(){
       game.timeExpired=false; game.inLastHurrah=false; game.disableFrenzy=true; game.frenzy=false; game.frenzyMeter=0;
       previousFrame=0; render(); animationId=requestAnimationFrame(gameLoop);
     }else{
-      game.resolveLastHurrahBoard(); game.gameOver=true; audio.playEffect("timeout"); render(); finishRound();
+      game.resolveLastHurrahBoard();
+      if (game.cascadeFrames.length > 1) {
+        lastHurrahFinishPending = true;
+        previousFrame = 0;
+        render();
+        animationId = requestAnimationFrame(gameLoop);
+      } else {
+        game.gameOver = true;
+        audio.playEffect("timeout");
+        render();
+        finishRound();
+      }
     }
   },900);
 }
@@ -470,7 +481,7 @@ function gameLoop(timestamp) {
         cascadeAnimationActive = false;
         cascadeFrames = [];
         game.cascadeFrames = [];
-        game.recoverBlockedSpawn();
+        if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
         placementPiece = null;
         placementOptions = [];
         allPlacementOptions = [];
@@ -478,6 +489,14 @@ function gameLoop(timestamp) {
         horizontalCharge = 0;
         repeatClock = 0;
       }
+    }
+    if (!cascadeAnimationActive && lastHurrahFinishPending) {
+      lastHurrahFinishPending = false;
+      game.gameOver = true;
+      audio.playEffect("timeout");
+      render();
+      finishRound();
+      return;
     }
   } else if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
@@ -493,7 +512,7 @@ function startRound() {
   audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
-  cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0;
+  cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false;
   game.equippedPowerups=[...selectedPowerups];
   game.selectedFinisher=selectedFinisher;
   game.reset();
