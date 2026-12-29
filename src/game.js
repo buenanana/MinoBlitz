@@ -8,7 +8,7 @@ export const BOARD_HEIGHT = BOARD_VISIBLE_HEIGHT + BUFFER_ROWS;
 export const ROUND_LENGTH_SECONDS = 120;
 
 const LOCK_DELAY_SECONDS = 0.5;
-const PLACEMENT_LIMIT = 6;
+const PLACEMENT_LIMIT = 4;
 const MAX_LOCK_RESETS = 15;
 
 // SRS uses fixed square rotation boxes so every piece keeps its proper pivot.
