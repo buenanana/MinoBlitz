@@ -781,17 +781,41 @@ export class GameEngine {
   }
 
   dropOptimizedSeven() {
-    // Super Seven places seven queued pieces directly onto the board. Preserve
-    // the live falling piece so the seventh placed piece is not also drawn as
-    // an active piece after the power-up finishes.
+    // Super Seven keeps its optimized placement choices, but records each
+    // piece falling into its chosen slot so the placements are visible.
     const activePiece = this.currentPiece;
     const activeHoldUsed = this.holdUsed;
+    this.cascadeFrames = [];
+    this.superSevenAnimation = true;
+    const snapshot = () => ({
+      board: this.board.map(row => [...row]),
+      pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+      coinBoard: this.coinBoard.map(row => [...row]),
+      powerupBoard: this.powerupBoard.map(row => [...row])
+    });
+    this.cascadeFrames.push(snapshot());
+
     for (let i = 0; i < 7; i++) {
       this.currentPiece = this.takeNextPiece();
       const best = this.getPlacementOptions()[0];
       if (!best) break;
-      const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
+      const moving = {...this.currentPiece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
       const pieceId = this.currentPiece.pieceId || (this.currentPiece.pieceId = this.nextPieceId++);
+      // Replay a quick vertical fall in the final orientation. Keep the real
+      // board untouched until the piece reaches its selected landing row.
+      const startY = Math.min(0, best.y);
+      for (let y = startY; y < best.y; y++) {
+        const frame = snapshot();
+        best.shape.forEach((row, py) => row.forEach((filled, px) => {
+          const by = y + py, bx = best.x + px;
+          if (filled && by >= 0 && by < this.board.length && bx >= 0 && bx < BOARD_WIDTH && !this.board[by][bx]) {
+            frame.board[by][bx] = moving.color;
+            frame.pieceIdBoard[by][bx] = pieceId;
+          }
+        }));
+        this.cascadeFrames.push(frame);
+      }
+      const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
       best.shape.forEach((row,y) => row.forEach((filled,x) => {
         if (filled && best.y+y >= 0) {
           this.board[best.y+y][best.x+x] = this.currentPiece.color;
@@ -800,6 +824,7 @@ export class GameEngine {
       }));
       this.score += 80;
       this.applyScore(this.clearLines(), spin);
+      this.cascadeFrames.push(snapshot());
     }
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
