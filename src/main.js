@@ -93,16 +93,22 @@ function updateHUD() {
   else if (!game.frenzy && audio.trackName === "frenzy") audio.playTrack("game");
   updateBestScore();
 }
-const minoTexture = new Image();
-const frenzyMinoTexture = new Image();
-let minoPattern = null;
+const minoPatterns = new Map();
 let frenzyMinoPattern = null;
-const tintedMinoTextures = new Map();
 
-const minoTextureUrl = new URL("../assets/mino.png", import.meta.url).href;
-const frenzyMinoTextureUrl = new URL("../assets/mino-frenzy.png", import.meta.url).href;
+const MINO_TEXTURES = {
+  "#35d7ed": "mino-cyan.png",
+  "#ffd34e": "mino-yellow.png",
+  "#b36bff": "mino-purple.png",
+  "#64df83": "mino-green.png",
+  "#ff647c": "mino-red.png",
+  "#568bff": "mino-blue.png",
+  "#ff9b45": "mino-orange.png"
+};
 
-function loadMinoTexture(image, filename, sourceUrl, onReady) {
+function loadMinoTexture(filename, onReady) {
+  const image = new Image();
+  const sourceUrl = new URL(`../assets/minos/${filename}`, import.meta.url).href;
   image.onload = () => {
     onReady(image);
     render();
@@ -113,26 +119,10 @@ function loadMinoTexture(image, filename, sourceUrl, onReady) {
   image.src = sourceUrl;
 }
 
-loadMinoTexture(minoTexture, "mino.png", minoTextureUrl, pattern => { minoPattern = pattern; });
-loadMinoTexture(frenzyMinoTexture, "mino-frenzy.png", frenzyMinoTextureUrl, pattern => { frenzyMinoPattern = pattern; });
-
-function getTintedMinoTexture(pattern, color) {
-  const key = `${pattern === frenzyMinoPattern ? "frenzy" : "normal"}:${color}`;
-  if (tintedMinoTextures.has(key)) return tintedMinoTextures.get(key);
-
-  // Precompute each texture/color combination once instead of tinting every
-  // mino on every animation frame.
-  const canvas = document.createElement("canvas");
-  canvas.width = pattern.naturalWidth || pattern.width;
-  canvas.height = pattern.naturalHeight || pattern.height;
-  const ctx = canvas.getContext("2d");
-  ctx.drawImage(pattern, 0, 0, canvas.width, canvas.height);
-  ctx.globalCompositeOperation = "source-atop";
-  ctx.fillStyle = color;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  tintedMinoTextures.set(key, canvas);
-  return canvas;
+for (const [color, filename] of Object.entries(MINO_TEXTURES)) {
+  loadMinoTexture(filename, image => minoPatterns.set(color, image));
 }
+loadMinoTexture("mino-frenzy.png", image => { frenzyMinoPattern = image; });
 
 function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
@@ -145,7 +135,7 @@ function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
 }
 
 // Draw one mino while hiding seams on sides shared with the same piece.
-function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, pattern = minoPattern) {
+function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, pattern = null) {
   const left = neighbors.left ? 0 : gap;
   const right = neighbors.right ? 0 : gap;
   const top = neighbors.top ? 0 : gap;
@@ -155,17 +145,17 @@ function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, 
   const cellWidth = width - left - right;
   const cellHeight = height - top - bottom;
 
-  const tintedPattern = pattern ? getTintedMinoTexture(pattern, color) : null;
+  const texture = pattern || minoPatterns.get(color) || null;
   ctx.fillStyle = color;
   ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
-  if (tintedPattern) {
+  if (texture) {
     // Each mino gets one complete, independently scaled texture image.
     // No neighbor-based stretching: every cell keeps the same undistorted image.
     ctx.save();
     ctx.beginPath();
     ctx.rect(cellX, cellY, cellWidth, cellHeight);
     ctx.clip();
-    ctx.drawImage(tintedPattern, cellX, cellY, cellWidth, cellHeight);
+    ctx.drawImage(texture, cellX, cellY, cellWidth, cellHeight);
     ctx.restore();
   }
   if (!neighbors.top) {
@@ -203,7 +193,7 @@ function drawBoard() {
       drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
-      }, 2, isFrenzyMino ? frenzyMinoPattern : minoPattern);
+      }, 2, isFrenzyMino ? frenzyMinoPattern : null);
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
@@ -259,7 +249,7 @@ function drawBoard() {
         drawConnectedCell(context, (piece.x + x) * cw, screenY * ch, cw, ch, piece.color, {
           left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
           top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
-        }, 2, minoPattern);
+        }, 2, minoPatterns.get(piece.color) || null);
         if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
           context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
           context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
@@ -279,7 +269,7 @@ function drawMini(ctx, canvas, piece) {
     drawConnectedCell(ctx, x0 + x * cell, y0 + y * cell, cell, cell, piece.color, {
       left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
       top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
-    }, 1, minoPattern);
+    }, 1, minoPatterns.get(piece.color) || null);
   }));
 }
 function placementKey(option) {
