@@ -161,6 +161,10 @@ function drawBoard() {
     const screenY = piece.y + y - BUFFER_ROWS;
     if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
       drawCell(context, (piece.x + x) * cw, screenY * ch, cw, piece.color);
+      if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
+        context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
+        context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
+      }
     }
   }));
 }
@@ -389,10 +393,15 @@ function beginLastHurrah(){
   lastHurrahRunning=true;
   if(game.timeExpired) game.hardDrop();
   game.collectLastHurrah();
-  if(!game.finisherUsed)game.applyFinisher(game.selectedFinisher);
+  const finisherWasUnused = !game.finisherUsed && game.selectedFinisher !== "none";
+  if(finisherWasUnused) game.applyFinisher(game.selectedFinisher);
+  ui.lastHurrahBanner.textContent = finisherWasUnused ? game.selectedFinisher.toUpperCase() + " BONUS!" : "LAST HURRAH!";
+  ui.board.classList.add("finisher-impact");
   ui.lastHurrahBanner.hidden=false; render();
   setTimeout(()=>{
-    ui.lastHurrahBanner.hidden=true; lastHurrahRunning=false;
+    ui.lastHurrahBanner.hidden=true;
+    ui.board.classList.remove("finisher-impact");
+    lastHurrahRunning=false;
     if(game.timeLeft>0){
       game.timeExpired=false; game.inLastHurrah=false; game.disableFrenzy=true; game.frenzy=false; game.frenzyMeter=0;
       previousFrame=0; render(); animationId=requestAnimationFrame(gameLoop);
