@@ -441,13 +441,14 @@ export class GameEngine {
     const cleared = this.clearLines();
     const wasBackToBack = this.backToBack;
     const triggeredPowerups = [...this.pendingTriggeredPowerups];
+    if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
     this.applyScore(cleared, spin);
     if (cleared > 0) {
       if (cleared === 4) this.actionEvents.push(wasBackToBack ? "TETRIS+" : "TETRIS");
       else if (spin) this.actionEvents.push(spin === "t-spin" ? "T-SPIN" : spin === "t-spin-mini" ? "T-SPIN MINI" : "ALL SPIN");
       else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
     }
-    this.queueTriggeredPowerups(triggeredPowerups);
+    this.queueTriggeredPowerups(triggeredPowerups.filter(name => name !== "Amplifier"));
     this.pendingTriggeredPowerups = [];
 
     if (cleared > 0) {
