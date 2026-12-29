@@ -417,3 +417,4 @@ ui.board.addEventListener("pointerdown", event => {
 renderSettings();
 updateBestScore();
 showScreen("home");
+audio.playTrack("menu");
