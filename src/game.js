@@ -179,11 +179,13 @@ export class GameEngine {
     const powerup = template.powerup || (availablePowerups.length && Math.random() < 0.16
       ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
       : null);
+    const coin = !powerup && Math.random() < (1 - Math.pow(0.975, 4));
     const piece = {
       name: template.name,
       color: template.color,
       shape,
       powerup,
+      coin,
       pieceId: this.nextPieceId++,
       rotation: 0,
       x: Math.floor((BOARD_WIDTH - shape.length) / 2),
@@ -411,11 +413,6 @@ export class GameEngine {
     piece.pieceId = lockedPieceId;
     let minY = BOARD_HEIGHT;
     let toppedOut = false;
-    // A special tetromino is special as a whole: every mino carries the
-    // same power-up or coin marker. Keep the existing per-mino coin chance's
-    // approximate overall odds when converting it to a per-piece roll.
-    const isCoinPiece = !piece.powerup && Math.random() < (1 - Math.pow(0.975, 4));
-
     for (let row = 0; row < piece.shape.length; row++) {
       for (let col = 0; col < piece.shape[row].length; col++) {
         if (!piece.shape[row][col]) continue;
@@ -431,7 +428,7 @@ export class GameEngine {
         this.board[y][x] = piece.color;
         this.pieceIdBoard[y][x] = lockedPieceId;
         if (piece.powerup) this.powerupBoard[y][x] = piece.powerup;
-        if (isCoinPiece) this.coinBoard[y][x] = true;
+        if (piece.coin) this.coinBoard[y][x] = true;
         minY = Math.min(minY, y);
       }
     }
@@ -772,10 +769,10 @@ export class GameEngine {
       }
     }
     if (cleared > 0 && clearedCoinMinos > 0) {
-      const coinMultiplier = [0, 2, 3, 4, 6][Math.min(cleared, 4)] || 8;
+      const coinMultiplier = cleared >= 5 ? 8 : [0, 2, 3, 4, 6][cleared];
       const awardedCoins = clearedCoinMinos * 10 * coinMultiplier;
       this.coins += awardedCoins;
-      this.score += awardedCoins;
+      this.score += clearedCoinMinos * 50;
     }
     for (const [pieceId, name] of collectedPowerupPieces) {
       this.pendingTriggeredPowerups.push(name);
@@ -1209,12 +1206,20 @@ export class GameEngine {
     this.inLastHurrah = true; this.disableFrenzy = true;
     if (this.frenzy) this.deactivateFrenzyRows();
     this.frenzy = false; this.frenzyMeter = 0;
-    const powers = [];
+    const powersByPiece = new Map();
+    let coinMinos = 0;
     for (let x = 0; x < BOARD_WIDTH; x++) for (let y = BOARD_HEIGHT-1; y >= BUFFER_ROWS; y--) {
-      if (this.coinBoard[y][x]) { this.coins++; this.score += 250; this.coinBoard[y][x] = null; }
-      if (this.powerupBoard[y][x]) { powers.push(this.powerupBoard[y][x]); this.powerupBoard[y][x] = null; }
+      const pieceId = this.pieceIdBoard[y][x];
+      if (this.coinBoard[y][x]) { coinMinos++; this.coinBoard[y][x] = null; }
+      if (this.powerupBoard[y][x]) {
+        if (pieceId != null) powersByPiece.set(pieceId, this.powerupBoard[y][x]);
+        else powersByPiece.set(Symbol(), this.powerupBoard[y][x]);
+        this.powerupBoard[y][x] = null;
+      }
     }
-    this.queueTriggeredPowerups(powers);
+    this.coins += coinMinos * 10;
+    this.score += coinMinos * 50;
+    this.queueTriggeredPowerups([...powersByPiece.values()]);
     this.lastHurrahCount++;
   }
 
