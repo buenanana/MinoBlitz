@@ -3,6 +3,7 @@
 
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
+import { audio } from "./audio.js";
 
 const $ = id => document.getElementById(id);
 const ui = {
@@ -212,7 +213,7 @@ function finishRound() {
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
 }
-function choosePlacement(index) {
+function consumeLockAudio() {\n  const event = game.lastLockEvent;\n  if (!event) return;\n  game.lastLockEvent = null;\n  if (event.toppedOut) audio.playEffect("topout");\n  else if (event.allClear) audio.playEffect("allClear");\n  else if (event.spin) audio.playEffect("tspin");\n}\n\nfunction choosePlacement(index) {
   if (game.paused || game.gameOver || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
   seenPlacementKeys.add(placementKey(option));
@@ -224,9 +225,9 @@ function choosePlacement(index) {
     else if (action === "down") game.stepDown(); else if (action === "cw") game.rotate(1); else if (action === "ccw") game.rotate(-1);
     render();
     if (path.length) setTimeout(animate, 16);
-    else { placementAnimating = false; if (game.isGrounded()) game.lockPiece(); render(); }
+    else { placementAnimating = false; if (game.isGrounded()) game.lockPiece(); consumeLockAudio(); render(); }
   };
-  if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
+  if (!path.length) { placementAnimating = false; game.hardDrop(); consumeLockAudio(); render(); } else setTimeout(animate, 0);
 }
 function cyclePlacement() {
   if (placementAnimating || game.paused || game.gameOver) return;
@@ -238,7 +239,7 @@ function cyclePlacement() {
 function pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
-  else if (action === "hold") { if (game.hold()) { placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
+  else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "cycle") cyclePlacement();
   else if (action === "pause") pauseRound();
   render();
@@ -335,7 +336,7 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click", startRound);
+ui.play.addEventListener("click", startRound);\ndocument.addEventListener("pointerdown", () => {\n  audio.unlock();\n  if (!ui.home.hidden && !ui.settings.hidden && audio.trackName !== "menu") audio.playTrack("menu");\n}, { once: true });
 ui.cycleButton.addEventListener("click", cyclePlacement);
 $("hold-button").addEventListener("click", () => pressAction("hold"));
 ui.replay.addEventListener("click", startRound);
