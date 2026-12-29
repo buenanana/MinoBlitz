@@ -1097,31 +1097,36 @@ export class GameEngine {
 
       let moved = false;
       for (const piece of pieces) {
-        const canFall = piece.cells.every(([y, x]) => {
-          const belowY = y + 1;
-          if (belowY >= BOARD_HEIGHT) return false;
-          return !this.board[belowY][x] || this.pieceIdBoard[belowY][x] === piece.id;
-        });
-        if (!canFall) continue;
+        // Keep the tetromino connected and drop it all the way to its
+        // resting position before checking the board for completed lines.
+        while (true) {
+          const canFall = piece.cells.every(([y, x]) => {
+            const belowY = y + 1;
+            if (belowY >= BOARD_HEIGHT) return false;
+            return !this.board[belowY][x] || this.pieceIdBoard[belowY][x] === piece.id;
+          });
+          if (!canFall) break;
 
-        // Snapshot then move the complete piece one row as a unit.
-        const snapshot = piece.cells.map(([y, x]) => ({
-          y, x, block: this.board[y][x], coin: this.coinBoard[y][x],
-          powerup: this.powerupBoard[y][x], id: this.pieceIdBoard[y][x]
-        }));
-        for (const cell of snapshot) {
-          this.board[cell.y][cell.x] = null;
-          this.pieceIdBoard[cell.y][cell.x] = null;
-          this.coinBoard[cell.y][cell.x] = null;
-          this.powerupBoard[cell.y][cell.x] = null;
+          const snapshot = piece.cells.map(([y, x]) => ({
+            y, x, block: this.board[y][x], coin: this.coinBoard[y][x],
+            powerup: this.powerupBoard[y][x], id: this.pieceIdBoard[y][x]
+          }));
+          for (const cell of snapshot) {
+            this.board[cell.y][cell.x] = null;
+            this.pieceIdBoard[cell.y][cell.x] = null;
+            this.coinBoard[cell.y][cell.x] = null;
+            this.powerupBoard[cell.y][cell.x] = null;
+          }
+          for (const cell of snapshot) {
+            this.board[cell.y + 1][cell.x] = cell.block;
+            this.pieceIdBoard[cell.y + 1][cell.x] = cell.id;
+            this.coinBoard[cell.y + 1][cell.x] = cell.coin;
+            this.powerupBoard[cell.y + 1][cell.x] = cell.powerup;
+          }
+          piece.cells = piece.cells.map(([y, x]) => [y + 1, x]);
+          piece.bottom++;
+          moved = true;
         }
-        for (const cell of snapshot) {
-          this.board[cell.y + 1][cell.x] = cell.block;
-          this.pieceIdBoard[cell.y + 1][cell.x] = cell.id;
-          this.coinBoard[cell.y + 1][cell.x] = cell.coin;
-          this.powerupBoard[cell.y + 1][cell.x] = cell.powerup;
-        }
-        moved = true;
       }
 
       const cleared = clearDuringFall ? this.clearLines() : 0;
