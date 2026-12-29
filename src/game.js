@@ -456,7 +456,7 @@ export class GameEngine {
     this.updateFrenzyMeter(cleared);
     // Resolve whole-piece cascade gravity after every lock, even without a clear.
     // Do not split the newly locked tetromino into individual minos here.
-    this.cascadeGravity();
+    this.cascadeGravity({ initialCascadeClears: cleared });
 
     this.lastLockEvent = {
       spin, cleared, toppedOut, triggeredPowerups,
@@ -1009,12 +1009,13 @@ export class GameEngine {
     this.holdUsed = activeHoldUsed;
   }
 
-  cascadeGravity({ clearDuringFall = true, independentPieceIds = null } = {}) {
+  cascadeGravity({ clearDuringFall = true, independentPieceIds = null, initialCascadeClears = 0 } = {}) {
     // Capture each completed gravity step for the interface to replay.
     const rootCascade = !this.cascadeResolving;
     if (rootCascade) {
       this.cascadeResolving = true;
-      this.cascadeCombos = 0;
+      // The line clear that triggered this gravity sequence is chain 1.
+      this.cascadeCombos = initialCascadeClears > 0 ? 1 : 0;
       // Super Seven has already recorded its seven placement animations.
       // Keep those frames when the lock that triggered it also needs a
       // normal cascade, and append the cascade frames afterward.
@@ -1041,6 +1042,12 @@ export class GameEngine {
       // triggered this cascade. Older board pieces remain connected.
       if (this.frenzy) this.breakPiecesIntoMinos(independentPieceIds);
       captureFrame();
+      if (initialCascadeClears > 0) {
+        this.cascadeSoundEvents.push({
+          frame: this.cascadeFrames.length - 1,
+          chain: this.cascadeCombos
+        });
+      }
     }
     let safety = 0;
     while (safety++ < BOARD_HEIGHT * 2) {
