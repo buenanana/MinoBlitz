@@ -185,7 +185,16 @@ for (const [name, filename] of Object.entries(POWERUP_MINO_TEXTURES)) {
   loadPowerupMinoTexture(name, filename);
 }
 
+const coinMinoImage = new Image();
+coinMinoImage.onload = () => render();
+coinMinoImage.onerror = () => console.error("Stack Blitz: failed to load coin mino texture");
+coinMinoImage.src = new URL("../assets/minos/coin_mino.png", import.meta.url).href;
+
 function drawCoinMino(ctx, x, y, size, inset = 2) {
+  if (coinMinoImage.complete && coinMinoImage.naturalWidth) {
+    ctx.drawImage(coinMinoImage, x + inset, y + inset, size - inset * 2, size - inset * 2);
+    return;
+  }
   const cx = x + size / 2, cy = y + size / 2;
   ctx.fillStyle = "#ffd34e";
   ctx.beginPath();
@@ -364,13 +373,11 @@ function drawBoard() {
       }, 1, isLockFlashing ? null : (isFrenzyMino ? frenzyMinoPattern : null));
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
-      context.fillStyle="#ffd34e"; context.beginPath();
       const coinId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
       const oldY = coinId == null ? null : previousMinY.get(coinId);
       const newY = coinId == null ? null : currentMinY.get(coinId);
       const offsetRows = previous && oldY != null && newY != null ? (newY - oldY) * (1 - progress) : 0;
-      context.arc((x+.5)*cw,((y+.5)-offsetRows)*ch,cw*.24,0,Math.PI*2); context.fill();
-      context.strokeStyle="#fff1a2"; context.lineWidth=1; context.stroke();
+      drawCoinMino(context, x * cw, (y - offsetRows) * ch, Math.min(cw, ch), 1);
     }
     const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
     if (boardPowerup) {
