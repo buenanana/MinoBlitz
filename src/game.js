@@ -273,15 +273,6 @@ export class GameEngine {
     return true;
   }
 
-  softDrop() {
-    if (this.stepDown()) {
-      this.score += 1;
-      return true;
-    }
-    // Soft drop never locks a piece. Lock delay owns that timer.
-    return false;
-  }
-
   hardDrop() {
     if (this.gameOver || this.paused) return 0;
     let distance = 0;
