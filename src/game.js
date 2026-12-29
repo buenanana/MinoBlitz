@@ -451,11 +451,57 @@ export class GameEngine {
       }
     }
 
-    // Return every unique reachable landing. The interface reveals these
-    // in batches of six instead of throwing away the other valid choices.
-    return [...landings.values()].sort((a,b) =>
-      a.x - b.x || a.y - b.y || a.rotation - b.rotation
-    );
+    // Evaluate each landing by simulating its result on a copy of the board.
+    // Higher scores favor line clears and a low, hole-free, even stack.
+    const evaluate = option => {
+      const board = this.board.map(row => [...row]);
+      for (let row = 0; row < option.shape.length; row++) {
+        for (let col = 0; col < option.shape[row].length; col++) {
+          if (!option.shape[row][col]) continue;
+          const y = option.y + row;
+          const x = option.x + col;
+          if (y >= 0 && y < BOARD_HEIGHT) board[y][x] = this.currentPiece.color;
+        }
+      }
+
+      const remaining = board.filter(row => !row.every(Boolean));
+      const cleared = BOARD_HEIGHT - remaining.length;
+      const visible = remaining.slice(BUFFER_ROWS);
+      const heights = Array(BOARD_WIDTH).fill(0);
+      let holes = 0;
+      let hiddenBlocks = 0;
+
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        let foundBlock = false;
+        for (let y = 0; y < BOARD_HEIGHT; y++) {
+          if (board[y][x]) {
+            if (y < BUFFER_ROWS) hiddenBlocks++;
+            else if (!foundBlock) {
+              heights[x] = BOARD_VISIBLE_HEIGHT - (y - BUFFER_ROWS);
+              foundBlock = true;
+            }
+          } else if (foundBlock && y >= BUFFER_ROWS) {
+            holes++;
+          }
+        }
+      }
+
+      const aggregateHeight = heights.reduce((sum, height) => sum + height, 0);
+      const bumpiness = heights.slice(1).reduce(
+        (sum, height, index) => sum + Math.abs(height - heights[index]), 0
+      );
+      const maxHeight = Math.max(...heights);
+      return cleared * 12
+        - aggregateHeight * 0.45
+        - holes * 3.5
+        - bumpiness * 0.25
+        - maxHeight * 0.4
+        - hiddenBlocks * 8;
+    };
+
+    return [...landings.values()]
+      .map(option => ({ ...option, score: evaluate(option) }))
+      .sort((a, b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation);
   }
 
   applyScore(cleared, spin) {
