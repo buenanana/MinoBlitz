@@ -1106,7 +1106,11 @@ export class GameEngine {
         this.queueTriggeredPowerups(this.pendingTriggeredPowerups.splice(0));
       }
       if (moved || cleared) captureFrame();
-      if (cleared) this.cascadeSoundEvents.push({ frame: this.cascadeFrames.length - 1, lineClear: cleared });
+      if (cleared) this.cascadeSoundEvents.push({
+        frame: this.cascadeFrames.length - 1,
+        lineClear: cleared,
+        chain: this.cascadeCombos
+      });
       if (!moved && !cleared) break;
     }
     if (!clearDuringFall) {
