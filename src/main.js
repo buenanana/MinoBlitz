@@ -167,7 +167,30 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
     seenPlacementKeys.clear();
     unseen = allPlacementOptions;
   }
-  placementOptions = unseen.slice(0, 6);
+  // Split the board into left, middle, and right zones. Take the best
+  // available option from each zone before filling the remaining slots.
+  const zones = [[], [], []];
+  unseen.forEach(option => {
+    const width = option.shape[0].length;
+    const center = option.x + width / 2;
+    const zone = Math.min(2, Math.floor(center / (BOARD_WIDTH / 3)));
+    zones[zone].push(option);
+  });
+
+  const chosen = [];
+  for (let round = 0; round < 6 && chosen.length < 6; round++) {
+    for (const zone of zones) {
+      if (zone[round] && chosen.length < 6) chosen.push(zone[round]);
+    }
+  }
+  if (chosen.length < 6) {
+    const chosenKeys = new Set(chosen.map(placementKey));
+    unseen.forEach(option => {
+      if (chosen.length < 6 && !chosenKeys.has(placementKey(option))) chosen.push(option);
+    });
+  }
+
+  placementOptions = chosen.sort((a, b) => b.score - a.score);
   placementOptions.forEach(option => seenPlacementKeys.add(placementKey(option)));
   selectedPlacement = 0;
 }
