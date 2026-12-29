@@ -77,6 +77,7 @@ function updateBestScore() {
 }
 function updateHUD() {
   ui.timer.textContent = formatTime(game.timeLeft);
+  ui.score.textContent = game.score.toLocaleString();
   updateBestScore();
 }
 function drawCell(ctx, x, y, size, color, gap = 2) {
