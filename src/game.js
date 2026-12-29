@@ -396,6 +396,10 @@ export class GameEngine {
   lockPiece() {
     const piece = this.currentPiece;
     const spin = this.isSpin();
+    // Give this lock a guaranteed-fresh board identity. This prevents any
+    // stale/reused piece IDs from making older tetrominoes join a Frenzy split.
+    const lockedPieceId = this.nextPieceId++;
+    piece.pieceId = lockedPieceId;
     let minY = BOARD_HEIGHT;
     let toppedOut = false;
 
@@ -412,7 +416,7 @@ export class GameEngine {
         if (y < 0) continue;
 
         this.board[y][x] = piece.color;
-        this.pieceIdBoard[y][x] = piece.pieceId || (piece.pieceId = this.nextPieceId++);
+        this.pieceIdBoard[y][x] = lockedPieceId;
         if (piece.powerup && !this.powerupBoard[y].some(Boolean)) this.powerupBoard[y][x] = piece.powerup;
         if (Math.random() < 0.025 && !this.coinBoard[y][x]) this.coinBoard[y][x] = true;
         minY = Math.min(minY, y);
@@ -437,7 +441,7 @@ export class GameEngine {
       this.updateFrenzyMeter(cleared);
       // During Frenzy, only the newly locked tetromino breaks into minos.
       this.cascadeGravity({
-        independentPieceIds: this.frenzy ? new Set([piece.pieceId]) : null
+        independentPieceIds: this.frenzy ? new Set([lockedPieceId]) : null
       });
     } else {
       this.updateFrenzyMeter(0);
@@ -813,7 +817,10 @@ export class GameEngine {
       const best = this.getPlacementOptions()[0];
       if (!best) break;
       const moving = {...this.currentPiece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
-      const pieceId = this.currentPiece.pieceId || (this.currentPiece.pieceId = this.nextPieceId++);
+      // Assign a fresh ID for this Super Seven placement as well, so its
+      // Frenzy breakup can never match an older board piece.
+      const pieceId = this.nextPieceId++;
+      this.currentPiece.pieceId = pieceId;
       placedPieceIds.add(pieceId);
       // Replay a quick vertical fall in the final orientation. Keep the real
       // board untouched until the piece reaches its selected landing row.
