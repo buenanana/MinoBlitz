@@ -14,6 +14,7 @@ const EFFECTS = {
   allClear: new URL("../assets/AllClear.wav", import.meta.url).href,
   countdown: new URL("../assets/LAST_10_SEC_CLICK.wav", import.meta.url).href,
   timeout: new URL("../assets/time_out.wav", import.meta.url).href,
+  loadingScreen: new URL("../assets/loadingscreen.wav", import.meta.url).href,
   topout: new URL("../assets/topout.wav", import.meta.url).href,
   lineSingle: new URL("../assets/lineclear/single.mp3", import.meta.url).href,
   lineDouble: new URL("../assets/lineclear/double.mp3", import.meta.url).href,
