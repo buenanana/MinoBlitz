@@ -399,26 +399,22 @@ export class GameEngine {
     const start = {
       x: this.currentPiece.x, y: this.currentPiece.y,
       rotation: this.currentPiece.rotation,
-      shape: copyShape(this.currentPiece.shape), path: []
+      shape: copyShape(this.currentPiece.shape), path: [],
+      lastRotation: false, lastKickIndex: -1
     };
     const queue = [start];
-    const seen = new Set([`${start.x},${start.y},${start.rotation}`]);
+    const seen = new Set([this.placementStateKey(start)]);
     const landings = new Map();
-    const key = p => `${p.x},${p.rotation}`;
 
-    // Explore every reachable position, including rotations and SRS kicks.
+    // Breadth-first search explores every legal horizontal, downward and
+    // SRS rotation state. This includes reachable overhangs and spin setups.
     while (queue.length) {
       const p = queue.shift();
       const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
 
       if (this.collides(probe, 0, 1)) {
-        const landingKey = key(p);
-        if (!landings.has(landingKey)) {
-          landings.set(landingKey, {
-            x:p.x, y:p.y, rotation:p.rotation,
-            shape:copyShape(p.shape), path:p.path
-          });
-        }
+        const landingKey = `${p.x},${p.y},${p.rotation}`;
+        if (!landings.has(landingKey)) landings.set(landingKey, p);
         continue;
       }
 
@@ -429,6 +425,9 @@ export class GameEngine {
 
       for (const move of moves) {
         const next = { ...probe, shape:copyShape(p.shape) };
+        let lastRotation = false;
+        let lastKickIndex = -1;
+
         if (move.rot) {
           if (next.name === "O") continue;
           const from = next.rotation;
@@ -437,11 +436,14 @@ export class GameEngine {
           const table = next.name === "I" ? I_KICKS : JLSTZ_KICKS;
           let valid = false;
 
-          for (const [dx, up] of table[`${from}>${to}`]) {
+          for (let i = 0; i < table[`${from}>${to}`].length; i++) {
+            const [dx, up] = table[`${from}>${to}`][i];
             const dy = -up;
             if (!this.collides(next, dx, dy, rotated)) {
               next.x += dx; next.y += dy; next.shape = rotated;
-              next.rotation = to; valid = true; break;
+              next.rotation = to; valid = true;
+              lastRotation = true; lastKickIndex = i;
+              break;
             }
           }
           if (!valid) continue;
@@ -450,25 +452,23 @@ export class GameEngine {
           next.x += move.dx; next.y += move.dy;
         }
 
-        const stateKey = `${next.x},${next.y},${next.rotation}`;
+        const state = {
+          x:next.x, y:next.y, rotation:next.rotation, shape:next.shape,
+          path:p.path.concat(move.a), lastRotation, lastKickIndex
+        };
+        const stateKey = this.placementStateKey(state);
         if (seen.has(stateKey)) continue;
         seen.add(stateKey);
-        queue.push({
-          x:next.x, y:next.y, rotation:next.rotation,
-          shape:next.shape, path:p.path.concat(move.a)
-        });
+        queue.push(state);
       }
     }
 
-    // Evaluate each landing by simulating its result on a copy of the board.
-    // Higher scores favor line clears and a low, hole-free, even stack.
     const evaluate = option => {
       const board = this.board.map(row => [...row]);
       for (let row = 0; row < option.shape.length; row++) {
         for (let col = 0; col < option.shape[row].length; col++) {
           if (!option.shape[row][col]) continue;
-          const y = option.y + row;
-          const x = option.x + col;
+          const y = option.y + row, x = option.x + col;
           if (y >= 0 && y < BOARD_HEIGHT) board[y][x] = this.currentPiece.color;
         }
       }
@@ -476,42 +476,83 @@ export class GameEngine {
       const remaining = board.filter(row => !row.every(Boolean));
       const cleared = BOARD_HEIGHT - remaining.length;
       while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
-      const resultBoard = remaining;
-      const heights = Array(BOARD_WIDTH).fill(0);
-      let holes = 0;
-      let hiddenBlocks = 0;
 
+      const heights = Array(BOARD_WIDTH).fill(0);
+      let holes = 0, deepHoles = 0, hiddenBlocks = 0;
       for (let x = 0; x < BOARD_WIDTH; x++) {
-        let foundBlock = false;
-        for (let y = 0; y < BOARD_HEIGHT; y++) {
-          if (resultBoard[y][x]) {
-            if (y < BUFFER_ROWS) hiddenBlocks++;
-            else if (!foundBlock) {
-              heights[x] = BOARD_VISIBLE_HEIGHT - (y - BUFFER_ROWS);
-              foundBlock = true;
-            }
-          } else if (foundBlock && y >= BUFFER_ROWS) {
+        let firstBlock = -1;
+        for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+          if (remaining[y][x]) {
+            if (firstBlock < 0) firstBlock = y;
+          } else if (firstBlock >= 0) {
             holes++;
+            deepHoles += Math.max(1, BOARD_HEIGHT - y);
           }
         }
+        if (firstBlock >= 0) heights[x] = BOARD_HEIGHT - firstBlock;
+      }
+      for (let y = 0; y < BUFFER_ROWS; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) if (remaining[y][x]) hiddenBlocks++;
       }
 
-      const aggregateHeight = heights.reduce((sum, height) => sum + height, 0);
-      const bumpiness = heights.slice(1).reduce(
-        (sum, height, index) => sum + Math.abs(height - heights[index]), 0
-      );
+      const aggregateHeight = heights.reduce((sum, h) => sum + h, 0);
+      const bumpiness = heights.slice(1).reduce((sum, h, i) => sum + Math.abs(h - heights[i]), 0);
       const maxHeight = Math.max(...heights);
-      return cleared * 12
-        - aggregateHeight * 0.45
-        - holes * 3.5
-        - bumpiness * 0.25
-        - maxHeight * 0.4
-        - hiddenBlocks * 8;
+      let wellPenalty = 0;
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        const left = x === 0 ? BOARD_VISIBLE_HEIGHT : heights[x - 1];
+        const right = x === BOARD_WIDTH - 1 ? BOARD_VISIBLE_HEIGHT : heights[x + 1];
+        const depth = Math.max(0, Math.min(left, right) - heights[x]);
+        wellPenalty += depth * depth * 0.22;
+      }
+
+      // Detect spin-capable final states from the actual post-placement board.
+      const centerX = option.x + 1, centerY = option.y + 1;
+      const corners = [[-1,-1],[1,-1],[-1,1],[1,1]];
+      const occupied = corners.filter(([dx,dy]) => {
+        const x = centerX + dx, y = centerY + dy;
+        return x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT || Boolean(board[y][x]);
+      }).length;
+      let spin = null;
+      if (option.lastRotation && occupied >= 3) {
+        if (this.currentPiece.name === "T") {
+          const fronts = [
+            [[-1,-1],[1,-1]], [[1,-1],[1,1]],
+            [[-1,1],[1,1]], [[-1,-1],[-1,1]]
+          ][option.rotation];
+          const frontCount = fronts.filter(([dx,dy]) => {
+            const x = centerX + dx, y = centerY + dy;
+            return x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT || Boolean(board[y][x]);
+          }).length;
+          spin = frontCount === 2 || option.lastKickIndex === 4 ? "t-spin" : "t-spin-mini";
+        } else if (this.currentPiece.name !== "O") spin = "all-spin";
+      }
+
+      const spinBonus = spin === "t-spin" ? 34 : spin === "t-spin-mini" ? 20 : spin === "all-spin" ? 16 : 0;
+      const clearBonus = [0, 24, 58, 100, 155][cleared] || cleared * 38;
+      const difficultBonus = cleared > 0 && (cleared === 4 || spin) ? 24 : 0;
+      const lowBonus = Math.max(0, option.y - BUFFER_ROWS) * 0.32;
+
+      const score = clearBonus + difficultBonus + spinBonus + lowBonus
+        - aggregateHeight * 0.42
+        - holes * 7
+        - deepHoles * 0.55
+        - bumpiness * 0.3
+        - maxHeight * 0.55
+        - wellPenalty
+        - hiddenBlocks * 12;
+
+      return { score, cleared, spin, heights, holes, wellPenalty, lowBonus };
     };
 
     return [...landings.values()]
-      .map(option => ({ ...option, score: evaluate(option) }))
-      .sort((a, b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation);
+      .map(option => ({ ...option, ...evaluate(option) }))
+      .sort((a,b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation)
+      .slice(0, Math.max(limit, landings.size));
+  }
+
+  placementStateKey(state) {
+    return `${state.x},${state.y},${state.rotation}`;
   }
 
   applyScore(cleared, spin) {
