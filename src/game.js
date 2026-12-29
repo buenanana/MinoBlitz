@@ -125,6 +125,8 @@ export class GameEngine {
     this.actionEvents = [];
     this.scoreEvents = [];
     this.coins = 0;
+    this.powerupsUsed = [];
+    this.finisherPoints = 0;
     this.pendingTriggeredPowerups = [];
     this.powerupQueue = [];
     this.powerupQueueDelay = 0;
@@ -857,6 +859,7 @@ export class GameEngine {
 
   activatePowerup(name) {
     if (!name) return;
+    this.powerupsUsed.push(name);
     if (name === "Lasers") {
       for (let i = 0; i < 3; i++) {
         const y = BUFFER_ROWS + Math.floor(Math.random() * BOARD_VISIBLE_HEIGHT);
@@ -1178,9 +1181,12 @@ export class GameEngine {
   applyFinisher(name) {
     if (!name || name === "none" || this.finisherUsed) return;
     this.finisherUsed = true;
+    const scoreBeforeFinisher = this.score;
+    const recordFinisherPoints = () => { this.finisherPoints = this.score - scoreBeforeFinisher; };
     if (name === "Lucky Spin") {
       const factor = 2 + Math.floor(Math.random() * 4);
       this.score += this.scoreFirst30 * (factor - 1);
+      recordFinisherPoints();
       return;
     }
     if (name === "Inversion") {
@@ -1192,6 +1198,7 @@ export class GameEngine {
       this.score += changed * 15;
       this.applyScore(this.clearLines(), null);
       this.cascadeGravity();
+      recordFinisherPoints();
       return;
     }
     if (name === "Gifting Tree" || name === "Starfall") {
@@ -1203,6 +1210,7 @@ export class GameEngine {
       pattern.forEach((row,py) => [...row].forEach((cell,x) => { if(cell==="#") { this.board[start+py][x] = name==="Gifting Tree" ? "#69df78" : "#ffe17a"; this.pieceIdBoard[start+py][x] = 0; } }));
       this.score += pattern.join("").replace(/\./g,"").length * 20;
       this.cascadeGravity();
+      recordFinisherPoints();
       return;
     }
     if (name === "Popcorn") {
@@ -1213,13 +1221,14 @@ export class GameEngine {
         const rowPieceId = this.nextPieceId++;
         this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null)); this.coinBoard.push(Array(BOARD_WIDTH).fill(null)); this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
       }
-      this.score += 500; this.cascadeGravity(); return;
+      this.score += 500; this.cascadeGravity(); recordFinisherPoints(); return;
     }
     if (name === "Mino Rain") {
       let dropped=0;
       for(let i=0;i<42;i++){const x=Math.floor(Math.random()*BOARD_WIDTH);for(let y=BUFFER_ROWS;y<BOARD_HEIGHT;y++)if(!this.board[y][x]){this.board[y][x]=["#35d7ed","#ffd34e","#b36bff","#64df83"][i%4];this.pieceIdBoard[y][x]=this.nextPieceId++;dropped++;break;}}
       this.score += dropped*35; this.cascadeGravity();
     }
+    recordFinisherPoints();
   }
 
   resolveLastHurrahBoard() {
