@@ -402,6 +402,7 @@ export class GameEngine {
     piece.pieceId = lockedPieceId;
     let minY = BOARD_HEIGHT;
     let toppedOut = false;
+    let powerupMinoPlaced = false;
 
     for (let row = 0; row < piece.shape.length; row++) {
       for (let col = 0; col < piece.shape[row].length; col++) {
@@ -417,7 +418,10 @@ export class GameEngine {
 
         this.board[y][x] = piece.color;
         this.pieceIdBoard[y][x] = lockedPieceId;
-        if (piece.powerup && !this.powerupBoard[y].some(Boolean)) this.powerupBoard[y][x] = piece.powerup;
+        if (piece.powerup && !powerupMinoPlaced) {
+          this.powerupBoard[y][x] = piece.powerup;
+          powerupMinoPlaced = true;
+        }
         if (Math.random() < 0.025 && !this.coinBoard[y][x]) this.coinBoard[y][x] = true;
         minY = Math.min(minY, y);
       }
