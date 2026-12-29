@@ -803,7 +803,7 @@ export class GameEngine {
       const pieceId = this.currentPiece.pieceId || (this.currentPiece.pieceId = this.nextPieceId++);
       // Replay a quick vertical fall in the final orientation. Keep the real
       // board untouched until the piece reaches its selected landing row.
-      const startY = Math.min(0, best.y);
+      const startY = Math.min(BUFFER_ROWS, best.y);
       for (let y = startY; y < best.y; y++) {
         const frame = snapshot();
         best.shape.forEach((row, py) => row.forEach((filled, px) => {
