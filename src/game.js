@@ -585,6 +585,18 @@ export class GameEngine {
       const cleared = BOARD_HEIGHT - remaining.length;
       while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
 
+      const countHoles = source => {
+        let count = 0;
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          let foundBlock = false;
+          for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+            if (source[y][x]) foundBlock = true;
+            else if (foundBlock) count++;
+          }
+        }
+        return count;
+      };
+      const holesBefore = countHoles(this.board);
       const heights = Array(BOARD_WIDTH).fill(0);
       let holes = 0, deepHoles = 0, hiddenBlocks = 0;
       for (let x = 0; x < BOARD_WIDTH; x++) {
@@ -594,7 +606,8 @@ export class GameEngine {
             if (firstBlock < 0) firstBlock = y;
           } else if (firstBlock >= 0) {
             holes++;
-            deepHoles += Math.max(1, BOARD_HEIGHT - y);
+            // A hole is harder to recover when more board sits above it.
+            deepHoles += y - firstBlock;
           }
         }
         if (firstBlock >= 0) heights[x] = BOARD_HEIGHT - firstBlock;
@@ -603,6 +616,7 @@ export class GameEngine {
         for (let x = 0; x < BOARD_WIDTH; x++) if (remaining[y][x]) hiddenBlocks++;
       }
 
+      const holesFilled = Math.max(0, holesBefore - holes);
       const aggregateHeight = heights.reduce((sum, h) => sum + h, 0);
       const bumpiness = heights.slice(1).reduce((sum, h, i) => sum + Math.abs(h - heights[i]), 0);
       const maxHeight = Math.max(...heights);
@@ -611,7 +625,7 @@ export class GameEngine {
         const left = x === 0 ? BOARD_VISIBLE_HEIGHT : heights[x - 1];
         const right = x === BOARD_WIDTH - 1 ? BOARD_VISIBLE_HEIGHT : heights[x + 1];
         const depth = Math.max(0, Math.min(left, right) - heights[x]);
-        wellPenalty += depth * depth * 0.22;
+        wellPenalty += depth * depth;
       }
 
       // Use the same spin detector for placement previews and actual locks.
@@ -637,13 +651,19 @@ export class GameEngine {
       const rowsAboveBottom = Math.max(0, BOARD_HEIGHT - 1 - pieceBottom);
 
       const score = clearValue + spinBonus
+        + holesFilled * 750
         - holes * 500
+        - deepHoles * 45
+        - hiddenBlocks * 1200
         - aggregateHeight * 10
         - bumpiness * 5
+        - wellPenalty * 12
+        - maxHeight * 20
         - rowsAboveBottom * 20;
 
       return {
-        score, cleared, spin, heights, holes, wellPenalty,
+        score, cleared, spin, heights, holes, deepHoles, holesFilled,
+        hiddenBlocks, wellPenalty, maxHeight,
         clearValue, spinBonus, rowsAboveBottom
       };
     };
