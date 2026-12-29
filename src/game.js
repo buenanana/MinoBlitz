@@ -1540,8 +1540,12 @@ export class GameEngine {
           const y = offsetY + cell.mapY;
           return y < 0 || y >= BOARD_HEIGHT || !base.board[y][cell.x];
         });
+        // Base the floor limit on the lowest occupied map row, not the
+        // JSON grid height. Trailing empty rows must not shorten the fall.
+        const lowestOccupiedMapY = Math.max(...mapCells.map(cell => cell.mapY));
+        const maxLandingOffset = BOARD_HEIGHT - 1 - lowestOccupiedMapY;
         let finalOffset = startY;
-        while (finalOffset < landingY && canPlaceAt(finalOffset + 1)) finalOffset++;
+        while (finalOffset < maxLandingOffset && canPlaceAt(finalOffset + 1)) finalOffset++;
 
         const composeFrame = offsetY => {
           const frame = {
