@@ -451,15 +451,12 @@ export class GameEngine {
     this.queueTriggeredPowerups(triggeredPowerups.filter(name => name !== "Amplifier"));
     this.pendingTriggeredPowerups = [];
 
-    if (cleared > 0) {
-      this.updateFrenzyMeter(cleared);
-      // During Frenzy, only the newly locked tetromino breaks into minos.
-      this.cascadeGravity({
-        independentPieceIds: this.frenzy ? new Set([lockedPieceId]) : null
-      });
-    } else {
-      this.updateFrenzyMeter(0);
-    }
+    this.updateFrenzyMeter(cleared);
+    // Resolve gravity after every lock, even when no line was cleared.
+    // During Frenzy, only the newly locked tetromino breaks into minos.
+    this.cascadeGravity({
+      independentPieceIds: this.frenzy ? new Set([lockedPieceId]) : null
+    });
 
     this.lastLockEvent = {
       spin, cleared, toppedOut, triggeredPowerups,
