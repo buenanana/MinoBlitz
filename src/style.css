@@ -829,9 +829,10 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   left: 0;
   width: 100%;
   height: 50.5%;
-  background:
-    linear-gradient(115deg, transparent 0 17%, #ffffff0a 17.2% 17.8%, transparent 18% 70%, #ffffff0a 70.2% 70.8%, transparent 71%),
-    linear-gradient(135deg, #142b58 0%, #0b1740 42%, #10102f 100%);
+  background-image: url("../assets/loading_curtain.png");
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
   box-shadow: inset 0 0 0 2px #5f9be455, inset 0 0 42px #0009;
   will-change: transform;
 }
