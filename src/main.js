@@ -97,6 +97,7 @@ const minoTexture = new Image();
 const frenzyMinoTexture = new Image();
 let minoPattern = null;
 let frenzyMinoPattern = null;
+const tintedMinoTextures = new Map();
 
 const minoTextureUrl = new URL("../assets/mino.png", import.meta.url).href;
 const frenzyMinoTextureUrl = new URL("../assets/mino-frenzy.png", import.meta.url).href;
@@ -114,6 +115,24 @@ function loadMinoTexture(image, filename, sourceUrl, onReady) {
 
 loadMinoTexture(minoTexture, "mino.png", minoTextureUrl, pattern => { minoPattern = pattern; });
 loadMinoTexture(frenzyMinoTexture, "mino-frenzy.png", frenzyMinoTextureUrl, pattern => { frenzyMinoPattern = pattern; });
+
+function getTintedMinoTexture(pattern, color) {
+  const key = `${pattern === frenzyMinoPattern ? "frenzy" : "normal"}:${color}`;
+  if (tintedMinoTextures.has(key)) return tintedMinoTextures.get(key);
+
+  // Precompute each texture/color combination once instead of tinting every
+  // mino on every animation frame.
+  const canvas = document.createElement("canvas");
+  canvas.width = pattern.naturalWidth || pattern.width;
+  canvas.height = pattern.naturalHeight || pattern.height;
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(pattern, 0, 0, canvas.width, canvas.height);
+  ctx.globalCompositeOperation = "source-atop";
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  tintedMinoTextures.set(key, canvas);
+  return canvas;
+}
 
 function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
@@ -136,23 +155,17 @@ function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, 
   const cellWidth = width - left - right;
   const cellHeight = height - top - bottom;
 
+  const tintedPattern = pattern ? getTintedMinoTexture(pattern, color) : null;
   ctx.fillStyle = color;
   ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
-  if (pattern) {
+  if (tintedPattern) {
     // Each mino gets one complete, independently scaled texture image.
-    // Keep its proportions local to this cell instead of stretching it toward
-    // neighbors, which made individual minos look distorted.
+    // No neighbor-based stretching: every cell keeps the same undistorted image.
     ctx.save();
     ctx.beginPath();
     ctx.rect(cellX, cellY, cellWidth, cellHeight);
     ctx.clip();
-    ctx.drawImage(pattern, cellX, cellY, cellWidth, cellHeight);
-
-    // Multiply-tint the texture with the guideline piece color while retaining
-    // the texture's light and dark detail.
-    ctx.globalCompositeOperation = "multiply";
-    ctx.fillStyle = color;
-    ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
+    ctx.drawImage(tintedPattern, cellX, cellY, cellWidth, cellHeight);
     ctx.restore();
   }
   if (!neighbors.top) {
