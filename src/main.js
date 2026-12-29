@@ -846,23 +846,69 @@ function startLastHurrahMinoFall(stage) {
   }
 }
 
-function completeLastHurrahMinoFall() {
+const BIRTHDAY_CAKE_POWERUPS = ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+
+function animateBirthdayCakePowerups() {
+  const cells = [];
+  for (let y = 0; y < game.powerupBoard.length; y++) {
+    for (let x = 0; x < game.powerupBoard[y].length; x++) {
+      if (game.powerupBoard[y][x]) cells.push({ x, y });
+    }
+  }
+  if (!cells.length) return Promise.resolve();
+  const finalNames = cells.map(() => {
+    const pool = game.equippedPowerups?.length ? game.equippedPowerups : BIRTHDAY_CAKE_POWERUPS;
+    return pool[Math.floor(Math.random() * pool.length)];
+  });
+  return new Promise(resolve => {
+    const started = performance.now();
+    const tick = now => {
+      const elapsed = now - started;
+      if (elapsed >= 2400) {
+        cells.forEach((cell, index) => {
+          game.powerupBoard[cell.y][cell.x] = finalNames[index];
+        });
+        render();
+        resolve(finalNames);
+        return;
+      }
+      cells.forEach((cell, index) => {
+        const offset = Math.floor(elapsed / 100) + index * 3;
+        game.powerupBoard[cell.y][cell.x] = BIRTHDAY_CAKE_POWERUPS[offset % BIRTHDAY_CAKE_POWERUPS.length];
+      });
+      render();
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
+async function completeLastHurrahMinoFall() {
   if (lastHurrahPhase === "first") {
     const hasFinisher = !game.finisherUsed && game.selectedFinisher !== "none";
     if (!hasFinisher) { setTimeout(finishLastHurrah, 1200); return; }
-    setTimeout(() => {
+    setTimeout(async () => {
+      showLastHurrahFinisher(game.selectedFinisher);
+      render();
+      // Give the finisher title a moment before the new formation appears.
+      await new Promise(resolve => setTimeout(resolve, 900));
       game.applyFinisher(game.selectedFinisher);
       game.cascadeFrames = [];
       cascadeAnimationActive = false;
       cascadeFrames = [];
       cascadeFrameIndex = 0;
       cascadeFrameElapsed = 0;
-      showLastHurrahFinisher(game.selectedFinisher);
+      if (game.selectedFinisher === "Birthday Cake") {
+        const randomizedPowerups = await animateBirthdayCakePowerups();
+        game.queueTriggeredPowerups(randomizedPowerups);
+      }
       render();
+      lastHurrahPhase = "powerups";
+      previousFrame = 0;
+      animationId = requestAnimationFrame(gameLoop);
       setTimeout(() => {
         ui.lastHurrahBanner.hidden = true;
-        setTimeout(() => startLastHurrahMinoFall("second"), 700);
-      }, 1700);
+      }, 1100);
     }, 900);
     return;
   }
