@@ -1077,8 +1077,51 @@ async function runRoundIntro() {
   }
   if (!stillCurrent()) return;
   hideIntro();
-  roundIntroRunning = false;
   audio.playTrack("game");
+
+  // Let the six-row opening rain finish before gameplay and the clock begin.
+  const rainFrames = game.createInitialMinoRain();
+  cascadeFrames = rainFrames;
+  cascadeFrameIndex = 0;
+  cascadeFrameElapsed = 0;
+  cascadeAnimationActive = true;
+  await new Promise(resolve => {
+    let lastFrame = 0;
+    const animateRain = timestamp => {
+      if (!stillCurrent()) {
+        cascadeAnimationActive = false;
+        cascadeFrames = [];
+        game.cascadeFrames = [];
+        resolve();
+        return;
+      }
+      if (!lastFrame) lastFrame = timestamp;
+      const elapsed = timestamp - lastFrame;
+      if (elapsed >= 30) {
+        lastFrame = timestamp - (elapsed % 30);
+        cascadeFrameIndex++;
+        if (cascadeFrameIndex >= rainFrames.length) {
+          cascadeFrameIndex = rainFrames.length - 1;
+          cascadeAnimationActive = false;
+          cascadeFrames = [];
+          game.cascadeFrames = [];
+          render();
+          resolve();
+          return;
+        }
+      }
+      cascadeFrameElapsed = Math.min(1, (timestamp - lastFrame) / 30) * 0.065;
+      render();
+      requestAnimationFrame(animateRain);
+    };
+    requestAnimationFrame(animateRain);
+  });
+  if (!stillCurrent()) return;
+  cascadeAnimationActive = false;
+  cascadeFrames = [];
+  game.cascadeFrames = [];
+  render();
+  roundIntroRunning = false;
   previousFrame = 0;
   animationId = requestAnimationFrame(gameLoop);
 }
