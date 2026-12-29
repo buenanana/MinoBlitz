@@ -434,32 +434,11 @@ export class GameEngine {
     this.pendingTriggeredPowerups = [];
 
     if (cleared > 0) {
-      this.frenzyNoClear = 0;
-      if (!this.disableFrenzy) {
-        if (this.frenzy) {
-          // Clears pause Frenzy depletion; they never refill the meter.
-          this.frenzyNoClear = 0;
-          this.ensureFrenzyRows();
-        } else {
-          this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
-          if (this.frenzyMeter >= 100) {
-            this.frenzy = true;
-            this.frenzyNoClear = 0;
-            this.frenzyRowIds = new Set();
-            this.addFrenzyRows(5);
-          }
-        }
-      }
+      this.updateFrenzyMeter(cleared);
       // Cascades are a core board rule, not a Frenzy-only effect.
       this.cascadeGravity();
-    } else if (this.frenzy) {
-      this.frenzyNoClear++;
-      if (this.frenzyNoClear >= 3) {
-        this.frenzy = false;
-        this.frenzyMeter = 0;
-        this.frenzyNoClear = 0;
-        this.frenzyRowIds.clear();
-      }
+    } else {
+      this.updateFrenzyMeter(0);
     }
 
     this.lastLockEvent = {
@@ -727,6 +706,39 @@ export class GameEngine {
     return cleared;
   }
 
+  updateFrenzyMeter(clearedLines = 0) {
+    if (this.disableFrenzy) return;
+
+    if (this.frenzy) {
+      // Clearing lines pauses depletion, but never refills an active meter.
+      if (clearedLines > 0) {
+        this.frenzyNoClear = 0;
+        return;
+      }
+
+      this.frenzyMeter = Math.max(0, this.frenzyMeter - (10 / 3));
+      this.frenzyNoClear++;
+      if (this.frenzyMeter <= 0) {
+        this.frenzyMeter = 0;
+        this.frenzy = false;
+        this.frenzyNoClear = 0;
+        this.frenzyRowIds.clear();
+      }
+      return;
+    }
+
+    if (clearedLines > 0) {
+      this.frenzyMeter = Math.min(10, this.frenzyMeter + clearedLines * 2.5);
+      if (this.frenzyMeter >= 10) {
+        this.frenzyMeter = 10;
+        this.frenzy = true;
+        this.frenzyNoClear = 0;
+        this.frenzyRowIds = new Set();
+        this.addFrenzyRows(5);
+      }
+    }
+  }
+
   addFrenzyRows(count = 5) {
     for (let i = 0; i < count; i++) {
       const gap = Math.floor(Math.random() * BOARD_WIDTH);
@@ -739,19 +751,6 @@ export class GameEngine {
       this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
     }
-  }
-
-  ensureFrenzyRows() {
-    if (!this.frenzy) return;
-    const presentIds = new Set();
-    for (let y = 0; y < BOARD_HEIGHT; y++) {
-      for (let x = 0; x < BOARD_WIDTH; x++) {
-        const id = this.pieceIdBoard[y][x];
-        if (this.board[y][x] && this.frenzyRowIds.has(id)) presentIds.add(id);
-      }
-    }
-    this.frenzyRowIds = presentIds;
-    if (presentIds.size < 5) this.addFrenzyRows(5 - presentIds.size);
   }
 
   activatePowerup(name) {
@@ -843,20 +842,7 @@ export class GameEngine {
     this.superSevenPendingClears = 0;
     if (cleared > 0) {
       this.applyScore(cleared, finalSpin);
-      this.frenzyNoClear = 0;
-      if (!this.disableFrenzy) {
-        if (this.frenzy) {
-          this.ensureFrenzyRows();
-        } else {
-          this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
-          if (this.frenzyMeter >= 100) {
-            this.frenzy = true;
-            this.frenzyNoClear = 0;
-            this.frenzyRowIds = new Set();
-            this.addFrenzyRows(5);
-          }
-        }
-      }
+      this.updateFrenzyMeter(cleared);
       // Show the completed clear after the seven placement animations.
       this.cascadeFrames.push(snapshot());
       const clearFrame = this.cascadeFrames.length - 1;
@@ -866,14 +852,8 @@ export class GameEngine {
       this.pendingTriggeredPowerups = [];
       if (triggered.includes("Amplifier")) this.amplifierNext = true;
       triggered.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
-    } else if (this.frenzy) {
-      this.frenzyNoClear++;
-      if (this.frenzyNoClear >= 3) {
-        this.frenzy = false;
-        this.frenzyMeter = 0;
-        this.frenzyNoClear = 0;
-        this.frenzyRowIds.clear();
-      }
+    } else {
+      this.updateFrenzyMeter(0);
     }
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
@@ -955,7 +935,6 @@ export class GameEngine {
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
         this.applyScore(cleared, null);
-        if (this.frenzy) this.ensureFrenzyRows();
         this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
       }
       if (moved || cleared) captureFrame();
