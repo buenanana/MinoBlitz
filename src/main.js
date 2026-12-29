@@ -291,7 +291,10 @@ function drawBoard() {
   const previousMinY = new Map();
   const previousIds = visual.preClearPieceIdBoard || previous?.pieceIdBoard;
   if (previousIds) {
-    for (let py = 0; py < previousIds.length; py++) {
+    // Interpolate against the same visible rows used by currentMinY.
+    // Including hidden-buffer cells here makes a formation appear to jump
+    // as its leading edge enters the visible playfield.
+    for (let py = BUFFER_ROWS; py < previousIds.length; py++) {
       for (let px = 0; px < BOARD_WIDTH; px++) {
         const id = previousIds[py][px];
         // Piece IDs are only stored in occupied cells. The first frame after
