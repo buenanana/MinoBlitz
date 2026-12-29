@@ -19,7 +19,8 @@ const ui = {
   multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"), coins: $("coin-count"),
   lastHurrahBanner: $("last-hurrah-banner"),
   actionText: $("action-text"), multiplierText: $("multiplier-text"), scoreText: $("score-text"),
-  hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")]
+  hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")],
+  powerupQueue: $("powerup-queue")
 };
 
 const context = ui.board.getContext("2d");
@@ -414,6 +415,7 @@ function render() {
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
+  renderPowerupQueue();
   updateHUD();
   consumeGameTextEvents();
 }
@@ -559,6 +561,30 @@ function makePowerupIcon(name) {
   img.onerror=()=>{attempt++;if(attempt<sources.length)img.src=sources[attempt];else img.classList.add("powerup-icon-missing");};
   img.src=sources[0];
   return img;
+}
+function renderPowerupQueue(){
+  if (!ui.powerupQueue) return;
+  const queued = game.powerupQueue || [];
+  const signature = queued.join("\\u0000");
+  if (ui.powerupQueue.dataset.signature === signature) return;
+  ui.powerupQueue.dataset.signature = signature;
+  ui.powerupQueue.innerHTML = "";
+  const visible = queued.length > 5 ? queued.slice(0,4) : queued.slice(0,5);
+  visible.forEach((name,index) => {
+    const tile = document.createElement("div");
+    tile.className = "powerup-queue-item";
+    tile.title = name;
+    tile.setAttribute("aria-label", name);
+    tile.append(makePowerupIcon(name));
+    ui.powerupQueue.append(tile);
+  });
+  if (queued.length > 5) {
+    const overflow = document.createElement("div");
+    overflow.className = "powerup-queue-item powerup-queue-overflow";
+    overflow.textContent = `+${queued.length - 4}`;
+    overflow.setAttribute("aria-label", `${queued.length - 4} more power-ups`);
+    ui.powerupQueue.append(overflow);
+  }
 }
 function renderLoadout(){
   const slots=$("selected-powerups"); slots.innerHTML="";
@@ -708,6 +734,7 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
+  if (!cascadeAnimationActive) game.updatePowerupQueue(delta);
   if (cascadeAnimationActive) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
