@@ -238,27 +238,63 @@ function drawBoard() {
     context.beginPath(); context.moveTo(0, y * ch); context.lineTo(w, y * ch); context.stroke();
   }
 
+  // Interpolate each connected piece between cascade snapshots. The engine
+  // still resolves gravity one row at a time; this only smooths its rendering.
+  const previous = cascadeAnimationActive ? cascadeFrames[cascadeFrameIndex - 1] : null;
+  const progress = cascadeAnimationActive ? Math.min(1, cascadeFrameElapsed / (game.superSevenAnimation ? 0.018 : 0.065)) : 1;
+  const previousMinY = new Map();
+  if (previous) {
+    for (let py = 0; py < previous.pieceIdBoard.length; py++) {
+      for (let px = 0; px < BOARD_WIDTH; px++) {
+        const id = previous.pieceIdBoard[py][px];
+        if (id == null || !previous.board[py][px]) continue;
+        const found = previousMinY.get(id);
+        if (found == null || py < found) previousMinY.set(id, py);
+      }
+    }
+  }
+  const currentMinY = new Map();
+  for (let by = BUFFER_ROWS; by < visual.board.length; by++) {
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      const id = visual.pieceIdBoard?.[by]?.[x];
+      if (id == null || !visual.board[by][x]) continue;
+      const found = currentMinY.get(id);
+      if (found == null || by < found) currentMinY.set(id, by);
+    }
+  }
   visual.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
     if (color) {
       const boardY = BUFFER_ROWS + y;
       const id = visual.pieceIdBoard?.[boardY]?.[x];
+      const oldY = id == null ? null : previousMinY.get(id);
+      const newY = id == null ? null : currentMinY.get(id);
+      const offsetRows = previous && oldY != null && newY != null ? (newY - oldY) * (1 - progress) : 0;
+      const drawY = (y - offsetRows) * ch;
       const same = (nx, ny) => ny >= 0 && ny < visual.board.length
         && nx >= 0 && nx < BOARD_WIDTH && id != null
         && visual.pieceIdBoard?.[ny]?.[nx] === id;
       const isFrenzyMino = visual.frenzyRowIds?.has(id);
-      drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
+      drawConnectedCell(context, x * cw, drawY, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
       }, 1, isFrenzyMino ? frenzyMinoPattern : null);
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
-      context.arc((x+.5)*cw,(y+.5)*ch,cw*.24,0,Math.PI*2); context.fill();
+      const coinId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
+      const oldY = coinId == null ? null : previousMinY.get(coinId);
+      const newY = coinId == null ? null : currentMinY.get(coinId);
+      const offsetRows = previous && oldY != null && newY != null ? (newY - oldY) * (1 - progress) : 0;
+      context.arc((x+.5)*cw,((y+.5)-offsetRows)*ch,cw*.24,0,Math.PI*2); context.fill();
       context.strokeStyle="#fff1a2"; context.lineWidth=1; context.stroke();
     }
     const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
     if (boardPowerup) {
-      drawPowerupMino(context, boardPowerup, x * cw, y * ch, Math.min(cw, ch), 1);
+      const powerId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
+      const oldY = powerId == null ? null : previousMinY.get(powerId);
+      const newY = powerId == null ? null : currentMinY.get(powerId);
+      const offsetRows = previous && oldY != null && newY != null ? (newY - oldY) * (1 - progress) : 0;
+      drawPowerupMino(context, boardPowerup, x * cw, (y - offsetRows) * ch, Math.min(cw, ch), 1);
     }
   }));
 
