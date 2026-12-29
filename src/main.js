@@ -72,13 +72,10 @@ function updateBestScore() {
     bestScore = game.score;
     localStorage.setItem(BEST_SCORE_KEY, String(bestScore));
   }
-  ui.best.textContent = bestScore.toLocaleString();
   ui.homeBest.textContent = bestScore.toLocaleString();
   ui.resultBest.textContent = bestScore.toLocaleString();
 }
 function updateHUD() {
-  ui.score.textContent = game.score.toLocaleString();
-  ui.lines.textContent = game.lines;
   ui.timer.textContent = formatTime(game.timeLeft);
   updateBestScore();
 }
