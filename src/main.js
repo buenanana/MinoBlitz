@@ -241,12 +241,14 @@ function drawBoard() {
   // Interpolate each connected piece between cascade snapshots. The engine
   // still resolves gravity one row at a time; this only smooths its rendering.
   const previous = cascadeAnimationActive ? cascadeFrames[cascadeFrameIndex - 1] : null;
-  const progress = cascadeAnimationActive ? Math.min(1, cascadeFrameElapsed / (game.superSevenAnimation ? 0.018 : 0.065)) : 1;
+  const visualFrameDuration = visual.clearedRows?.length ? 0.18 : game.superSevenAnimation ? 0.018 : 0.065;
+  const progress = cascadeAnimationActive ? Math.min(1, cascadeFrameElapsed / visualFrameDuration) : 1;
   const previousMinY = new Map();
-  if (previous) {
-    for (let py = 0; py < previous.pieceIdBoard.length; py++) {
+  const previousIds = visual.preClearPieceIdBoard || previous?.pieceIdBoard;
+  if (previousIds) {
+    for (let py = 0; py < previousIds.length; py++) {
       for (let px = 0; px < BOARD_WIDTH; px++) {
-        const id = previous.pieceIdBoard[py][px];
+        const id = previousIds[py][px];
         if (id == null || !previous.board[py][px]) continue;
         const found = previousMinY.get(id);
         if (found == null || py < found) previousMinY.set(id, py);
