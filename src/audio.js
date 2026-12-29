@@ -20,8 +20,9 @@ const EFFECTS = {
 // separate so they never accidentally play the T-spin recording.
 const SPIN_EFFECTS = {
   "t-spin": "tspin",
-  "t-spin-mini": null,
-  "all-spin": null
+  "t-spin-mini": "tspin",
+  "all-spin": "tspin",
+  "all-spin-mini": "tspin"
 };
 
 class AudioManager {
