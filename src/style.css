@@ -35,6 +35,10 @@ body {
   background-position: center;
   background-repeat: no-repeat;
   background-attachment: fixed;
+}
+body.frenzy-mode {
+  background-image: url("../assets/OriginalGameBackgroundFrenzy.png");
+}
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 [hidden] { display: none !important; }
