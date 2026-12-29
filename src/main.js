@@ -693,7 +693,8 @@ const FINISHERS = [
   ["Popcorn","Popcorn","Add four special rows and trigger cascades."],
   ["Starfall","Starfall","Drop a meteor-like mino formation."],
   ["Gifting Tree","Gifting Tree","Build a festive tree-shaped mino formation."],
-  ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."]
+  ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
+  ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."]
 ];
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 const POWERUP_ICON_FILES = {
