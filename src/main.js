@@ -397,7 +397,7 @@ const FINISHERS = [
   ["Gifting Tree","Gifting Tree","Build a festive tree-shaped mino formation."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."]
 ];
-let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false;
+let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 function renderLoadout(){
   const slots=$("selected-powerups"); slots.innerHTML="";
   for(let i=0;i<3;i++){
@@ -432,44 +432,85 @@ function openFinisherPicker(){
   });
   $("finisher-picker").hidden=false;
 }
+function showLastHurrahFinisher(name) {
+  const banner = ui.lastHurrahBanner;
+  banner.replaceChildren();
+  const icon = document.createElement("span");
+  icon.className = "last-hurrah-finisher-icon";
+  icon.textContent = name.split(" ").map(word => word[0]).join("").slice(0, 2);
+  const label = document.createElement("span");
+  label.textContent = name.toUpperCase();
+  banner.append(icon, label);
+  banner.hidden = false;
+}
+
+function finishLastHurrah() {
+  lastHurrahFinishPending = false;
+  lastHurrahRunning = false;
+  game.gameOver = true;
+  game.inLastHurrah = false;
+  audio.playEffect("timeout");
+  render();
+  finishRound();
+}
+
+function startLastHurrahMinoFall(stage) {
+  lastHurrahPhase = stage;
+  game.resolveLastHurrahBoard();
+  lastHurrahFinishPending = true;
+  if (game.cascadeFrames.length > 1) {
+    previousFrame = 0;
+    render();
+    animationId = requestAnimationFrame(gameLoop);
+  } else {
+    game.cascadeFrames = [];
+    completeLastHurrahMinoFall();
+  }
+}
+
+function completeLastHurrahMinoFall() {
+  if (lastHurrahPhase === "first") {
+    const hasFinisher = !game.finisherUsed && game.selectedFinisher !== "none";
+    if (!hasFinisher) { finishLastHurrah(); return; }
+    game.applyFinisher(game.selectedFinisher);
+    game.cascadeFrames = [];
+    cascadeAnimationActive = false;
+    cascadeFrames = [];
+    cascadeFrameIndex = 0;
+    cascadeFrameElapsed = 0;
+    showLastHurrahFinisher(game.selectedFinisher);
+    render();
+    setTimeout(() => {
+      ui.lastHurrahBanner.hidden = true;
+      startLastHurrahMinoFall("second");
+    }, 900);
+    return;
+  }
+  finishLastHurrah();
+}
+
 function beginLastHurrah(){
   if(lastHurrahRunning||game.gameOver||placementAnimating||cascadeAnimationActive)return;
   lastHurrahRunning=true;
   if(game.timeExpired) game.hardDrop();
   game.collectLastHurrah();
-  const finisherWasUnused = !game.finisherUsed && game.selectedFinisher !== "none";
-  if(finisherWasUnused) game.applyFinisher(game.selectedFinisher);
-  // Suppress setup-time lock/powerup cascades; Last Hurrah has its own final
-  // mino-by-mino fall sequence after the banner.
   game.cascadeFrames = [];
   cascadeAnimationActive = false;
   cascadeFrames = [];
   cascadeFrameIndex = 0;
   cascadeFrameElapsed = 0;
-  ui.lastHurrahBanner.textContent = finisherWasUnused ? game.selectedFinisher.toUpperCase() + " BONUS!" : "LAST HURRAH!";
+  ui.lastHurrahBanner.textContent = "LAST HURRAH!";
+  ui.lastHurrahBanner.hidden=false;
   ui.board.classList.add("finisher-impact");
-  ui.lastHurrahBanner.hidden=false; render();
+  render();
   setTimeout(()=>{
     ui.lastHurrahBanner.hidden=true;
     ui.board.classList.remove("finisher-impact");
-    lastHurrahRunning=false;
     if(game.timeLeft>0){
+      lastHurrahRunning=false;
       game.timeExpired=false; game.inLastHurrah=false; game.disableFrenzy=true; game.frenzy=false; game.frenzyMeter=0;
       previousFrame=0; render(); animationId=requestAnimationFrame(gameLoop);
-    }else{
-      game.resolveLastHurrahBoard();
-      if (game.cascadeFrames.length > 1) {
-        lastHurrahFinishPending = true;
-        previousFrame = 0;
-        render();
-        animationId = requestAnimationFrame(gameLoop);
-      } else {
-        game.gameOver = true;
-        audio.playEffect("timeout");
-        render();
-        finishRound();
-      }
-    }
+    }else{ startLastHurrahMinoFall("first"); }
   },900);
 }
 
@@ -499,11 +540,8 @@ function gameLoop(timestamp) {
     }
     if (!cascadeAnimationActive && lastHurrahFinishPending) {
       lastHurrahFinishPending = false;
-      game.gameOver = true;
-      audio.playEffect("timeout");
-      render();
-      finishRound();
-      return;
+      completeLastHurrahMinoFall();
+      if (cascadeAnimationActive || game.gameOver || lastHurrahRunning) return;
     }
   } else if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
@@ -519,7 +557,7 @@ function startRound() {
   audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
-  cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false;
+  cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false; lastHurrahPhase = "idle";
   game.equippedPowerups=[...selectedPowerups];
   game.selectedFinisher=selectedFinisher;
   game.reset();
