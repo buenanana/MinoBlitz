@@ -235,7 +235,7 @@ function startRound() {
   previousFrame = 0;
   previousPiece = game.currentPiece;
   horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0; dcdClock = 0;
-  held.clear(); resultShown = false;
+  resultShown = false;
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("game"); render();
   animationId = requestAnimationFrame(gameLoop);
