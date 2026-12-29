@@ -1512,15 +1512,62 @@ export class GameEngine {
       };
 
       if (isStarfall) {
+        // Keep the live board as the fixed landing surface. The authored map
+        // falls through the hidden buffer until one of its occupied cells
+        // would overlap an existing block, or it reaches the board floor.
+        const base = {
+          board: this.board.map(row => [...row]),
+          pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+          coinBoard: this.coinBoard.map(row => [...row]),
+          powerupBoard: this.powerupBoard.map(row => [...row])
+        };
+        const mapCells = [];
+        grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
+          if (cell === "." || !cell) return;
+          mapCells.push({
+            mapY, x, color: colors[cell] || null,
+            powerup: cell === "#" ? powerupsByCell.get(`${mapY},${x}`) || null : null,
+            pieceId: cell === "#" ? this.nextPieceId++ : 0
+          });
+        }));
+
+        const canPlaceAt = offsetY => mapCells.every(cell => {
+          const y = offsetY + cell.mapY;
+          return y < 0 || y >= BOARD_HEIGHT || !base.board[y][cell.x];
+        });
+        let finalOffset = startY;
+        while (finalOffset < landingY && canPlaceAt(finalOffset + 1)) finalOffset++;
+
+        const composeFrame = offsetY => {
+          const frame = {
+            board: base.board.map(row => [...row]),
+            pieceIdBoard: base.pieceIdBoard.map(row => [...row]),
+            coinBoard: base.coinBoard.map(row => [...row]),
+            powerupBoard: base.powerupBoard.map(row => [...row]),
+            frenzyRowIds: new Set(this.frenzyRowIds),
+            clearedRows: [],
+            preClearPieceIdBoard: null
+          };
+          for (const cell of mapCells) {
+            const y = offsetY + cell.mapY;
+            if (y < 0 || y >= BOARD_HEIGHT) continue;
+            frame.board[y][cell.x] = cell.color;
+            frame.pieceIdBoard[y][cell.x] = cell.pieceId;
+            frame.coinBoard[y][cell.x] = null;
+            frame.powerupBoard[y][cell.x] = cell.powerup;
+          }
+          return frame;
+        };
+
         const fallFrames = [];
-        for (let offset = startY; offset <= landingY; offset++) {
-          fallFrames.push(placeMapAt(offset));
+        for (let offset = startY; offset <= finalOffset; offset++) {
+          fallFrames.push(composeFrame(offset));
         }
         const landed = fallFrames[fallFrames.length - 1];
-        this.board = landed.board;
-        this.pieceIdBoard = landed.pieceIdBoard;
-        this.coinBoard = landed.coinBoard;
-        this.powerupBoard = landed.powerupBoard;
+        this.board = landed.board.map(row => [...row]);
+        this.pieceIdBoard = landed.pieceIdBoard.map(row => [...row]);
+        this.coinBoard = landed.coinBoard.map(row => [...row]);
+        this.powerupBoard = landed.powerupBoard.map(row => [...row]);
         this.score += filledCells * 20;
 
         // Resolve the impact after the formation has visibly landed. Any
