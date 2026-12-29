@@ -93,21 +93,38 @@ function updateHUD() {
   else if (!game.frenzy && audio.trackName === "frenzy") audio.playTrack("game");
   updateBestScore();
 }
-function drawCell(ctx, x, y, size, color, gap = 2) {
+const minoTexture = new Image();
+const frenzyMinoTexture = new Image();
+let minoPattern = null;
+let frenzyMinoPattern = null;
+minoTexture.onload = () => { minoPattern = context.createPattern(minoTexture, "repeat"); render(); };
+frenzyMinoTexture.onload = () => { frenzyMinoPattern = context.createPattern(frenzyMinoTexture, "repeat"); render(); };
+minoTexture.src = new URL("/StackBlitz/assets/mino.png", window.location.origin).href;
+frenzyMinoTexture.src = new URL("/StackBlitz/assets/mino-frenzy.png", window.location.origin).href;
+
+function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
   ctx.fillRect(x + gap, y + gap, size - gap * 2, size - gap * 2);
+  if (pattern) {
+    ctx.fillStyle = pattern;
+    ctx.fillRect(x + gap, y + gap, size - gap * 2, size - gap * 2);
+  }
   ctx.fillStyle = "rgba(255,255,255,.22)";
   ctx.fillRect(x + gap, y + gap, size - gap * 2, Math.max(2, size * .1));
 }
 
 // Draw one mino while hiding seams on sides shared with the same piece.
-function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2) {
+function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, pattern = minoPattern) {
   const left = neighbors.left ? 0 : gap;
   const right = neighbors.right ? 0 : gap;
   const top = neighbors.top ? 0 : gap;
   const bottom = neighbors.bottom ? 0 : gap;
   ctx.fillStyle = color;
   ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+  if (pattern) {
+    ctx.fillStyle = pattern;
+    ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+  }
   if (!neighbors.top) {
     ctx.fillStyle = "rgba(255,255,255,.22)";
     ctx.fillRect(x + left, y + top, width - left - right, Math.max(2, height * .1));
@@ -138,10 +155,11 @@ function drawBoard() {
       const same = (nx, ny) => ny >= 0 && ny < visual.board.length
         && nx >= 0 && nx < BOARD_WIDTH && id != null
         && visual.pieceIdBoard?.[ny]?.[nx] === id;
+      const isFrenzyMino = visual.frenzyRowIds?.has(id);
       drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
-      });
+      }, 2, isFrenzyMino ? frenzyMinoPattern : minoPattern);
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
@@ -197,7 +215,7 @@ function drawBoard() {
         drawConnectedCell(context, (piece.x + x) * cw, screenY * ch, cw, ch, piece.color, {
           left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
           top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
-        });
+        }, 2, minoPattern);
         if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
           context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
           context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
@@ -213,7 +231,7 @@ function drawMini(ctx, canvas, piece) {
   const x0 = (canvas.width - piece.shape[0].length * cell) / 2;
   const y0 = (canvas.height - piece.shape.length * cell) / 2;
   piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    if (filled) drawCell(ctx, x0 + x * cell, y0 + y * cell, cell, piece.color, 1);
+    if (filled) drawCell(ctx, x0 + x * cell, y0 + y * cell, cell, piece.color, 1, minoPattern);
   }));
 }
 function placementKey(option) {
