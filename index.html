@@ -58,19 +58,16 @@
     <!-- GAME: board in the middle, hold and next pieces beside it. -->
     <section id="game-screen" class="screen game-screen" hidden>
       <header class="game-header">
+        <div class="game-score"><strong id="score">0</strong></div>
         <button id="pause-button" class="icon-button" aria-label="Pause game">Ⅱ</button>
-        <div class="game-title">
-          <span class="small-brand">STACK <b>BLITZ</b></span>
-          <span class="round-label">TWO-MINUTE BLITZ</span>
-        </div>
       </header>
 
 
       <div class="playfield-layout">
         <aside class="side-column left-column">
           <button id="hold-button" class="side-card hold-card" type="button" aria-label="Hold current piece">
-            <span class="mini-label">HOLD</span>
             <canvas id="hold-canvas" width="80" height="64"></canvas>
+            <span class="mini-label">HOLD</span>
           </button>
           <button id="cycle-button" class="side-note cycle-side-button" type="button" aria-label="Cycle placement choices"><span class="note-symbol">↻</span><span>CYCLE</span></button>
         </aside>
@@ -84,13 +81,13 @@
 
         <aside class="side-column right-column">
           <div class="side-card next-card">
-            <span class="mini-label">NEXT</span>
             <div id="next-queue" class="next-queue">
-              <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
               <canvas width="72" height="48"></canvas><canvas width="72" height="48"></canvas>
               <canvas width="72" height="48"></canvas>
             </div>
+            <span class="mini-label">NEXT</span>
           </div>
+          <div class="side-card multiplier-card"><strong>×1</strong></div>
         </aside>
       </div>
 
