@@ -248,7 +248,7 @@ function drawBoard() {
       drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
-      }, 2, isFrenzyMino ? frenzyMinoPattern : null);
+      }, 1, isFrenzyMino ? frenzyMinoPattern : null);
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
