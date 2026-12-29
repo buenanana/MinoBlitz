@@ -124,6 +124,8 @@ export class GameEngine {
     this.scoreEvents = [];
     this.coins = 0;
     this.pendingTriggeredPowerups = [];
+    this.powerupQueue = [];
+    this.powerupQueueDelay = 0;
     this.amplifierNext = false;
     this.threeStrikes = 0;
     this.equippedPowerups = this.equippedPowerups || [];
@@ -439,14 +441,13 @@ export class GameEngine {
     const cleared = this.clearLines();
     const wasBackToBack = this.backToBack;
     const triggeredPowerups = [...this.pendingTriggeredPowerups];
-    if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
     this.applyScore(cleared, spin);
     if (cleared > 0) {
       if (cleared === 4) this.actionEvents.push(wasBackToBack ? "TETRIS+" : "TETRIS");
       else if (spin) this.actionEvents.push(spin === "t-spin" ? "T-SPIN" : spin === "t-spin-mini" ? "T-SPIN MINI" : "ALL SPIN");
       else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
     }
-    triggeredPowerups.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
+    this.queueTriggeredPowerups(triggeredPowerups);
     this.pendingTriggeredPowerups = [];
 
     if (cleared > 0) {
@@ -806,6 +807,21 @@ export class GameEngine {
     }
   }
 
+  queueTriggeredPowerups(names) {
+    if (!names?.length) return;
+    if (names.includes("Amplifier")) this.amplifierNext = true;
+    this.powerupQueue.push(...names.filter(name => name && name !== "Amplifier"));
+  }
+
+  updatePowerupQueue(deltaSeconds) {
+    if (!this.powerupQueue.length || this.paused || this.gameOver) return;
+    this.powerupQueueDelay += deltaSeconds;
+    if (this.powerupQueueDelay < 0.45) return;
+    this.powerupQueueDelay = 0;
+    const nextPowerup = this.powerupQueue.shift();
+    this.activatePowerup(nextPowerup);
+  }
+
   activatePowerup(name) {
     if (!name) return;
     if (name === "Lasers") {
@@ -957,8 +973,7 @@ export class GameEngine {
       });
       const triggered = [...this.pendingTriggeredPowerups];
       this.pendingTriggeredPowerups = [];
-      if (triggered.includes("Amplifier")) this.amplifierNext = true;
-      triggered.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
+      this.queueTriggeredPowerups(triggered);
     } else {
       this.updateFrenzyMeter(0);
     }
@@ -1063,7 +1078,7 @@ export class GameEngine {
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
         this.applyScore(cleared, null);
-        this.pendingTriggeredPowerups.splice(0).forEach(name => this.activatePowerup(name));
+        this.queueTriggeredPowerups(this.pendingTriggeredPowerups.splice(0));
       }
       if (moved || cleared) captureFrame();
       if (cleared) this.cascadeSoundEvents.push({ frame: this.cascadeFrames.length - 1, lineClear: cleared });
@@ -1089,7 +1104,7 @@ export class GameEngine {
       if (this.coinBoard[y][x]) { this.coins++; this.score += 250; this.coinBoard[y][x] = null; }
       if (this.powerupBoard[y][x]) { powers.push(this.powerupBoard[y][x]); this.powerupBoard[y][x] = null; }
     }
-    powers.forEach(name => this.activatePowerup(name));
+    this.queueTriggeredPowerups(powers);
     this.lastHurrahCount++;
   }
 
