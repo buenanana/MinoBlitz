@@ -847,7 +847,7 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 }
 .transition-door-top { top: 0; transform: translateY(-101%); }
 .transition-door-top::after { bottom: 0; }
-.transition-door-bottom { bottom: 0; transform: translateY(101%); }
+.transition-door-bottom { bottom: 0; transform: translateY(101%) scaleY(-1); }
 .transition-door-bottom::after { top: 0; }
 .screen-transition.is-closing .transition-door-top {
   animation: blitz-door-close-top .44s cubic-bezier(.72,0,.22,1) forwards;
@@ -896,16 +896,16 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   to { transform: translateY(0); }
 }
 @keyframes blitz-door-close-bottom {
-  from { transform: translateY(101%); }
-  to { transform: translateY(0); }
+  from { transform: translateY(101%) scaleY(-1); }
+  to { transform: translateY(0) scaleY(-1); }
 }
 @keyframes blitz-door-open-top {
   from { transform: translateY(0); }
   to { transform: translateY(-101%); }
 }
 @keyframes blitz-door-open-bottom {
-  from { transform: translateY(0); }
-  to { transform: translateY(101%); }
+  from { transform: translateY(0) scaleY(-1); }
+  to { transform: translateY(101%) scaleY(-1); }
 }
 @keyframes blitz-mark-in {
   to { opacity: 1; transform: translate(-50%,-50%) scale(1); }
