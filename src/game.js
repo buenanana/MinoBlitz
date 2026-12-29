@@ -826,12 +826,54 @@ export class GameEngine {
         }
       }));
       this.score += 80;
-      const cleared = this.clearLines();
-      this.applyScore(cleared, spin);
+      // Keep every completed row intact while all seven placements animate.
+      // Line clears are collected and resolved together after the final landing.
+      this.superSevenPendingClears = (this.superSevenPendingClears || 0);
+      this.superSevenPendingSpins = this.superSevenPendingSpins || [];
+      this.superSevenPendingSpins.push(spin);
       this.cascadeFrames.push(snapshot());
       const landingFrame = this.cascadeFrames.length - 1;
       this.superSevenSoundEvents.push({ frame: landingFrame, index: i + 1 });
-      if (cleared > 0) this.superSevenSoundEvents.push({ frame: landingFrame, lineClear: cleared });
+    }
+
+    // Resume gameplay line clearing only after all seven pieces have landed.
+    const cleared = this.clearLines();
+    const finalSpin = this.superSevenPendingSpins?.filter(Boolean).at(-1) || null;
+    this.superSevenPendingSpins = [];
+    this.superSevenPendingClears = 0;
+    if (cleared > 0) {
+      this.applyScore(cleared, finalSpin);
+      this.frenzyNoClear = 0;
+      if (!this.disableFrenzy) {
+        if (this.frenzy) {
+          this.ensureFrenzyRows();
+        } else {
+          this.frenzyMeter = Math.min(100, this.frenzyMeter + cleared * 25);
+          if (this.frenzyMeter >= 100) {
+            this.frenzy = true;
+            this.frenzyNoClear = 0;
+            this.frenzyRowIds = new Set();
+            this.addFrenzyRows(5);
+          }
+        }
+      }
+      // Show the completed clear after the seven placement animations.
+      this.cascadeFrames.push(snapshot());
+      const clearFrame = this.cascadeFrames.length - 1;
+      this.superSevenSoundEvents.push({ frame: clearFrame, lineClear: cleared });
+      this.cascadeGravity();
+      const triggered = [...this.pendingTriggeredPowerups];
+      this.pendingTriggeredPowerups = [];
+      if (triggered.includes("Amplifier")) this.amplifierNext = true;
+      triggered.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
+    } else if (this.frenzy) {
+      this.frenzyNoClear++;
+      if (this.frenzyNoClear >= 3) {
+        this.frenzy = false;
+        this.frenzyMeter = 0;
+        this.frenzyNoClear = 0;
+        this.frenzyRowIds.clear();
+      }
     }
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
