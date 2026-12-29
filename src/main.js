@@ -1033,7 +1033,7 @@ async function runRoundIntro() {
   void timeLabel.offsetWidth;
   timeLabel.classList.add("is-visible");
   audio.playEffect("roundIntroTimeAppear");
-  await wait(420);
+  await wait(750);
   if (!stillCurrent()) return;
   const timerRect = ui.timer.getBoundingClientRect();
   timeLabel.style.left = (timerRect.left + timerRect.width / 2) + "px";
@@ -1050,7 +1050,7 @@ async function runRoundIntro() {
   await new Promise(resolve => {
     const tick = now => {
       if (!stillCurrent()) { resolve(); return; }
-      const progress = Math.min(1, (now - countStarted) / 1000);
+      const progress = Math.min(1, (now - countStarted) / 500);
       ui.timer.textContent = formatTime(startTime * progress);
       if (progress < 1) requestAnimationFrame(tick); else resolve();
     };
