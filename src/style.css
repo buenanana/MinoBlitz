@@ -558,3 +558,30 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .finisher-option-icon{display:block;width:100%;height:100%;object-fit:contain;padding:5px;image-rendering:auto}
 .last-hurrah-finisher-icon{display:block;width:76px;height:76px;object-fit:contain;margin:0 auto 8px;filter:drop-shadow(0 3px 8px #0008)}
 .credits-link{display:flex;width:max-content;min-width:130px;justify-content:center;align-items:center;gap:10px;margin-top:12px;text-decoration:none;text-align:center}
+
+
+/* Power-up loadout uses the supplied beveled button artwork. */
+.loadout-orange,.loadout-back,.picker-close {
+  border:10px solid transparent;
+  border-image-source:url("../assets/button-orange.png");
+  border-image-slice:10 fill;
+  border-image-width:10px;
+  border-image-repeat:stretch;
+  background:transparent;
+  box-shadow:none;
+}
+.loadout-orange { color:#4a2500; }
+.loadout-orange.chosen { color:#183400; filter:hue-rotate(55deg) saturate(1.25); }
+.selected-slot {
+  border:10px solid transparent;
+  border-image-source:url("../assets/button-grey.png");
+  border-image-slice:10 fill;
+  border-image-width:10px;
+  border-image-repeat:stretch;
+  background:transparent;
+}
+.powerup-icon { display:block;width:100%;height:100%;object-fit:contain;image-rendering:auto; }
+.powerup-placeholder { padding:3px; }
+.selected-slot { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px; }
+.selected-slot .powerup-icon { width:42px;height:42px; }
+.powerup-placeholder .powerup-icon { width:100%;height:100%; }
