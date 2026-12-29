@@ -13,7 +13,19 @@ const EFFECTS = {
   allClear: new URL("../assets/AllClear.wav", import.meta.url).href,
   countdown: new URL("../assets/LAST_10_SEC_CLICK.wav", import.meta.url).href,
   timeout: new URL("../assets/time_out.wav", import.meta.url).href,
-  topout: new URL("../assets/topout.wav", import.meta.url).href
+  topout: new URL("../assets/topout.wav", import.meta.url).href,
+  lineSingle: new URL("../assets/lineclear/single.mp3", import.meta.url).href,
+  lineDouble: new URL("../assets/lineclear/double.mp3", import.meta.url).href,
+  lineTriple: new URL("../assets/lineclear/triple.mp3", import.meta.url).href,
+  lineQuad: new URL("../assets/lineclear/quad.mp3", import.meta.url).href,
+  lineQuadPlus: new URL("../assets/lineclear/quadplus.mp3", import.meta.url).href,
+  lucky7_1: new URL("../assets/superseven/SFX_Lucky7_Mino_land_1.mp3", import.meta.url).href,
+  lucky7_2: new URL("../assets/superseven/SFX_Lucky7_Mino_land_2.mp3", import.meta.url).href,
+  lucky7_3: new URL("../assets/superseven/SFX_Lucky7_Mino_land_3.mp3", import.meta.url).href,
+  lucky7_4: new URL("../assets/superseven/SFX_Lucky7_Mino_land_4.mp3", import.meta.url).href,
+  lucky7_5: new URL("../assets/superseven/SFX_Lucky7_Mino_land_5.mp3", import.meta.url).href,
+  lucky7_6: new URL("../assets/superseven/SFX_Lucky7_Mino_land_6.mp3", import.meta.url).href,
+  lucky7_7: new URL("../assets/superseven/SFX_Lucky7_Mino_land_7.mp3", import.meta.url).href
 };
 
 // Only a T-spin recording currently exists. Keep the other spin categories
@@ -105,6 +117,20 @@ class AudioManager {
       voice.currentTime = 0;
     } catch {}
     voice.play().catch(() => {});
+  }
+
+  playLineClear(count) {
+    if (count <= 0) return;
+    const name = count === 1 ? "lineSingle"
+      : count === 2 ? "lineDouble"
+      : count === 3 ? "lineTriple"
+      : count === 4 ? "lineQuad" : "lineQuadPlus";
+    this.playEffect(name);
+  }
+
+  playLuckySevenLanding(index) {
+    const safeIndex = Math.max(1, Math.min(7, index));
+    this.playEffect(`lucky7_${safeIndex}`);
   }
 
   playSpin(spin) {
