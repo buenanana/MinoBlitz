@@ -949,7 +949,6 @@ export class GameEngine {
       }
     }
     this.cascadeGravity({ clearDuringFall: false });
-    this.inLastHurrah = false;
   }
 
   updateTimer(deltaSeconds) {
