@@ -393,7 +393,7 @@ function drawBoard() {
     }
   }));
 
-  if (!cascadeAnimationActive) {
+  if (!cascadeAnimationActive && !game.inLastHurrah) {
     const piece = game.currentPiece;
     let ghostY = piece.y;
     while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
@@ -579,6 +579,9 @@ function finishRound() {
   resultShown = true;
   cancelAnimationFrame(animationId);
   updateBestScore();
+  if (game.finisherUsed && Number.isFinite(game.finisherScoreBaseline)) {
+    game.finisherPoints = Math.max(0, game.score - game.finisherScoreBaseline);
+  }
   const finisherPoints = game.finisherPoints || 0;
   const roundScore = Math.max(0, game.score - finisherPoints);
   const powerupCounts = new Map();
@@ -1009,6 +1012,9 @@ function gameLoop(timestamp) {
   } else if (placementAnimating || game.powerupBusy) game.updateTimer(delta);
   else if (!lastHurrahRunning) game.update(delta);
   if (game.timeExpired && !lastHurrahRunning && !placementAnimating && !cascadeAnimationActive) { beginLastHurrah(); return; }
+  if (game.finisherUsed && Number.isFinite(game.finisherScoreBaseline)) {
+    game.finisherPoints = Math.max(0, game.score - game.finisherScoreBaseline);
+  }
   audio.countdown(game.timeLeft);
   consumeLockAudio();
   render();
