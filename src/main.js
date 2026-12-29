@@ -11,7 +11,7 @@ const ui = {
   play: $("play-button"), howTo: $("how-to-button"), closeHelp: $("close-help-button"),
   settingsButton: $("settings-button"), closeSettings: $("close-settings-button"),
   pauseButton: $("pause-button"), resume: $("resume-button"), quit: $("quit-button"),
-  replay: $("replay-button"), homeButton: $("home-button"), timer: $("timer"),
+  replay: $("replay-button"), cycleButton: $("cycle-button"), homeButton: $("home-button"), timer: $("timer"),
   score: $("score"), best: $("best-score"), homeBest: $("home-best-score"),
   lines: $("lines"), finalScore: $("final-score"), resultBest: $("result-best-score"),
   resultHeading: $("result-heading"), board: $("game-canvas"),
@@ -41,7 +41,7 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let waitingForBind = null;
-let placementOptions = [];
+let placementOptions = [];\nlet selectedPlacement = 0;
 let placementAnimating = false;
 let placementToken = 0;
 const held = new Set();
@@ -110,19 +110,19 @@ function drawBoard() {
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
 
   // Only draw cells that are inside the visible 20-row area.
-  placementOptions.forEach((option, index) => {
+  placementOptions.forEach((option, index) => {\n    const selected = index === selectedPlacement;
     option.shape.forEach((row,y) => row.forEach((filled,x) => {
       const sy=option.y+y-BUFFER_ROWS;
       if(!filled || sy<0 || sy>=BOARD_VISIBLE_HEIGHT) return;
-      context.strokeStyle="rgba(120,235,255,.95)"; context.lineWidth=2;
+      context.strokeStyle=selected ? "#ffe17a" : "rgba(120,235,255,.95)"; context.lineWidth=selected ? 3 : 2;
       context.strokeRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
-      context.fillStyle="rgba(100,220,255,.12)"; context.fillRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
+      context.fillStyle=selected ? "rgba(255,210,90,.2)" : "rgba(100,220,255,.12)"; context.fillRect((option.x+x)*cw+3,sy*ch+3,cw-6,ch-6);
     }));
     const firstRow=option.shape.findIndex(row=>row.some(Boolean));
     const firstCol=option.shape[firstRow].findIndex(Boolean);
     const lx=option.x+firstCol, ly=option.y+firstRow-BUFFER_ROWS;
     if(ly>=0 && ly<BOARD_VISIBLE_HEIGHT) {
-      context.fillStyle="#fff"; context.font="bold 12px Arial"; context.textAlign="center";
+      context.fillStyle=selected ? "#ffe17a" : "#fff"; context.font="bold 12px Arial"; context.textAlign="center";
       context.fillText(String(index+1),(lx+.5)*cw,(ly+.5)*ch);
     }
   });
@@ -144,7 +144,7 @@ function drawMini(ctx, canvas, piece) {
   }));
 }
 function render() {
-  if (!placementAnimating && !game.gameOver && !game.paused) placementOptions = game.getPlacementOptions(6);
+  if (!placementAnimating && !game.gameOver && !game.paused) { placementOptions = game.getPlacementOptions(6); selectedPlacement = Math.min(selectedPlacement, placementOptions.length - 1); }
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, 5).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
@@ -174,7 +174,7 @@ function choosePlacement(index) {
   };
   if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
 }
-function pressAction(action) {
+function cyclePlacement() {\n  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;\n  selectedPlacement = (selectedPlacement + 1) % placementOptions.length;\n  render();\n}\nfunction pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "softDrop") held.add("softDrop");
@@ -274,7 +274,7 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click", startRound);
+ui.play.addEventListener("click", startRound);\nui.cycleButton.addEventListener("click", cyclePlacement);
 ui.replay.addEventListener("click", startRound);
 ui.pauseButton.addEventListener("click", pauseRound);
 ui.resume.addEventListener("click", pauseRound);
