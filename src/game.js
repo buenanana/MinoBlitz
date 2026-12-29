@@ -171,6 +171,7 @@ export class GameEngine {
       color: template.color,
       shape,
       powerup,
+      pieceId: this.nextPieceId++,
       rotation: 0,
       x: Math.floor((BOARD_WIDTH - shape.length) / 2),
       // Spawn in the hidden buffer, then step down once as Guideline games do.
@@ -755,8 +756,12 @@ export class GameEngine {
       const best = this.getPlacementOptions()[0];
       if (!best) break;
       const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
+      const pieceId = this.currentPiece.pieceId || (this.currentPiece.pieceId = this.nextPieceId++);
       best.shape.forEach((row,y) => row.forEach((filled,x) => {
-        if (filled && best.y+y >= 0) this.board[best.y+y][best.x+x] = this.currentPiece.color;
+        if (filled && best.y+y >= 0) {
+          this.board[best.y+y][best.x+x] = this.currentPiece.color;
+          this.pieceIdBoard[best.y+y][best.x+x] = pieceId;
+        }
       }));
       this.score += 80;
       this.applyScore(this.clearLines(), spin);
