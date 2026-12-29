@@ -213,7 +213,16 @@ function finishRound() {
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
 }
-function consumeLockAudio() {\n  const event = game.lastLockEvent;\n  if (!event) return;\n  game.lastLockEvent = null;\n  if (event.toppedOut) audio.playEffect("topout");\n  else if (event.allClear) audio.playEffect("allClear");\n  else if (event.spin) audio.playEffect("tspin");\n}\n\nfunction choosePlacement(index) {
+function consumeLockAudio() {
+  const event = game.lastLockEvent;
+  if (!event) return;
+  game.lastLockEvent = null;
+  if (event.toppedOut) audio.playEffect("topout");
+  else if (event.allClear) audio.playEffect("allClear");
+  else if (event.spin) audio.playEffect("tspin");
+}
+
+function choosePlacement(index) {
   if (game.paused || game.gameOver || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
   seenPlacementKeys.add(placementKey(option));
@@ -234,6 +243,7 @@ function cyclePlacement() {
   preparePlacementDiscovery();
   if (!allPlacementOptions.length) return;
   showNextPlacementBatch(true);
+  audio.playEffect("cycle");
   render();
 }
 function pressAction(action) {
@@ -283,11 +293,16 @@ function gameLoop(timestamp) {
   previousFrame = timestamp;
   if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
+  audio.countdown(game.timeLeft);
+  consumeLockAudio();
   render();
-  if (game.gameOver) { finishRound(); return; }
+  if (game.gameOver) { audio.playEffect("timeout"); finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
 }
 function startRound() {
+  audio.unlock();
+  audio.playTrack("game");
+  audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
   game.reset();
   placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
@@ -308,6 +323,7 @@ function pauseRound() {
   } else cancelAnimationFrame(animationId);
 }
 function returnHome() {
+  audio.playTrack("menu");
   cancelAnimationFrame(animationId);
   horizontalDirection = 0;
   ui.pause.hidden = true; ui.results.hidden = true;
@@ -336,7 +352,15 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click", startRound);\ndocument.addEventListener("pointerdown", () => {\n  audio.unlock();\n  if (!ui.home.hidden && !ui.settings.hidden && audio.trackName !== "menu") audio.playTrack("menu");\n}, { once: true });
+ui.play.addEventListener("click", startRound);
+document.addEventListener("pointerdown", () => {
+  audio.unlock();
+  if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
+}, { once: true });
+document.addEventListener("pointerdown", () => {
+  audio.unlock();
+  if (!ui.home.hidden && !ui.settings.hidden && audio.trackName !== "menu") audio.playTrack("menu");
+}, { once: true });
 ui.cycleButton.addEventListener("click", cyclePlacement);
 $("hold-button").addEventListener("click", () => pressAction("hold"));
 ui.replay.addEventListener("click", startRound);
