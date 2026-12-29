@@ -845,7 +845,10 @@ export class GameEngine {
       // Super Seven has already recorded its seven placement animations.
       // Keep those frames when the lock that triggered it also needs a
       // normal cascade, and append the cascade frames afterward.
-      if (!this.superSevenAnimation) this.cascadeFrames = [];
+      if (!this.superSevenAnimation) {
+        this.cascadeFrames = [];
+        this.cascadeSoundEvents = [];
+      }
     }
     const captureFrame = () => this.cascadeFrames.push({
       board: this.board.map(row => [...row]),
