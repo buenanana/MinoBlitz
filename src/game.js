@@ -116,6 +116,7 @@ export class GameEngine {
     this.frenzyMeter = 0;
     this.frenzy = false;
     this.frenzyNoClear = 0;
+    this.frenzyPieceCounter = 0;
     this.frenzyRowIds = new Set();
     this.clearedLineAnimations = [];
     this.preClearPieceIdBoardForAnimation = null;
@@ -882,11 +883,17 @@ export class GameEngine {
       return;
     }
 
+    this.frenzyPieceCounter++;
+    if (this.frenzyPieceCounter >= 2) {
+      this.frenzyPieceCounter = 0;
+      this.frenzyMeter = Math.max(0, this.frenzyMeter - 1);
+    }
     if (clearedLines > 0) {
       this.frenzyMeter = Math.min(7, this.frenzyMeter + clearedLines);
       if (this.frenzyMeter >= 7) {
         this.frenzyMeter = 7;
         this.frenzy = true;
+        this.frenzyPieceCounter = 0;
         this.frenzyNoClear = 0;
         this.frenzyRowIds = new Set();
         this.addFrenzyRows(5);
@@ -1276,6 +1283,7 @@ export class GameEngine {
     if (!name || name === "none" || this.finisherUsed) return;
     this.finisherUsed = true;
     const scoreBeforeFinisher = this.score;
+    this.finisherScoreBaseline = scoreBeforeFinisher;
     const recordFinisherPoints = () => { this.finisherPoints = this.score - scoreBeforeFinisher; };
     if (name === "Lucky Spin") {
       const factor = 2 + Math.floor(Math.random() * 4);
