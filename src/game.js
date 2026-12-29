@@ -1,4 +1,5 @@
 // STACK BLITZ GAME ENGINE
+import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
 // Game rules live here. Visual styling belongs in style.css and index.html.
 
 export const BOARD_WIDTH = 10;
@@ -1303,6 +1304,33 @@ export class GameEngine {
       pattern.forEach((row,py) => [...row].forEach((cell,x) => { if(cell==="#") { this.board[start+py][x] = name==="Gifting Tree" ? "#69df78" : "#ffe17a"; this.pieceIdBoard[start+py][x] = 0; } }));
       this.score += pattern.join("").replace(/\./g,"").length * 20;
       this.cascadeGravity();
+      recordFinisherPoints();
+      return;
+    }
+    if (name === "Birthday Cake") {
+      // Use the authored JSON grid exactly, anchored to the bottom of the visible board.
+      for (let y = 0; y < BOARD_HEIGHT; y++) {
+        this.board[y].fill(null);
+        this.pieceIdBoard[y].fill(null);
+        this.coinBoard[y].fill(null);
+        this.powerupBoard[y].fill(null);
+      }
+      const grid = birthdayCakeMap.grid;
+      const startY = BOARD_HEIGHT - grid.length;
+      const availablePowerups = this.equippedPowerups?.length
+        ? this.equippedPowerups
+        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+      grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
+        if (cell === "." || !cell) return;
+        const y = startY + mapY;
+        if (cell === "#") {
+          this.board[y][x] = "#b36bff";
+          this.powerupBoard[y][x] = availablePowerups[Math.floor(Math.random() * availablePowerups.length)];
+        } else {
+          this.board[y][x] = cell === "O" ? "#ff9b45" : cell === "W" ? "#f5f5f5" : "#ff647c";
+        }
+        this.pieceIdBoard[y][x] = 0;
+      }));
       recordFinisherPoints();
       return;
     }
