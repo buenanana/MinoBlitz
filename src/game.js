@@ -1034,6 +1034,9 @@ export class GameEngine {
     // Repeatedly choose the best-fitting tetromino for the live board.
     // These placements never draw from or modify the upcoming queue.
     const activePiece = this.currentPiece;
+    const scoreBeforeSuperSeven = this.score;
+    const scoreFirst30BeforeSuperSeven = this.scoreFirst30;
+    const scoreEventStart = this.scoreEvents.length;
     const activeHoldUsed = this.holdUsed;
     this.cascadeFrames = [];
     this.superSevenSoundEvents = [];
@@ -1142,8 +1145,25 @@ export class GameEngine {
       this.scoreEvents.push({ amount: placementAward, amplified: false });
     }
 
+    // Hold every score change until the final Super Seven landing has played.
+    this.pendingSuperSevenScore = this.score - scoreBeforeSuperSeven;
+    this.pendingSuperSevenFirst30 = this.scoreFirst30 - scoreFirst30BeforeSuperSeven;
+    this.pendingSuperSevenScoreEvents = this.scoreEvents.splice(scoreEventStart);
+    this.score = scoreBeforeSuperSeven;
+    this.scoreFirst30 = scoreFirst30BeforeSuperSeven;
+
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
+  }
+
+  completeSuperSevenScoring() {
+    if (!this.superSevenAnimation) return;
+    this.score += this.pendingSuperSevenScore || 0;
+    this.scoreFirst30 += this.pendingSuperSevenFirst30 || 0;
+    this.scoreEvents.push(...(this.pendingSuperSevenScoreEvents || []));
+    this.pendingSuperSevenScore = 0;
+    this.pendingSuperSevenFirst30 = 0;
+    this.pendingSuperSevenScoreEvents = [];
   }
 
   cascadeGravity({ clearDuringFall = true, independentPieceIds = null, initialCascadeClears = 0 } = {}) {
