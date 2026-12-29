@@ -120,6 +120,8 @@ export class GameEngine {
     this.cascadeSoundEvents = [];
     this.superSevenSoundEvents = [];
     this.cascadeCombos = 0;
+    this.actionEvents = [];
+    this.scoreEvents = [];
     this.coins = 0;
     this.pendingTriggeredPowerups = [];
     this.amplifierNext = false;
@@ -274,7 +276,7 @@ export class GameEngine {
   }
 
   hold() {
-    if (this.gameOver || this.paused || this.holdUsed) return false;
+    if (this.gameOver || this.paused) return false;
 
     const outgoing = {
       name: this.currentPiece.name,
@@ -292,7 +294,7 @@ export class GameEngine {
       this.currentPiece = this.takeNextPiece();
     }
 
-    this.holdUsed = true;
+    this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
     if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
@@ -435,9 +437,15 @@ export class GameEngine {
     this.score += 80;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += 80;
     const cleared = this.clearLines();
+    const wasBackToBack = this.backToBack;
     const triggeredPowerups = [...this.pendingTriggeredPowerups];
     if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
     this.applyScore(cleared, spin);
+    if (cleared > 0) {
+      if (cleared === 4) this.actionEvents.push(wasBackToBack ? "TETRIS+" : "TETRIS");
+      else if (spin) this.actionEvents.push(spin === "t-spin" ? "T-SPIN" : spin === "t-spin-mini" ? "T-SPIN MINI" : "ALL SPIN");
+      else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
+    }
     triggeredPowerups.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
     this.pendingTriggeredPowerups = [];
 
@@ -688,6 +696,7 @@ export class GameEngine {
     const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
     this.score += awarded;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
+    if (cleared > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1 });
     this.amplifierNext = false;
   }
 
@@ -952,6 +961,7 @@ export class GameEngine {
     const rootCascade = !this.cascadeResolving;
     if (rootCascade) {
       this.cascadeResolving = true;
+      this.cascadeCombos = 0;
       // Super Seven has already recorded its seven placement animations.
       // Keep those frames when the lock that triggered it also needs a
       // normal cascade, and append the cascade frames afterward.
@@ -1024,10 +1034,13 @@ export class GameEngine {
 
       const cleared = clearDuringFall ? this.clearLines() : 0;
       if (cleared) {
+        this.cascadeCombos++;
+        if (this.cascadeCombos === 7) this.actionEvents.push("CASCADE");
+        else if (this.cascadeCombos === 14) this.actionEvents.push("MEGA CASCADE");
+        else if (this.cascadeCombos === 21) this.actionEvents.push("ULTRA CASCADE");
         if (this.frenzy) {
           // Re-break only the newly placed pieces after each cascade clear.
           this.breakPiecesIntoMinos(independentPieceIds);
-          this.cascadeCombos++;
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
         this.applyScore(cleared, null);
