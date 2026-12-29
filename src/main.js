@@ -126,33 +126,39 @@ function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
 }
 
 // Draw one mino while hiding seams on sides shared with the same piece.
-function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, pattern = minoPattern, textureBounds = null) {
+function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, pattern = minoPattern) {
   const left = neighbors.left ? 0 : gap;
   const right = neighbors.right ? 0 : gap;
   const top = neighbors.top ? 0 : gap;
   const bottom = neighbors.bottom ? 0 : gap;
+  const cellX = x + left;
+  const cellY = y + top;
+  const cellWidth = width - left - right;
+  const cellHeight = height - top - bottom;
+
   ctx.fillStyle = color;
-  ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+  ctx.fillRect(cellX, cellY, cellWidth, cellHeight);
   if (pattern) {
-    // Each mino draws its own cropped tile, but all tiles with this piece ID
-    // sample one shared texture space so the texture flows across the whole piece.
-    const bounds = textureBounds || { minX: 0, minY: 0, maxX: 0, maxY: 0, cellX: 0, cellY: 0 };
-    const columns = Math.max(1, bounds.maxX - bounds.minX + 1);
-    const rows = Math.max(1, bounds.maxY - bounds.minY + 1);
-    const sourceX = ((bounds.cellX - bounds.minX) / columns) * pattern.width;
-    const sourceY = ((bounds.cellY - bounds.minY) / rows) * pattern.height;
-    const sourceWidth = pattern.width / columns;
-    const sourceHeight = pattern.height / rows;
+    // Every cell gets the COMPLETE mino image. Connected edges pull the image
+    // outward beneath the neighboring cell, creating a small per-cell warp.
+    // The clip keeps each copy inside its own mino silhouette.
+    const pullX = width * 0.34;
+    const pullY = height * 0.34;
+    const drawX = x - (neighbors.left ? pullX : 0);
+    const drawY = y - (neighbors.top ? pullY : 0);
+    const drawWidth = width + (neighbors.left ? pullX : 0) + (neighbors.right ? pullX : 0);
+    const drawHeight = height + (neighbors.top ? pullY : 0) + (neighbors.bottom ? pullY : 0);
+
     ctx.save();
     ctx.beginPath();
-    ctx.rect(x + left, y + top, width - left - right, height - top - bottom);
+    ctx.rect(cellX, cellY, cellWidth, cellHeight);
     ctx.clip();
-    ctx.drawImage(pattern, sourceX, sourceY, sourceWidth, sourceHeight, x, y, width, height);
+    ctx.drawImage(pattern, drawX, drawY, drawWidth, drawHeight);
     ctx.restore();
   }
   if (!neighbors.top) {
     ctx.fillStyle = "rgba(255,255,255,.22)";
-    ctx.fillRect(x + left, y + top, width - left - right, Math.max(2, height * .1));
+    ctx.fillRect(cellX, cellY, cellWidth, Math.max(2, height * .1));
   }
 }
 function drawBoard() {
@@ -160,19 +166,6 @@ function drawBoard() {
   const visual = cascadeAnimationActive && cascadeFrames[cascadeFrameIndex] ? cascadeFrames[cascadeFrameIndex] : game;
   const cw = w / BOARD_WIDTH, ch = h / BOARD_VISIBLE_HEIGHT;
 
-  // Find each placed piece's grid bounds so its individual mino textures line up.
-  const minoTextureBounds = new Map();
-  visual.board.forEach((row, boardY) => row.forEach((color, x) => {
-    if (!color) return;
-    const id = visual.pieceIdBoard?.[boardY]?.[x];
-    const key = id == null || id === 0 ? `single:${boardY}:${x}` : `piece:${id}`;
-    const bounds = minoTextureBounds.get(key) || { minX: x, maxX: x, minY: boardY, maxY: boardY };
-    bounds.minX = Math.min(bounds.minX, x);
-    bounds.maxX = Math.max(bounds.maxX, x);
-    bounds.minY = Math.min(bounds.minY, boardY);
-    bounds.maxY = Math.max(bounds.maxY, boardY);
-    minoTextureBounds.set(key, bounds);
-  }));
   context.clearRect(0, 0, w, h);
   context.fillStyle = "#101a34";
   context.fillRect(0, 0, w, h);
@@ -195,14 +188,10 @@ function drawBoard() {
         && nx >= 0 && nx < BOARD_WIDTH && id != null
         && visual.pieceIdBoard?.[ny]?.[nx] === id;
       const isFrenzyMino = visual.frenzyRowIds?.has(id);
-      const textureKey = id == null || id === 0 ? `single:${boardY}:${x}` : `piece:${id}`;
-      const textureBounds = minoTextureBounds.get(textureKey);
       drawConnectedCell(context, x * cw, y * ch, cw, ch, color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
-      }, 2, isFrenzyMino ? frenzyMinoPattern : minoPattern, textureBounds ? {
-        ...textureBounds, cellX: x, cellY: boardY
-      } : null);
+      }, 2, isFrenzyMino ? frenzyMinoPattern : minoPattern);
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
