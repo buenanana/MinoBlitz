@@ -422,14 +422,17 @@ function renderLoadout(){
   });
 }
 function finisherIconPath(name) {
-  return name === "none" ? null : `/assets/finishers/${encodeURIComponent(name)}.png`;
+  const file = name === "none" || name === "No Finisher" ? "None.png" : `${name}.png`;
+  // Use a path relative to the GitHub Pages project root, not the domain root.
+  return `./assets/finishers/${encodeURIComponent(file).replace(/%2F/gi, "/")}`;
 }
 function makeFinisherIcon(name, className) {
   const img=document.createElement("img");
   img.className=className;
   img.src=finisherIconPath(name);
-  img.alt=`${name} icon`;
+  img.alt=`${name === "none" ? "No Finisher" : name} icon`;
   img.decoding="async";
+  img.loading="eager";
   return img;
 }
 function openFinisherPicker(){
@@ -437,7 +440,7 @@ function openFinisherPicker(){
   FINISHERS.forEach(([id,name,description])=>{
     const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
     const art=document.createElement("span"); art.className="finisher-placeholder";
-    if(id==="none") art.textContent="×"; else art.append(makeFinisherIcon(id,"finisher-option-icon"));
+    art.append(makeFinisherIcon(id,"finisher-option-icon"));
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description;
     card.append(art,title,desc); card.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();}); list.append(card);
