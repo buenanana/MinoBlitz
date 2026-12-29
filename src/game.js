@@ -1157,7 +1157,9 @@ export class GameEngine {
   }
 
   completeSuperSevenScoring() {
-    if (!this.superSevenAnimation) return;
+    // Commit any deferred Super Seven award even if another animation state
+    // has already cleared the visual flag. Clearing the pending values makes
+    // this safe to call more than once.
     this.score += this.pendingSuperSevenScore || 0;
     this.scoreFirst30 += this.pendingSuperSevenFirst30 || 0;
     this.scoreEvents.push(...(this.pendingSuperSevenScoreEvents || []));
