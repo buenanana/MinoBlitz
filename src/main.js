@@ -250,12 +250,8 @@ function returnHome() {
   showScreen("home");
 }
 function renderSettings() {
-  ["das", "arr", "dcd", "sdf"].forEach(name => {
-    const input = $(name + "-setting");
-    const output = $(name + "-value");
-    input.value = settings[name];
-    output.textContent = settings[name];
-  });
+  $("sdf-setting").value = settings.sdf;
+  $("sdf-value").textContent = settings.sdf;
   const list = $("keybind-list");
   list.innerHTML = "";
   ACTIONS.forEach(action => {
@@ -269,23 +265,7 @@ function renderSettings() {
     button.addEventListener("click", () => { waitingForBind = action; renderSettings(); });
     row.append(label, button); list.append(row);
   });
-  const touchList = $("touch-bind-list");
-  touchList.innerHTML = "";
-  settings.touch.forEach((action, index) => {
-    const row = document.createElement("label");
-    row.className = "bind-row";
-    const title = document.createElement("span");
-    title.textContent = "Button " + (index + 1);
-    const select = document.createElement("select");
-    ACTIONS.filter(a => a !== "pause").forEach(optionAction => {
-      const option = document.createElement("option");
-      option.value = optionAction; option.textContent = actionLabels[optionAction];
-      select.append(option);
-    });
-    select.value = action;
-    select.addEventListener("change", () => { settings.touch[index] = select.value; saveSettings(); });
-    row.append(title, select); touchList.append(row);
-  });
+
 }
 const actionLabels = { place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", softDrop:"Soft drop", pause:"Pause" };
 function displayKey(key) {
@@ -305,12 +285,10 @@ ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
 ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
 ui.closeSettings.addEventListener("click", () => { ui.settings.hidden = true; waitingForBind = null; });
 $("reset-settings-button").addEventListener("click", () => { settings = defaultSettings(); waitingForBind = null; saveSettings(); });
-["das", "arr", "dcd", "sdf"].forEach(name => {
-  $(name + "-setting").addEventListener("input", event => {
-    settings[name] = Number(event.target.value);
-    $(name + "-value").textContent = settings[name];
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-  });
+$("sdf-setting").addEventListener("input", event => {
+  settings.sdf = Number(event.target.value);
+  $("sdf-value").textContent = settings.sdf;
+  localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
 });
 
 ui.touchControls = $("touch-controls");
