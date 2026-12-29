@@ -966,9 +966,9 @@ function gameLoop(timestamp) {
   animationId = requestAnimationFrame(gameLoop);
 }
 function initializeRound() {
+  audio.stopTrack();
   audio.unlock();
   document.body.classList.remove("frenzy-mode");
-  audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
   cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false; lastHurrahPhase = "idle";
@@ -1028,7 +1028,6 @@ async function runRoundIntro() {
   timeLabel.textContent = formatTime(startTime);
   countLabel.textContent = "";
   timeLabel.style.left = "50vw"; timeLabel.style.top = "48vh";
-  timeLabel.style.transform = "translate(-50%, -50%) scale(1)";
   timeLabel.className = "round-intro-time";
   void timeLabel.offsetWidth;
   timeLabel.classList.add("is-visible");
@@ -1073,6 +1072,7 @@ async function runRoundIntro() {
   if (!stillCurrent()) return;
   hideIntro();
   roundIntroRunning = false;
+  audio.playTrack("game");
   previousFrame = 0;
   animationId = requestAnimationFrame(gameLoop);
 }
