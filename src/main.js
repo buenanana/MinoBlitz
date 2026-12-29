@@ -87,7 +87,7 @@ function updateHUD() {
   ui.score.textContent = game.score.toLocaleString();
   ui.multiplier.textContent = "×" + game.multiplier;
   ui.coins.textContent = game.coins.toLocaleString();
-  ui.frenzyFill.style.width = (game.frenzyMeter * 10) + "%";
+  ui.frenzyFill.style.width = (game.frenzyMeter / 7 * 100) + "%";
   document.body.classList.toggle("frenzy-mode", game.frenzy);
   if (game.frenzy && audio.trackName !== "frenzy") audio.playTrack("frenzy");
   else if (!game.frenzy && audio.trackName === "frenzy") audio.playTrack("game");
