@@ -41,7 +41,8 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let waitingForBind = null;
-let placementOptions = [];\nlet selectedPlacement = 0;
+let placementOptions = [];
+let selectedPlacement = 0;
 let placementAnimating = false;
 let placementToken = 0;
 const held = new Set();
@@ -110,7 +111,8 @@ function drawBoard() {
   while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
 
   // Only draw cells that are inside the visible 20-row area.
-  placementOptions.forEach((option, index) => {\n    const selected = index === selectedPlacement;
+  placementOptions.forEach((option, index) => {
+    const selected = index === selectedPlacement;
     option.shape.forEach((row,y) => row.forEach((filled,x) => {
       const sy=option.y+y-BUFFER_ROWS;
       if(!filled || sy<0 || sy>=BOARD_VISIBLE_HEIGHT) return;
@@ -174,7 +176,12 @@ function choosePlacement(index) {
   };
   if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
 }
-function cyclePlacement() {\n  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;\n  selectedPlacement = (selectedPlacement + 1) % placementOptions.length;\n  render();\n}\nfunction pressAction(action) {
+function cyclePlacement() {
+  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;
+  selectedPlacement = (selectedPlacement + 1) % placementOptions.length;
+  render();
+}
+function pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "softDrop") held.add("softDrop");
@@ -274,7 +281,8 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click", startRound);\nui.cycleButton.addEventListener("click", cyclePlacement);
+ui.play.addEventListener("click", startRound);
+ui.cycleButton.addEventListener("click", cyclePlacement);
 ui.replay.addEventListener("click", startRound);
 ui.pauseButton.addEventListener("click", pauseRound);
 ui.resume.addEventListener("click", pauseRound);
