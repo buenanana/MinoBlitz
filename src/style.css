@@ -358,3 +358,12 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .bind-button:active {
   filter: brightness(.92);
 }
+
+
+/* Compact game HUD: the clock sits directly beneath the board. */
+.timer-panel, .score-strip, .board-topline, .board-bottomline { display: none; }
+.board-frame { padding: 0; }
+.board-timer { display: flex; justify-content: center; padding-top: 8px; }
+.board-timer .timer { font-size: 28px; color: #fff2a8; text-shadow: 0 2px 0 #6f390e, 0 0 12px #ffb21d66; }
+.hold-card .mini-label { color: #000; text-shadow: none; }
+.cycle-side-button .note-symbol { color: #000; }
