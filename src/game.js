@@ -412,15 +412,18 @@ export class GameEngine {
       const p = queue.shift();
       const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
 
-      if (this.collides(probe, 0, 1)) {
+      const grounded = this.collides(probe, 0, 1);
+      if (grounded) {
         const landingKey = `${p.x},${p.y},${p.rotation},${p.lastRotation},${p.lastKickIndex}`;
         if (!landings.has(landingKey)) landings.set(landingKey, p);
-        continue;
       }
 
+      // Grounded states remain searchable: lock delay allows a piece to
+      // slide or rotate into a tuck, overhang or spin before it locks.
       const moves = [
         {a:"left",dx:-1,dy:0}, {a:"right",dx:1,dy:0},
-        {a:"down",dx:0,dy:1}, {a:"cw",rot:1}, {a:"ccw",rot:-1}
+        ...(grounded ? [] : [{a:"down",dx:0,dy:1}]),
+        {a:"cw",rot:1}, {a:"ccw",rot:-1}
       ];
 
       for (const move of moves) {
