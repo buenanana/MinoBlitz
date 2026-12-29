@@ -417,11 +417,12 @@ export class GameEngine {
     if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     this.score += 80;
+    if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += 80;
     const cleared = this.clearLines();
     const triggeredPowerups = [...this.pendingTriggeredPowerups];
     if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
     this.applyScore(cleared, spin);
-    triggeredPowerups.forEach(name => this.activatePowerup(name));
+    triggeredPowerups.filter(name => name !== "Amplifier").forEach(name => this.activatePowerup(name));
     this.pendingTriggeredPowerups = [];
 
     if (cleared > 0) {
@@ -728,10 +729,10 @@ export class GameEngine {
       this.timeLeft += 5; this.timeExpired = false;
     } else if (name === "Magnet") {
       for (let y = 0; y < BOARD_HEIGHT; y++) {
-        const pack = values => { const filled = values.filter(Boolean); return [...filled, ...Array(BOARD_WIDTH-filled.length).fill(null)]; };
-        this.board[y] = pack(this.board[y]);
-        this.coinBoard[y] = pack(this.coinBoard[y]);
-        this.powerupBoard[y] = pack(this.powerupBoard[y]);
+        const cells = this.board[y].map((block,x)=>({block,coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x]})).filter(cell=>cell.block);
+        this.board[y] = [...cells.map(cell=>cell.block), ...Array(BOARD_WIDTH-cells.length).fill(null)];
+        this.coinBoard[y] = [...cells.map(cell=>cell.coin), ...Array(BOARD_WIDTH-cells.length).fill(null)];
+        this.powerupBoard[y] = [...cells.map(cell=>cell.powerup), ...Array(BOARD_WIDTH-cells.length).fill(null)];
       }
     } else if (name === "Multiplier") this.multiplier++;
     else if (name === "Three Strikes") this.threeStrikes = 3;
@@ -751,7 +752,6 @@ export class GameEngine {
       this.score += 80;
       this.applyScore(this.clearLines(), spin);
     }
-    this.currentPiece = this.takeNextPiece();
     this.holdUsed = false;
   }
 
@@ -781,7 +781,7 @@ export class GameEngine {
   collectLastHurrah() {
     this.inLastHurrah = true; this.disableFrenzy = true; this.frenzy = false; this.frenzyMeter = 0;
     const powers = [];
-    for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
+    for (let x = 0; x < BOARD_WIDTH; x++) for (let y = BOARD_HEIGHT-1; y >= BUFFER_ROWS; y--) {
       if (this.coinBoard[y][x]) { this.coins++; this.score += 250; this.coinBoard[y][x] = null; }
       if (this.powerupBoard[y][x]) { powers.push(this.powerupBoard[y][x]); this.powerupBoard[y][x] = null; }
     }
@@ -810,7 +810,7 @@ export class GameEngine {
     }
     if (name === "Gifting Tree" || name === "Starfall") {
       const tree = ["....#.....","...###....","..#####...","...###....",".#######..","..#####...","#########.","....#.....","....#....."];
-      const star = ["....#.....","...###....","..#####...","#########.",".#########","########..","#########.","...#####..","....###..."];
+      const star = ["....##....","...####...","..######..","##########",".#########","..#######.","...#####..","....###...",".....#...."];
       const pattern = name === "Gifting Tree" ? tree : star;
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) { this.board[y].fill(null); this.coinBoard[y].fill(null); this.powerupBoard[y].fill(null); }
       const start = BOARD_HEIGHT-pattern.length;
