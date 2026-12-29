@@ -16,7 +16,7 @@ const ui = {
   score: $("score"), best: $("best-score"), homeBest: $("home-best-score"),
   lines: $("lines"), finalScore: $("final-score"), resultBest: $("result-best-score"),
   resultHeading: $("result-heading"), board: $("game-canvas"),
-  multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"),
+  multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"), coins: $("coin-count"),
   lastHurrahBanner: $("last-hurrah-banner"),
   hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")]
 };
@@ -82,6 +82,7 @@ function updateHUD() {
   ui.timer.textContent = formatTime(game.timeLeft);
   ui.score.textContent = game.score.toLocaleString();
   ui.multiplier.textContent = "×" + game.multiplier;
+  ui.coins.textContent = game.coins.toLocaleString();
   ui.frenzyFill.style.width = game.frenzyMeter + "%";
   updateBestScore();
 }
@@ -373,7 +374,7 @@ function renderLoadout(){
     const choose=document.createElement("button"); choose.type="button";
     const active=selectedPowerups.includes(name); choose.className="loadout-orange"+(active?" chosen":""); choose.textContent=active?"SELECTED":"LV 1";
     choose.addEventListener("click",()=>{if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
-    const count=document.createElement("span"); count.className="powerup-count"; count.textContent="×"+(index+7);
+    const count=document.createElement("span"); count.className="powerup-count"; count.textContent="READY";
     row.append(icon,copy,choose,count); list.append(row);
   });
 }
