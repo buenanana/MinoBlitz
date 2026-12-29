@@ -466,7 +466,8 @@ export class GameEngine {
 
       const remaining = board.filter(row => !row.every(Boolean));
       const cleared = BOARD_HEIGHT - remaining.length;
-      const visible = remaining.slice(BUFFER_ROWS);
+      while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
+      const resultBoard = remaining;
       const heights = Array(BOARD_WIDTH).fill(0);
       let holes = 0;
       let hiddenBlocks = 0;
@@ -474,7 +475,7 @@ export class GameEngine {
       for (let x = 0; x < BOARD_WIDTH; x++) {
         let foundBlock = false;
         for (let y = 0; y < BOARD_HEIGHT; y++) {
-          if (board[y][x]) {
+          if (resultBoard[y][x]) {
             if (y < BUFFER_ROWS) hiddenBlocks++;
             else if (!foundBlock) {
               heights[x] = BOARD_VISIBLE_HEIGHT - (y - BUFFER_ROWS);
