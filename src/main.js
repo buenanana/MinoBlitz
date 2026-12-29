@@ -63,6 +63,8 @@ let repeatClock = 0;
 let dcdClock = 0;
 let previousPiece = null;
 let previousMultiplier = 1;
+let lockFlashPieceId = null;
+let lockFlashUntil = 0;
 
 function saveSettings() {
   localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
@@ -326,10 +328,11 @@ function drawBoard() {
         && nx >= 0 && nx < BOARD_WIDTH && id != null
         && visual.pieceIdBoard?.[ny]?.[nx] === id;
       const isFrenzyMino = visual.frenzyRowIds?.has(id);
-      drawConnectedCell(context, x * cw, drawY, cw, ch, color, {
+      const isLockFlashing = id != null && id === lockFlashPieceId && performance.now() < lockFlashUntil;
+      drawConnectedCell(context, x * cw, drawY, cw, ch, isLockFlashing ? "#ffffff" : color, {
         left: same(x - 1, boardY), right: same(x + 1, boardY),
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
-      }, 1, isFrenzyMino ? frenzyMinoPattern : null);
+      }, 1, isLockFlashing ? null : (isFrenzyMino ? frenzyMinoPattern : null));
     }
     if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
@@ -534,6 +537,8 @@ function consumeLockAudio() {
   const event = game.lastLockEvent;
   if (!event) return;
   game.lastLockEvent = null;
+  lockFlashPieceId = event.pieceId ?? null;
+  lockFlashUntil = performance.now() + 160;
   audio.playEffect("pieceLock");
   if (event.toppedOut) audio.playEffect("topout");
   else if (event.allClear) audio.playEffect("allClear");
@@ -542,7 +547,7 @@ function consumeLockAudio() {
 }
 
 function choosePlacement(index) {
-  if (cascadeAnimationActive || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
+  if (cascadeAnimationActive || game.powerupBusy || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
   seenPlacementKeys.add(placementKey(option));
   placementAnimating = true; const token = ++placementToken; const path = [...option.path];
@@ -558,7 +563,7 @@ function choosePlacement(index) {
   if (!path.length) { placementAnimating = false; game.hardDrop(); consumeLockAudio(); render(); } else setTimeout(animate, 0);
 }
 function cyclePlacement() {
-  if (cascadeAnimationActive || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired) return;
+  if (cascadeAnimationActive || game.powerupBusy || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired) return;
   preparePlacementDiscovery();
   if (!allPlacementOptions.length) return;
   showNextPlacementBatch(true);
@@ -566,7 +571,7 @@ function cyclePlacement() {
   render();
 }
 function pressAction(action) {
-  if ((cascadeAnimationActive && action !== "pause") || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
+  if (((cascadeAnimationActive || game.powerupBusy) && action !== "pause") || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "cycle") cyclePlacement();
@@ -867,6 +872,7 @@ function gameLoop(timestamp) {
         if (game.superSevenAnimation) game.superSevenAnimation = false;
         game.superSevenSoundEvents = [];
         game.cascadeSoundEvents = [];
+        if (game.powerupBusy) game.powerupBusy = false;
         if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
         placementPiece = null;
         placementOptions = [];
@@ -881,7 +887,7 @@ function gameLoop(timestamp) {
       completeLastHurrahMinoFall();
       if (cascadeAnimationActive || game.gameOver || lastHurrahRunning) return;
     }
-  } else if (placementAnimating) game.updateTimer(delta);
+  } else if (placementAnimating || game.powerupBusy) game.updateTimer(delta);
   else if (!lastHurrahRunning) game.update(delta);
   if (game.timeExpired && !lastHurrahRunning && !placementAnimating && !cascadeAnimationActive) { beginLastHurrah(); return; }
   audio.countdown(game.timeLeft);
@@ -910,6 +916,7 @@ function startRound() {
   lastHurrahRunning=false;
   ui.lastHurrahBanner.hidden=true;
   placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
+  lockFlashPieceId = null; lockFlashUntil = 0;
   previousFrame = 0;
   previousPiece = game.currentPiece;
   horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0; dcdClock = 0;
@@ -1003,7 +1010,7 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", () => { horizontalDirection = 0; });
 
 ui.board.addEventListener("pointerdown", event => {
-  if (cascadeAnimationActive || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || !placementOptions.length) return;
+  if (cascadeAnimationActive || game.powerupBusy || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || !placementOptions.length) return;
   event.preventDefault();
   const rect = ui.board.getBoundingClientRect();
   const px = (event.clientX - rect.left) * (ui.board.width / rect.width);
