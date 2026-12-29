@@ -249,7 +249,9 @@ function drawBoard() {
     for (let py = 0; py < previousIds.length; py++) {
       for (let px = 0; px < BOARD_WIDTH; px++) {
         const id = previousIds[py][px];
-        if (id == null || !previous.board[py][px]) continue;
+        // Piece IDs are only stored in occupied cells. The first frame after
+        // a line clear has pre-clear IDs but intentionally has no prior frame.
+        if (id == null) continue;
         const found = previousMinY.get(id);
         if (found == null || py < found) previousMinY.set(id, py);
       }
