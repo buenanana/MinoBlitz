@@ -7,7 +7,7 @@ import { audio } from "./audio.js";
 
 const $ = id => document.getElementById(id);
 const ui = {
-  home: $("home-screen"), game: $("game-screen"), pause: $("pause-overlay"),
+  home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"), pause: $("pause-overlay"),
   results: $("results-overlay"), help: $("help-overlay"), settings: $("settings-overlay"),
   play: $("play-button"), howTo: $("how-to-button"), closeHelp: $("close-help-button"),
   settingsButton: $("settings-button"), closeSettings: $("close-settings-button"),
@@ -16,6 +16,8 @@ const ui = {
   score: $("score"), best: $("best-score"), homeBest: $("home-best-score"),
   lines: $("lines"), finalScore: $("final-score"), resultBest: $("result-best-score"),
   resultHeading: $("result-heading"), board: $("game-canvas"),
+  multiplier: $("multiplier-value"), frenzyFill: $("frenzy-meter-fill"),
+  lastHurrahBanner: $("last-hurrah-banner"),
   hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")]
 };
 
@@ -66,6 +68,7 @@ function formatTime(seconds) {
 function showScreen(name) {
   ui.home.hidden = name !== "home";
   ui.game.hidden = name !== "game";
+  ui.loadout.hidden = name !== "loadout";
 }
 function updateBestScore() {
   if (game.score > bestScore) {
@@ -78,6 +81,8 @@ function updateBestScore() {
 function updateHUD() {
   ui.timer.textContent = formatTime(game.timeLeft);
   ui.score.textContent = game.score.toLocaleString();
+  ui.multiplier.textContent = "×" + game.multiplier;
+  ui.frenzyFill.style.width = game.frenzyMeter + "%";
   updateBestScore();
 }
 function drawCell(ctx, x, y, size, color, gap = 2) {
@@ -105,6 +110,15 @@ function drawBoard() {
 
   game.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
     if (color) drawCell(context, x * cw, y * ch, cw, color);
+    if (game.coinBoard[BUFFER_ROWS+y]?.[x]) {
+      context.fillStyle="#ffd34e"; context.beginPath();
+      context.arc((x+.5)*cw,(y+.5)*ch,cw*.24,0,Math.PI*2); context.fill();
+      context.strokeStyle="#fff1a2"; context.lineWidth=1; context.stroke();
+    }
+    if (game.powerupBoard[BUFFER_ROWS+y]?.[x]) {
+      context.fillStyle="#ffb21d"; context.font="bold 10px Arial"; context.textAlign="center"; context.textBaseline="middle";
+      context.fillText("★",(x+.5)*cw,(y+.5)*ch);
+    }
   }));
 
   const piece = game.currentPiece;
@@ -230,7 +244,7 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
 }
 
 function render() {
-  if (!placementAnimating && !game.gameOver && !game.paused) preparePlacementDiscovery();
+  if (!placementAnimating && !game.gameOver && !game.paused && !game.inLastHurrah && !game.timeExpired) preparePlacementDiscovery();
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
@@ -255,7 +269,7 @@ function consumeLockAudio() {
 }
 
 function choosePlacement(index) {
-  if (game.paused || game.gameOver || placementAnimating) return;
+  if (game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
   seenPlacementKeys.add(placementKey(option));
   placementAnimating = true; const token = ++placementToken; const path = [...option.path];
@@ -271,7 +285,7 @@ function choosePlacement(index) {
   if (!path.length) { placementAnimating = false; game.hardDrop(); consumeLockAudio(); render(); } else setTimeout(animate, 0);
 }
 function cyclePlacement() {
-  if (placementAnimating || game.paused || game.gameOver) return;
+  if (placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired) return;
   preparePlacementDiscovery();
   if (!allPlacementOptions.length) return;
   showNextPlacementBatch(true);
@@ -279,7 +293,7 @@ function cyclePlacement() {
   render();
 }
 function pressAction(action) {
-  if (game.paused || game.gameOver || placementAnimating) return;
+  if (game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "cycle") cyclePlacement();
@@ -319,13 +333,82 @@ function updateHandling(delta) {
     }
   }
 }
+const POWERUPS = [
+  ["Lasers","Clears three random rows."],["Time Shift","Adds five seconds to the timer."],
+  ["Magnet","Pulls blocks toward the left."],["Multiplier","Raises the score multiplier."],
+  ["Three Strikes","Turns the next three pieces into I pieces."],
+  ["Super Seven","Uses the placement evaluator to drop seven optimized pieces."],
+  ["Amplifier","Doubles the next line-clear award."]
+];
+const FINISHERS = [
+  ["none","No Finisher","Finish the round without a finisher."],
+  ["Mino Rain","Mino Rain","A shower of minos for bonus points."],
+  ["Inversion","Inversion","Invert occupied and empty board cells."],
+  ["Popcorn","Popcorn","Add four special rows and trigger cascades."],
+  ["Starfall","Starfall","Drop a meteor-like mino formation."],
+  ["Gifting Tree","Gifting Tree","Build a festive tree-shaped mino formation."],
+  ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."]
+];
+let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false;
+function renderLoadout(){
+  const slots=$("selected-powerups"); slots.innerHTML="";
+  for(let i=0;i<3;i++){
+    const name=selectedPowerups[i], slot=document.createElement("button");
+    slot.type="button"; slot.className="selected-slot"+(name?" filled":""); slot.textContent=name||"EMPTY";
+    slot.addEventListener("click",()=>{if(name)selectedPowerups=selectedPowerups.filter(item=>item!==name);renderLoadout();});
+    slots.append(slot);
+  }
+  $("selected-finisher-name").textContent=FINISHERS.find(item=>item[0]===selectedFinisher)?.[1].toUpperCase()||"NO FINISHER";
+  const list=$("powerup-list"); list.innerHTML="";
+  POWERUPS.forEach(([name,description],index)=>{
+    const row=document.createElement("div"); row.className="powerup-row";
+    const icon=document.createElement("div"); icon.className="powerup-placeholder"; icon.textContent=name.split(" ").map(w=>w[0]).join("").slice(0,2);
+    const copy=document.createElement("div"); copy.className="powerup-copy";
+    const title=document.createElement("strong"); title.textContent=name;
+    const desc=document.createElement("small"); desc.textContent=description; copy.append(title,desc);
+    const choose=document.createElement("button"); choose.type="button";
+    const active=selectedPowerups.includes(name); choose.className="loadout-orange"+(active?" chosen":""); choose.textContent=active?"SELECTED":"LV 1";
+    choose.addEventListener("click",()=>{if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
+    const count=document.createElement("span"); count.className="powerup-count"; count.textContent="×"+(index+7);
+    row.append(icon,copy,choose,count); list.append(row);
+  });
+}
+function openFinisherPicker(){
+  const list=$("finisher-options"); list.innerHTML="";
+  FINISHERS.forEach(([id,name,description])=>{
+    const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
+    const art=document.createElement("span"); art.className="finisher-placeholder"; art.textContent=id==="none"?"×":name.split(" ").map(w=>w[0]).join("");
+    const title=document.createElement("strong"); title.textContent=name;
+    const desc=document.createElement("small"); desc.textContent=description;
+    card.append(art,title,desc); card.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();}); list.append(card);
+  });
+  $("finisher-picker").hidden=false;
+}
+function beginLastHurrah(){
+  if(lastHurrahRunning||game.gameOver||placementAnimating)return;
+  lastHurrahRunning=true;
+  if(game.timeExpired) game.hardDrop();
+  game.collectLastHurrah();
+  if(!game.finisherUsed)game.applyFinisher(game.selectedFinisher);
+  ui.lastHurrahBanner.hidden=false; render();
+  setTimeout(()=>{
+    ui.lastHurrahBanner.hidden=true; lastHurrahRunning=false;
+    if(game.timeLeft>0){
+      game.timeExpired=false; game.inLastHurrah=false; game.disableFrenzy=true; game.frenzy=false; game.frenzyMeter=0;
+      previousFrame=0; render(); animationId=requestAnimationFrame(gameLoop);
+    }else{
+      game.resolveLastHurrahBoard(); game.gameOver=true; audio.playEffect("timeout"); render(); finishRound();
+    }
+  },900);
+}
+
 function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
   if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
-  if (game.timeLeft <= 0) game.gameOver = true;
+  if (game.timeExpired && !lastHurrahRunning && !placementAnimating) { beginLastHurrah(); return; }
   audio.countdown(game.timeLeft);
   consumeLockAudio();
   render();
@@ -337,7 +420,11 @@ function startRound() {
   audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
+  game.equippedPowerups=[...selectedPowerups];
+  game.selectedFinisher=selectedFinisher;
   game.reset();
+  lastHurrahRunning=false;
+  ui.lastHurrahBanner.hidden=true;
   placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
   previousFrame = 0;
   previousPiece = game.currentPiece;
@@ -385,7 +472,12 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click", startRound);
+ui.play.addEventListener("click",()=>{renderLoadout();showScreen("loadout");});
+$("loadout-back").addEventListener("click",()=>showScreen("home"));
+$("loadout-play").addEventListener("click",startRound);
+$("change-finisher").addEventListener("click",openFinisherPicker);
+$("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
+renderLoadout();
 document.addEventListener("pointerdown", () => {
   audio.unlock();
   if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
@@ -426,7 +518,7 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", () => { horizontalDirection = 0; });
 
 ui.board.addEventListener("pointerdown", event => {
-  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;
+  if (placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || !placementOptions.length) return;
   event.preventDefault();
   const rect = ui.board.getBoundingClientRect();
   const px = (event.clientX - rect.left) * (ui.board.width / rect.width);
