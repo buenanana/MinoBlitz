@@ -1031,7 +1031,13 @@ async function runRoundIntro() {
   timeLabel.className = "round-intro-time";
   void timeLabel.offsetWidth;
   timeLabel.classList.add("is-visible");
-  audio.playEffect("roundIntroTimeAppear");
+  const appearVoice = audio.playEffect("roundIntroTimeAppear");
+  if (appearVoice) {
+    await new Promise(resolve => {
+      if (appearVoice.ended) resolve();
+      else appearVoice.addEventListener("ended", resolve, { once: true });
+    });
+  }
   await wait(750);
   if (!stillCurrent()) return;
   const timerRect = ui.timer.getBoundingClientRect();
