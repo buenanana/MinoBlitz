@@ -438,7 +438,9 @@ function showLastHurrahFinisher(name) {
   const icon = document.createElement("span");
   icon.className = "last-hurrah-finisher-icon";
   icon.textContent = name.split(" ").map(word => word[0]).join("").slice(0, 2);
+  icon.style.cssText = "display:grid;place-items:center;width:56px;height:56px;margin:0 auto 8px;border:3px solid currentColor;border-radius:14px;font-size:22px;font-weight:900;letter-spacing:1px;";
   const label = document.createElement("span");
+  label.style.cssText = "display:block;text-align:center;";
   label.textContent = name.toUpperCase();
   banner.append(icon, label);
   banner.hidden = false;
