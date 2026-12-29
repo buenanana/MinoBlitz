@@ -735,29 +735,41 @@ export class GameEngine {
   }
 
   applyScore(cleared, spin) {
-    const normal = [0, 100, 300, 500, 800];
-    let points = normal[cleared] || cleared * 250;
-    const difficult = cleared === 4 || (spin && cleared > 0);
+    // Tetris Blitz scoring. The 22-26 line values are undocumented on the
+    // reference table, so retain a clearly isolated fallback for that gap.
+    const lineScores = {
+      0: 0,
+      1: 200, 2: 600, 3: 1000, 4: 1600,
+      5: 1750, 6: 2520, 7: 3430, 8: 4480, 9: 5670, 10: 7000,
+      11: 8470, 12: 10080, 13: 11830, 14: 13720, 15: 15750,
+      16: 17920, 17: 20230, 18: 22680, 19: 25270, 20: 28000,
+      21: 30870, 27: 40320
+    };
+    const tSpinScores = [800, 1600, 2400, 3200];
+    const miniSpinScores = [200, 400, 800];
+    const isTSpin = spin === "t-spin" || spin === "all-spin";
+    const isMiniSpin = spin === "t-spin-mini" || spin === "all-spin-mini";
+    let points = lineScores[cleared] ?? (cleared >= 5 ? cleared * 250 : 0);
 
-    if (spin === "t-spin") {
-      points = [400, 800, 1200, 1600][cleared] ?? 1600;
-    } else if (spin === "t-spin-mini") {
-      points = [100, 200, 400][cleared] ?? 400;
-    } else if (spin === "all-spin") {
-      points = [200, 400, 600, 800][cleared] ?? 800;
-    } else if (spin === "all-spin-mini") {
-      points = [100, 200, 400, 600][cleared] ?? 600;
-    }
+    if (isTSpin) points = tSpinScores[cleared] ?? points;
+    else if (isMiniSpin) points = miniSpinScores[cleared] ?? points;
 
+    // Blitz Back-to-Back applies to Tetrises/Tetris+ and non-mini spin clears.
+    const difficult = cleared >= 4 || (isTSpin && cleared > 0);
     if (cleared > 0) {
-      this.combo++;
-      points += Math.max(0, this.combo) * 50;
       if (difficult && this.backToBack) points = Math.floor(points * 1.5);
       this.backToBack = difficult ? true : false;
       this.lines += cleared;
+      this.combo++;
     } else {
       this.combo = -1;
     }
+
+    // An All Clear is awarded in addition to the line-clear score.
+    const allClearBonus = cleared > 0 && this.board.every(row => row.every(cell => !cell))
+      ? 7500
+      : 0;
+    points += allClearBonus;
 
     if (cleared >= 4) this.multiplier++;
     const frenzyFactor = this.frenzy ? 2 : 1;
@@ -765,7 +777,7 @@ export class GameEngine {
     const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
     this.score += awarded;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
-    if (cleared > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1 });
+    if (awarded > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1 });
     this.amplifierNext = false;
   }
 
