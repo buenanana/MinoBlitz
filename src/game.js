@@ -716,7 +716,8 @@ export class GameEngine {
       const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
       this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
       this.board.push(row);
-      this.pieceIdBoard.push(row.map(cell => cell ? this.nextPieceId++ : null));
+      const rowPieceId = this.nextPieceId++;
+      this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null));
       this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
     }
@@ -880,7 +881,8 @@ export class GameEngine {
         const row = Array.from({length:BOARD_WIDTH},()=>Math.random()<.72?"#ffb21d":null);
         this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
         this.board.push(row);
-        this.pieceIdBoard.push(row.map(cell => cell ? this.nextPieceId++ : null)); this.coinBoard.push(Array(BOARD_WIDTH).fill(null)); this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
+        const rowPieceId = this.nextPieceId++;
+        this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null)); this.coinBoard.push(Array(BOARD_WIDTH).fill(null)); this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
       }
       this.score += 500; this.cascadeGravity(); return;
     }
