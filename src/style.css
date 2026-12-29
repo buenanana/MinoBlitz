@@ -305,3 +305,49 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   z-index: 2;
 }
 .settings-dialog .reset-button { margin-top: 20px; }
+
+
+/* 9-slice button textures. Source PNGs are 65x52; a 10px inset
+   keeps the beveled corners intact while the edges and center stretch. */
+.button-primary,
+.icon-button,
+.dialog-close {
+  border: 10px solid transparent;
+  border-image-source: url("../assets/button-orange.png");
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background: transparent;
+  box-shadow: none;
+}
+.icon-button,
+.dialog-close { color: #4a2500; }
+.button-primary:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+.button-secondary,
+.text-button,
+.bind-button,
+.cycle-side-button,
+.hold-card {
+  border: 10px solid transparent;
+  border-image-source: url("../assets/button-grey.png");
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background: transparent;
+  box-shadow: none;
+}
+.bind-button {
+  min-width: 105px;
+  padding: 4px 8px;
+}
+.cycle-side-button:active,
+.hold-card:active,
+.button-secondary:active,
+.text-button:active,
+.bind-button:active {
+  filter: brightness(.92);
+}
