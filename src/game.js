@@ -413,7 +413,7 @@ export class GameEngine {
       const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
 
       if (this.collides(probe, 0, 1)) {
-        const landingKey = `${p.x},${p.y},${p.rotation}`;
+        const landingKey = `${p.x},${p.y},${p.rotation},${p.lastRotation},${p.lastKickIndex}`;
         if (!landings.has(landingKey)) landings.set(landingKey, p);
         continue;
       }
@@ -545,14 +545,20 @@ export class GameEngine {
       return { score, cleared, spin, heights, holes, wellPenalty, lowBonus };
     };
 
-    return [...landings.values()]
-      .map(option => ({ ...option, ...evaluate(option) }))
-      .sort((a,b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation)
-      .slice(0, Math.max(limit, landings.size));
+    const bestByLanding = new Map();
+    for (const option of landings.values()) {
+      const evaluated = { ...option, ...evaluate(option) };
+      const key = `${option.x},${option.y},${option.rotation}`;
+      const previous = bestByLanding.get(key);
+      if (!previous || evaluated.score > previous.score) bestByLanding.set(key, evaluated);
+    }
+
+    return [...bestByLanding.values()]
+      .sort((a,b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation);
   }
 
   placementStateKey(state) {
-    return `${state.x},${state.y},${state.rotation}`;
+    return `${state.x},${state.y},${state.rotation},${state.lastRotation},${state.lastKickIndex}`;
   }
 
   applyScore(cleared, spin) {
