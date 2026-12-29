@@ -324,6 +324,7 @@ function gameLoop(timestamp) {
   previousFrame = timestamp;
   if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
+  if (game.timeLeft <= 0) game.gameOver = true;
   audio.countdown(game.timeLeft);
   consumeLockAudio();
   render();
