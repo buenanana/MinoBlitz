@@ -689,10 +689,23 @@ export class GameEngine {
 
   clearLines() {
     let cleared = 0;
+    let clearedFrenzyRows = 0;
+    const clearedFrenzyRowIds = new Set();
     const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [];
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
+        const frenzyIdsInRow = new Set(
+          this.pieceIdBoard[y].filter(id => id != null && this.frenzyRowIds.has(id))
+        );
+        if (this.frenzy) {
+          for (const id of frenzyIdsInRow) {
+            if (!clearedFrenzyRowIds.has(id)) {
+              clearedFrenzyRowIds.add(id);
+              clearedFrenzyRows++;
+            }
+          }
+        }
         for (const name of this.powerupBoard[y]) if (name && !this.pendingTriggeredPowerups.includes(name)) this.pendingTriggeredPowerups.push(name);
         for (const coin of this.coinBoard[y]) if (coin) { this.coins++; this.score += 50; }
       } else {
@@ -709,6 +722,10 @@ export class GameEngine {
       this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
     }
+    for (const id of clearedFrenzyRowIds) this.frenzyRowIds.delete(id);
+    // Keep five Frenzy rows in circulation. Each cleared Frenzy row is
+    // replaced immediately, while ordinary cleared rows are not replenished.
+    if (this.frenzy && clearedFrenzyRows > 0) this.addFrenzyRows(clearedFrenzyRows);
     return cleared;
   }
 
