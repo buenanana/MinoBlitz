@@ -571,7 +571,7 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   box-shadow:none;
 }
 .loadout-orange { color:#4a2500; }
-.loadout-orange.chosen { color:#183400; filter:hue-rotate(55deg) saturate(1.25); }
+.loadout-orange.chosen { color:#183400; border-image-source:url("../assets/StandardButton_Green_Small.png"); filter:none; }
 .selected-slot {
   border:10px solid transparent;
   border-image-source:url("../assets/button-grey.png");
