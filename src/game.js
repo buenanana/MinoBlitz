@@ -1459,13 +1459,17 @@ export class GameEngine {
       // All authored map finishers share one loader. Birthday Cake and Gifting
       // Tree appear at the bottom of the visible board; Starfall begins at the
       // very top of the hidden 20-row buffer and falls into the same landing area.
-      for (let y = 0; y < BOARD_HEIGHT; y++) {
-        this.board[y].fill(null);
-        this.pieceIdBoard[y].fill(null);
-        this.coinBoard[y].fill(null);
-        this.powerupBoard[y].fill(null);
-      }
       const isStarfall = name === "Starfall";
+      // Cake and Tree are full-board displays. Starfall must retain the
+      // current stack so the authored formation can land on top of it.
+      if (!isStarfall) {
+        for (let y = 0; y < BOARD_HEIGHT; y++) {
+          this.board[y].fill(null);
+          this.pieceIdBoard[y].fill(null);
+          this.coinBoard[y].fill(null);
+          this.powerupBoard[y].fill(null);
+        }
+      }
       const map = isStarfall ? starfallMap : name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
       const grid = map.grid;
       const landingY = BOARD_HEIGHT - grid.length;
