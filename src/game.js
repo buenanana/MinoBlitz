@@ -1,1039 +1,112 @@
-// STACK BLITZ GAME ENGINE
-import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
-// Game rules live here. Visual styling belongs in style.css and index.html.
-
-export const BOARD_WIDTH = 10;
-export const BOARD_VISIBLE_HEIGHT = 20;
-export const BUFFER_ROWS = 20;
-export const BOARD_HEIGHT = BOARD_VISIBLE_HEIGHT + BUFFER_ROWS;
-export const ROUND_LENGTH_SECONDS = 120;
-
-const LOCK_DELAY_SECONDS = 0.5;
-const PLACEMENT_LIMIT = 4;
-const MAX_LOCK_RESETS = 15;
-
-// SRS uses fixed square rotation boxes so every piece keeps its proper pivot.
-const PIECES = [
-  {
-    name: "I", color: "#35d7ed",
-    shape: [
-      [0, 0, 0, 0],
-      [1, 1, 1, 1],
-      [0, 0, 0, 0],
-      [0, 0, 0, 0]
-    ]
-  },
-  { name: "O", color: "#ffd34e", shape: [[1, 1], [1, 1]] },
-  {
-    name: "T", color: "#b36bff",
-    shape: [[0, 1, 0], [1, 1, 1], [0, 0, 0]]
-  },
-  {
-    name: "S", color: "#64df83",
-    shape: [[0, 1, 1], [1, 1, 0], [0, 0, 0]]
-  },
-  {
-    name: "Z", color: "#ff647c",
-    shape: [[1, 1, 0], [0, 1, 1], [0, 0, 0]]
-  },
-  {
-    name: "J", color: "#568bff",
-    shape: [[1, 0, 0], [1, 1, 1], [0, 0, 0]]
-  },
-  {
-    name: "L", color: "#ff9b45",
-    shape: [[0, 0, 1], [1, 1, 1], [0, 0, 0]]
-  }
-];
-
-// SRS kick coordinates use positive Y = up.
-// The engine converts that to canvas coordinates when testing a kick.
-const JLSTZ_KICKS = {
-  "0>1": [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
-  "1>0": [[0,0],[1,0],[1,-1],[0,2],[1,2]],
-  "1>2": [[0,0],[1,0],[1,-1],[0,2],[1,2]],
-  "2>1": [[0,0],[-1,0],[-1,1],[0,-2],[-1,-2]],
-  "2>3": [[0,0],[1,0],[1,1],[0,-2],[1,-2]],
-  "3>2": [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
-  "3>0": [[0,0],[-1,0],[-1,-1],[0,2],[-1,2]],
-  "0>3": [[0,0],[1,0],[1,1],[0,-2],[1,-2]]
-};
-
-const I_KICKS = {
-  "0>1": [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],
-  "1>0": [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],
-  "1>2": [[0,0],[-1,0],[2,0],[-1,2],[2,-1]],
-  "2>1": [[0,0],[1,0],[-2,0],[1,-2],[-2,1]],
-  "2>3": [[0,0],[2,0],[-1,0],[2,1],[-1,-2]],
-  "3>2": [[0,0],[-2,0],[1,0],[-2,-1],[1,2]],
-  "3>0": [[0,0],[1,0],[-2,0],[1,2],[-2,-1]],
-  "0>3": [[0,0],[-1,0],[2,0],[-1,2],[2,-1]]
-};
-
-const copyShape = shape => shape.map(row => [...row]);
-const emptyBoard = () =>
-  Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(null));
-
-function rotateMatrix(shape, direction) {
-  const size = shape.length;
-  const rotated = Array.from({ length: size }, () => Array(size).fill(0));
-
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      if (direction === 1) rotated[x][size - 1 - y] = shape[y][x];
-      else rotated[size - 1 - x][y] = shape[y][x];
-    }
-  }
-  return rotated;
-}
-
-function shuffledBag() {
-  const bag = [...PIECES];
-  for (let i = bag.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [bag[i], bag[j]] = [bag[j], bag[i]];
-  }
-  return bag;
-}
-
-export class GameEngine {
-  constructor() {
-    this.reset();
-  }
-
-  reset() {
-    this.board = emptyBoard();
-    this.coinBoard = emptyBoard();
-    this.powerupBoard = emptyBoard();
-    this.pieceIdBoard = emptyBoard();
-    this.nextPieceId = 1;
-    this.score = 0;
-    this.scoreFirst30 = 0;
-    this.lines = 0;
-    this.combo = -1;
-    this.backToBack = false;
-    this.multiplier = 1;
-    this.frenzyMeter = 0;
-    this.frenzy = false;
-    this.frenzyNoClear = 0;
-    this.frenzyPieceCounter = 0;
-    this.frenzyRowIds = new Set();
-    this.clearedLineAnimations = [];
-    this.preClearPieceIdBoardForAnimation = null;
-    this.cascadeFrames = [];
-    this.cascadeSoundEvents = [];
-    this.superSevenSoundEvents = [];
-    this.cascadeCombos = 0;
-    this.actionEvents = [];
-    this.scoreEvents = [];
-    this.lastClearedLineY = null;
-    this.coins = 0;
-    this.powerupsUsed = [];
-    this.finisherPoints = 0;
-    this.pendingTriggeredPowerups = [];
-    this.powerupQueue = [];
-    this.powerupQueueDelay = 0;
-    this.powerupBusy = false;
-    this.amplifierNext = false;
-    this.threeStrikes = 0;
-    this.equippedPowerups = this.equippedPowerups || [];
-    this.selectedFinisher = this.selectedFinisher || "none";
-    this.finisherUsed = false;
-    this.lastHurrahCount = 0;
-    this.inLastHurrah = false;
-    this.disableFrenzy = false;
-    this.timeLeft = ROUND_LENGTH_SECONDS;
-    this.timeExpired = false;
-    this.gameOver = false;
-    this.paused = false;
-    this.dropTimer = 0;
-    this.lockTimer = 0;
-    this.lockResets = 0;
-    this.bag = [];
-    this.queue = [];
-    this.holdPiece = null;
-    this.holdUsed = false;
-    this.lastMoveWasRotation = false;
-    this.lastKickIndex = -1;
-    this.lastLockEvent = null;
-    this.fillQueue();
-    this.currentPiece = this.takeNextPiece();
-  }
-
-  createInitialMinoRain() {
-    // Six connected garbage-style rows fall in together. Every mino gets
-    // its own random standard color, while all rows share the same well.
-    const well = Math.floor(Math.random() * BOARD_WIDTH);
-    let extraHole = Math.floor(Math.random() * (BOARD_WIDTH - 1));
-    if (extraHole >= well) extraHole++;
-    const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
-    const rows = Array.from({ length: 6 }, (_, rowIndex) =>
-      Array.from({ length: BOARD_WIDTH }, (_, x) => {
-        if (x === well || (rowIndex === 0 && x === extraHole)) return null;
-        return colors[Math.floor(Math.random() * colors.length)];
-      })
-    );
-    const rowIds = rows.map(() => this.nextPieceId++);
-    const frames = [];
-    const startY = 0;
-    const endY = BOARD_HEIGHT - rows.length;
-
-    for (let step = 0; step <= endY - startY; step++) {
-      const board = emptyBoard();
-      const pieceIdBoard = emptyBoard();
-      rows.forEach((row, rowIndex) => {
-        const y = startY + step + rowIndex;
-        row.forEach((color, x) => {
-          if (!color) return;
-          board[y][x] = color;
-          pieceIdBoard[y][x] = rowIds[rowIndex];
-        });
-      });
-      frames.push({
-        board,
-        pieceIdBoard,
-        coinBoard: emptyBoard(),
-        powerupBoard: emptyBoard(),
-        frenzyRowIds: new Set(),
-        clearedRows: []
-      });
-    }
-
-    const finalFrame = frames[frames.length - 1];
-    this.board = finalFrame.board.map(row => [...row]);
-    this.pieceIdBoard = finalFrame.pieceIdBoard.map(row => [...row]);
-    this.coinBoard = emptyBoard();
-    this.powerupBoard = emptyBoard();
-    this.cascadeFrames = frames;
-    return frames;
-  }
-
-  fillQueue() {
-    while (this.queue.length < 6) {
-      if (!this.bag.length) this.bag = shuffledBag();
-      const template = this.bag.pop();
-      this.queue.push({
-        name: template.name,
-        color: template.color,
-        shape: copyShape(template.shape)
-      });
-    }
-  }
-
-  makePiece(template) {
-    if (this.threeStrikes > 0) {
-      template = PIECES.find(piece => piece.name === "I");
-      this.threeStrikes--;
-    }
-    const shape = copyShape(template.shape);
-    const availablePowerups = this.equippedPowerups || [];
-    const powerup = template.powerup || (availablePowerups.length && Math.random() < 0.16
-      ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
-      : null);
-    const coin = !powerup && Math.random() < (1 - Math.pow(0.975, 4));
-    const piece = {
-      name: template.name,
-      color: template.color,
-      shape,
-      powerup,
-      coin,
-      pieceId: this.nextPieceId++,
-      rotation: 0,
-      x: Math.floor((BOARD_WIDTH - shape.length) / 2),
-      // Spawn in the hidden buffer, then step down once as Guideline games do.
-      y: template.name === "I" ? 17 : 18
-    };
-
-    piece.y++;
-    this.lockTimer = 0;
-    this.lockResets = 0;
-    this.dropTimer = 0;
-    return piece;
-  }
-
-  takeNextPiece() {
-    const piece = this.makePiece(this.queue.shift());
-    this.fillQueue();
-    return piece;
-  }
-
-  collides(piece, dx = 0, dy = 0, shape = piece.shape) {
-    for (let row = 0; row < shape.length; row++) {
-      for (let col = 0; col < shape[row].length; col++) {
-        if (!shape[row][col]) continue;
-        const x = piece.x + col + dx;
-        const y = piece.y + row + dy;
-
-        if (x < 0 || x >= BOARD_WIDTH || y >= BOARD_HEIGHT) return true;
-        if (y >= 0 && this.board[y][x]) return true;
-      }
-    }
-    return false;
-  }
-
-  isGrounded(piece = this.currentPiece) {
-    return this.collides(piece, 0, 1);
-  }
-
-  resetLockAfterPlayerMove(wasGrounded) {
-    if (wasGrounded && this.lockResets < MAX_LOCK_RESETS) {
-      this.lockTimer = 0;
-      this.lockResets++;
-    }
-
-    // A piece that moves off a ledge is airborne again.
-    if (!this.isGrounded()) this.lockTimer = 0;
-  }
-
-  move(direction) {
-    if (this.gameOver || this.paused || this.powerupBusy) return false;
-    const wasGrounded = this.isGrounded();
-
-    if (this.collides(this.currentPiece, direction, 0)) return false;
-    this.currentPiece.x += direction;
-    this.lastMoveWasRotation = false;
-    this.lastKickIndex = -1;
-    this.resetLockAfterPlayerMove(wasGrounded);
-    return true;
-  }
-
-  rotate(direction = 1) {
-    if (this.gameOver || this.paused || this.powerupBusy) return false;
-
-    const piece = this.currentPiece;
-    const wasGrounded = this.isGrounded();
-
-    // O has no visible rotation or wall-kick movement in standard SRS.
-    if (piece.name === "O") {
-      this.lastMoveWasRotation = true;
-      this.lastKickIndex = 0;
-      this.resetLockAfterPlayerMove(wasGrounded);
-      return true;
-    }
-
-    const from = piece.rotation;
-    const to = (from + (direction === 1 ? 1 : 3)) % 4;
-    const rotated = rotateMatrix(piece.shape, direction);
-    const table = piece.name === "I" ? I_KICKS : JLSTZ_KICKS;
-    const tests = table[`${from}>${to}`];
-
-    for (let i = 0; i < tests.length; i++) {
-      const [dx, up] = tests[i];
-      const dy = -up;
-
-      if (!this.collides(piece, dx, dy, rotated)) {
-        piece.x += dx;
-        piece.y += dy;
-        piece.shape = rotated;
-        piece.rotation = to;
-        this.lastMoveWasRotation = true;
-        this.lastKickIndex = i;
-        this.resetLockAfterPlayerMove(wasGrounded);
-        return true;
-      }
-    }
-    return false;
-  }
-
-  hold() {
-    if (this.gameOver || this.paused || this.powerupBusy) return false;
-
-    const outgoing = {
-      name: this.currentPiece.name,
-      color: this.currentPiece.color,
-      shape: copyShape(PIECES.find(p => p.name === this.currentPiece.name).shape),
-      powerup: this.currentPiece.powerup || null
-    };
-
-    if (this.holdPiece) {
-      const incoming = this.holdPiece;
-      this.holdPiece = outgoing;
-      this.currentPiece = this.makePiece(incoming);
-    } else {
-      this.holdPiece = outgoing;
-      this.currentPiece = this.takeNextPiece();
-    }
-
-    this.holdUsed = false;
-    this.lastMoveWasRotation = false;
-    this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
-    return true;
-  }
-
-  stepDown() {
-    if (this.gameOver || this.paused || this.powerupBusy) return false;
-    if (this.collides(this.currentPiece, 0, 1)) return false;
-
-    this.currentPiece.y++;
-    this.lastMoveWasRotation = false;
-    this.lastKickIndex = -1;
-    this.lockTimer = 0;
-    return true;
-  }
-
-  hardDrop() {
-    if (this.gameOver || this.paused || this.powerupBusy) return 0;
-    let distance = 0;
-
-    while (!this.collides(this.currentPiece, 0, 1)) {
-      this.currentPiece.y++;
-      distance++;
-    }
-
-    this.lockPiece();
-    return distance;
-  }
-
-  isOccupiedCorner(x, y, board = this.board) {
-    // Guideline-style T-spin checks count walls and the floor as occupied.
-    if (x < 0 || x >= BOARD_WIDTH || y < 0 || y >= BOARD_HEIGHT) return true;
-    return Boolean(board[y][x]);
-  }
-
-  pieceCollidesOnBoard(piece, dx, dy, board = this.board) {
-    for (let row = 0; row < piece.shape.length; row++) {
-      for (let col = 0; col < piece.shape[row].length; col++) {
-        if (!piece.shape[row][col]) continue;
-        const x = piece.x + col + dx;
-        const y = piece.y + row + dy;
-        if (x < 0 || x >= BOARD_WIDTH || y >= BOARD_HEIGHT) return true;
-        if (y >= 0 && board[y][x]) return true;
-      }
-    }
-    return false;
-  }
-
-  detectSpin(piece, board = this.board, lastMoveWasRotation = this.lastMoveWasRotation, lastKickIndex = this.lastKickIndex) {
-    // A spin must finish with a successful rotation. A later shift or fall
-    // cancels the spin attempt, even if the final position is cramped.
-    if (!lastMoveWasRotation || piece.name === "O") return null;
-
-    const centerX = piece.x + 1;
-    const centerY = piece.y + 1;
-    const corners = [
-      [-1, -1], [1, -1],
-      [-1, 1], [1, 1]
-    ];
-    const occupiedCorners = corners.filter(([dx, dy]) =>
-      this.isOccupiedCorner(centerX + dx, centerY + dy, board)
-    ).length;
-
-    if (piece.name === "T") {
-      // Guideline T-spins use the three-corner rule, then classify Mini
-      // versus normal by the two front corners and the SRS fifth-kick rule.
-      if (occupiedCorners < 3) return null;
-      const frontCorners = [
-        [[-1, -1], [1, -1]],
-        [[1, -1], [1, 1]],
-        [[-1, 1], [1, 1]],
-        [[-1, -1], [-1, 1]]
-      ][piece.rotation];
-      const frontCount = frontCorners.filter(([dx, dy]) =>
-        this.isOccupiedCorner(centerX + dx, centerY + dy, board)
-      ).length;
-
-      return frontCount === 2 || lastKickIndex === 4
-        ? "t-spin"
-        : "t-spin-mini";
-    }
-
-    // Non-T twists use the immobility test: after rotating into place,
-    // the tetromino must be unable to move left, right, OR upward.
-    // This rejects ordinary edge rotations where the piece can still escape.
-    const trapped = this.pieceCollidesOnBoard(piece, -1, 0, board)
-      && this.pieceCollidesOnBoard(piece, 1, 0, board)
-      && this.pieceCollidesOnBoard(piece, 0, -1, board);
-    if (!trapped) return null;
-
-    // For all-spins, four blocked pivot corners is a normal spin;
-    // a tighter three-corner twist is classified as a Mini.
-    return occupiedCorners === 4 ? "all-spin" : "all-spin-mini";
-  }
-
-  isSpin() {
-    return this.detectSpin(this.currentPiece);
-  }
-
-  lockPiece() {
-    const piece = this.currentPiece;
-    const spin = this.isSpin();
-    // Give this lock a guaranteed-fresh board identity. This prevents any
-    // stale/reused piece IDs from making older tetrominoes join a Frenzy split.
-    const lockedPieceId = this.nextPieceId++;
-    piece.pieceId = lockedPieceId;
-    let minY = BOARD_HEIGHT;
-    let toppedOut = false;
-    for (let row = 0; row < piece.shape.length; row++) {
-      for (let col = 0; col < piece.shape[row].length; col++) {
-        if (!piece.shape[row][col]) continue;
-
-        const y = piece.y + row;
-        const x = piece.x + col;
-
-        // Anything above the hidden buffer counts as overflow. Do not write
-        // negative rows into the board array.
-        if (y < BUFFER_ROWS) toppedOut = true;
-        if (y < 0) continue;
-
-        this.board[y][x] = piece.color;
-        this.pieceIdBoard[y][x] = lockedPieceId;
-        if (piece.powerup) this.powerupBoard[y][x] = piece.powerup;
-        if (piece.coin) this.coinBoard[y][x] = true;
-        minY = Math.min(minY, y);
-      }
-    }
-
-    // Clear the five visible top rows AND the hidden buffer above them.
-    // This keeps the board dimensions fixed while ensuring the next spawn
-    // cannot remain blocked by leftover overflow cells.
-    if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
-
-    this.score += 80;
-    if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += 80;
-    const cleared = this.clearLines();
-    const wasBackToBack = this.backToBack;
-    const triggeredPowerups = [...this.pendingTriggeredPowerups];
-    if (triggeredPowerups.includes("Amplifier")) this.amplifierNext = true;
-    this.applyScore(cleared, spin);
-    if (cleared > 0) {
-      if (cleared === 4) this.actionEvents.push(wasBackToBack ? "TETRIS+" : "TETRIS");
-      else if (spin) this.actionEvents.push(spin === "t-spin" ? "T-SPIN" : spin === "t-spin-mini" ? "T-SPIN MINI" : "ALL SPIN");
-      else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
-    }
-    this.queueTriggeredPowerups(triggeredPowerups.filter(name => name !== "Amplifier"));
-    this.pendingTriggeredPowerups = [];
-
-    this.updateFrenzyMeter(cleared);
-    // Resolve whole-piece cascade gravity after every lock, even without a clear.
-    // Do not split the newly locked tetromino into individual minos here.
-    this.cascadeGravity({ initialCascadeClears: cleared });
-
-    this.lastLockEvent = {
-      pieceId: lockedPieceId, spin, cleared, toppedOut, triggeredPowerups,
-      allClear: this.board.every(row => row.every(cell => !cell))
-    };
-    if (this.timeExpired) return;
-
-    this.currentPiece = this.takeNextPiece();
-    this.holdUsed = false;
-    this.lastMoveWasRotation = false;
-    this.lastKickIndex = -1;
-
-    // Defer spawn recovery until any cascade animation has finished.
-    if (!this.cascadeFrames.length) this.recoverBlockedSpawn();
-  }
-
-  recoverBlockedSpawn() {
-    if (this.collides(this.currentPiece)) {
-      this.clearTopFiveVisibleRows();
-      if (this.collides(this.currentPiece)) {
-        this.currentPiece.y = Math.max(0, BUFFER_ROWS - this.currentPiece.shape.length);
-      }
-    }
-  }
-
-  clearTopFiveVisibleRows() {
-    // The visible board starts after BUFFER_ROWS. Clear its top five rows,
-    // plus hidden overflow cells so they cannot block the next spawn.
-    const recoveryEnd = Math.min(BUFFER_ROWS + 5, BOARD_HEIGHT);
-    for (let y = 0; y < recoveryEnd; y++) {
-      this.board[y].fill(null);
-      this.pieceIdBoard[y].fill(null);
-      this.coinBoard[y].fill(null);
-      this.powerupBoard[y].fill(null);
-    }
-
-    // Do not shift rows or change board height. Reset timers for a clean
-    // continuation after recovery.
-    this.dropTimer = 0;
-    this.lockTimer = 0;
-    this.lockResets = 0;
-  }
-
-  getPlacementOptions(limit = PLACEMENT_LIMIT) {
-    const start = {
-      x: this.currentPiece.x, y: this.currentPiece.y,
-      rotation: this.currentPiece.rotation,
-      shape: copyShape(this.currentPiece.shape), path: [],
-      lastRotation: false, lastKickIndex: -1
-    };
-    const queue = [start];
-    const seen = new Set([this.placementStateKey(start)]);
-    const landings = new Map();
-
-    // Breadth-first search explores every legal horizontal, downward and
-    // SRS rotation state. This includes reachable overhangs and spin setups.
-    while (queue.length) {
-      const p = queue.shift();
-      const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
-
-      const grounded = this.collides(probe, 0, 1);
-      if (grounded) {
-        const landingKey = `${p.x},${p.y},${p.rotation},${p.lastRotation},${p.lastKickIndex}`;
-        if (!landings.has(landingKey)) landings.set(landingKey, p);
-      }
-
-      // Grounded states remain searchable: lock delay allows a piece to
-      // slide or rotate into a tuck, overhang or spin before it locks.
-      const moves = [
-        {a:"left",dx:-1,dy:0}, {a:"right",dx:1,dy:0},
-        ...(grounded ? [] : [{a:"down",dx:0,dy:1}]),
-        {a:"cw",rot:1}, {a:"ccw",rot:-1}
-      ];
-
-      for (const move of moves) {
-        const next = { ...probe, shape:copyShape(p.shape) };
-        let lastRotation = false;
-        let lastKickIndex = -1;
-
-        if (move.rot) {
-          if (next.name === "O") continue;
-          const from = next.rotation;
-          const to = (from + (move.rot === 1 ? 1 : 3)) % 4;
-          const rotated = rotateMatrix(next.shape, move.rot);
-          const table = next.name === "I" ? I_KICKS : JLSTZ_KICKS;
-          let valid = false;
-
-          for (let i = 0; i < table[`${from}>${to}`].length; i++) {
-            const [dx, up] = table[`${from}>${to}`][i];
-            const dy = -up;
-            if (!this.collides(next, dx, dy, rotated)) {
-              next.x += dx; next.y += dy; next.shape = rotated;
-              next.rotation = to; valid = true;
-              lastRotation = true; lastKickIndex = i;
-              break;
-            }
-          }
-          if (!valid) continue;
-        } else {
-          if (this.collides(next, move.dx, move.dy)) continue;
-          next.x += move.dx; next.y += move.dy;
-        }
-
-        const state = {
-          x:next.x, y:next.y, rotation:next.rotation, shape:next.shape,
-          path:p.path.concat(move.a), lastRotation, lastKickIndex
-        };
-        const stateKey = this.placementStateKey(state);
-        if (seen.has(stateKey)) continue;
-        seen.add(stateKey);
-        queue.push(state);
-      }
-    }
-
-    const evaluate = option => {
-      const board = this.board.map(row => [...row]);
-      for (let row = 0; row < option.shape.length; row++) {
-        for (let col = 0; col < option.shape[row].length; col++) {
-          if (!option.shape[row][col]) continue;
-          const y = option.y + row, x = option.x + col;
-          if (y >= 0 && y < BOARD_HEIGHT) board[y][x] = this.currentPiece.color;
+  scoreSuperSevenBoard(source) {
+    // Score the eventual post-clear board, but preserve full rows in the
+    // search state so later pieces see the same board Super Seven uses.
+    const remaining = source.filter(row => !row.every(Boolean));
+    const cleared = source.length - remaining.length;
+    while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
+    const heights = Array(BOARD_WIDTH).fill(0);
+    let holes = 0, deepHoles = 0, hiddenBlocks = 0;
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      let firstBlock = -1;
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        if (remaining[y][x]) {
+          if (firstBlock < 0) firstBlock = y;
+        } else if (firstBlock >= 0) {
+          holes++;
+          deepHoles += y - firstBlock;
         }
       }
-
-      const remaining = board.filter(row => !row.every(Boolean));
-      const cleared = BOARD_HEIGHT - remaining.length;
-      while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
-
-      const countHoles = source => {
-        let count = 0;
-        for (let x = 0; x < BOARD_WIDTH; x++) {
-          let foundBlock = false;
-          for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
-            if (source[y][x]) foundBlock = true;
-            else if (foundBlock) count++;
-          }
-        }
-        return count;
-      };
-      const holesBefore = countHoles(this.board);
-      const heights = Array(BOARD_WIDTH).fill(0);
-      let holes = 0, deepHoles = 0, hiddenBlocks = 0;
-      for (let x = 0; x < BOARD_WIDTH; x++) {
-        let firstBlock = -1;
-        for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
-          if (remaining[y][x]) {
-            if (firstBlock < 0) firstBlock = y;
-          } else if (firstBlock >= 0) {
-            holes++;
-            // A hole is harder to recover when more board sits above it.
-            deepHoles += y - firstBlock;
-          }
-        }
-        if (firstBlock >= 0) heights[x] = BOARD_HEIGHT - firstBlock;
-      }
-      for (let y = 0; y < BUFFER_ROWS; y++) {
-        for (let x = 0; x < BOARD_WIDTH; x++) if (remaining[y][x]) hiddenBlocks++;
-      }
-
-      const holesFilled = Math.max(0, holesBefore - holes);
-      const aggregateHeight = heights.reduce((sum, h) => sum + h, 0);
-      const bumpiness = heights.slice(1).reduce((sum, h, i) => sum + Math.abs(h - heights[i]), 0);
-      const maxHeight = Math.max(...heights);
-      let wellPenalty = 0;
-      for (let x = 0; x < BOARD_WIDTH; x++) {
-        const left = x === 0 ? BOARD_VISIBLE_HEIGHT : heights[x - 1];
-        const right = x === BOARD_WIDTH - 1 ? BOARD_VISIBLE_HEIGHT : heights[x + 1];
-        const depth = Math.max(0, Math.min(left, right) - heights[x]);
-        wellPenalty += depth * depth;
-      }
-
-      // Use the same spin detector for placement previews and actual locks.
-      // The detector reads the pre-placement board, matching lock-time rules.
-      const optionPiece = {
-        ...this.currentPiece,
-        x: option.x, y: option.y,
-        rotation: option.rotation, shape: option.shape
-      };
-      const spin = this.detectSpin(optionPiece, this.board, option.lastRotation, option.lastKickIndex);
-
-      // Block Blitz remaster-style placement ranking:
-      // clear value + special T-spin-double bonus, then board-quality penalties.
-      // The T-spin double bonus is the documented +1,200 over a normal double.
-      const clearValue = [0, 100, 300, 500, 800][cleared] ?? cleared * 250;
-      const spinBonus = spin === "t-spin" && cleared === 2 ? 1200 : 0;
-
-      let lowestFilledRow = -1;
-      option.shape.forEach((row, index) => {
-        if (row.some(Boolean)) lowestFilledRow = index;
-      });
-      const pieceBottom = option.y + lowestFilledRow;
-      const rowsAboveBottom = Math.max(0, BOARD_HEIGHT - 1 - pieceBottom);
-
-      const score = clearValue + spinBonus
-        + holesFilled * 750
-        - holes * 500
-        - deepHoles * 45
-        - hiddenBlocks * 1200
-        - aggregateHeight * 10
-        - bumpiness * 5
-        - wellPenalty * 12
-        - maxHeight * 20
-        - rowsAboveBottom * 20;
-
-      return {
-        score, cleared, spin, heights, holes, deepHoles, holesFilled,
-        hiddenBlocks, wellPenalty, maxHeight,
-        clearValue, spinBonus, rowsAboveBottom
-      };
-    };
-
-    const bestByLanding = new Map();
-    for (const option of landings.values()) {
-      const evaluated = { ...option, ...evaluate(option) };
-      const key = `${option.x},${option.y},${option.rotation}`;
-      const previous = bestByLanding.get(key);
-      if (!previous || evaluated.score > previous.score) bestByLanding.set(key, evaluated);
+      if (firstBlock >= 0) heights[x] = BOARD_HEIGHT - firstBlock;
     }
-
-    return [...bestByLanding.values()]
-      .sort((a,b) => b.score - a.score || a.x - b.x || a.rotation - b.rotation);
+    for (let y = 0; y < BUFFER_ROWS; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) if (remaining[y][x]) hiddenBlocks++;
+    }
+    const aggregateHeight = heights.reduce((sum, h) => sum + h, 0);
+    const bumpiness = heights.slice(1).reduce((sum, h, i) => sum + Math.abs(h - heights[i]), 0);
+    const maxHeight = Math.max(...heights);
+    let wellPenalty = 0;
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      const left = x === 0 ? BOARD_VISIBLE_HEIGHT : heights[x - 1];
+      const right = x === BOARD_WIDTH - 1 ? BOARD_VISIBLE_HEIGHT : heights[x + 1];
+      const depth = Math.max(0, Math.min(left, right) - heights[x]);
+      wellPenalty += depth * depth;
+    }
+    const clearScores = [0, 200, 600, 1000, 1600, 1750, 2520, 3430, 4480, 5670, 7000];
+    const clearValue = clearScores[cleared] ?? (cleared > 10 ? cleared * cleared * 70 : 0);
+    return clearValue - holes * 500 - deepHoles * 45 - hiddenBlocks * 1200
+      - aggregateHeight * 10 - bumpiness * 5 - wellPenalty * 12 - maxHeight * 20;
   }
 
-  placementStateKey(state) {
-    return `${state.x},${state.y},${state.rotation},${state.lastRotation},${state.lastKickIndex}`;
-  }
-
-  applyScore(cleared, spin) {
-    // Tetris Blitz scoring. The 22-26 line values are undocumented on the
-    // reference table, so retain a clearly isolated fallback for that gap.
-    const lineScores = {
-      0: 0,
-      1: 200, 2: 600, 3: 1000, 4: 1600,
-      5: 1750, 6: 2520, 7: 3430, 8: 4480, 9: 5670, 10: 7000,
-      11: 8470, 12: 10080, 13: 11830, 14: 13720, 15: 15750,
-      16: 17920, 17: 20230, 18: 22680, 19: 25270, 20: 28000,
-      21: 30870, 27: 40320
-    };
-    const tSpinScores = [800, 1600, 2400, 3200];
-    const miniSpinScores = [200, 400, 800];
-    const isTSpin = spin === "t-spin" || spin === "all-spin";
-    const isMiniSpin = spin === "t-spin-mini" || spin === "all-spin-mini";
-    let points = lineScores[cleared] ?? (cleared >= 5 ? cleared * 250 : 0);
-
-    if (isTSpin) points = tSpinScores[cleared] ?? points;
-    else if (isMiniSpin) points = miniSpinScores[cleared] ?? points;
-
-    // Blitz Back-to-Back applies to Tetrises/Tetris+ and non-mini spin clears.
-    const difficult = cleared >= 4 || (spin && cleared > 0 && !(isMiniSpin && cleared === 2));
-    if (cleared > 0) {
-      if (difficult && this.backToBack) points = Math.floor(points * 1.5);
-      this.backToBack = difficult ? true : false;
-      this.lines += cleared;
-      this.combo++;
-    } else {
-      this.combo = -1;
-    }
-
-    // An All Clear is awarded in addition to the line-clear score.
-    const allClearBonus = cleared > 0 && this.board.every(row => row.every(cell => !cell))
-      ? 7500
-      : 0;
-    points += allClearBonus;
-
-    if (cleared >= 4) this.multiplier++;
-    const frenzyFactor = this.frenzy ? 2 : 1;
-    const amplifierFactor = this.amplifierNext ? 2 : 1;
-    const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
-    this.score += awarded;
-    if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
-    if (awarded > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1, rowY: this.lastClearedLineY });
-    this.amplifierNext = false;
-  }
-
-  clearLines() {
-    this.lastClearedLineY = null;
-    let cleared = 0;
-    const clearedRowsForAnimation = [];
-    let clearedFrenzyRows = 0;
-    let clearedCoinMinos = 0;
-    const collectedPowerupPieces = new Map();
-    const consumedSpecialPieceIds = new Set();
-    const clearedFrenzyRowIds = new Set();
-    const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [];
-    const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
-    for (let y = 0; y < this.board.length; y++) {
-      if (this.board[y].every(cell => cell !== null)) {
-        cleared++;
-        clearedRowsForAnimation.push({
-          y,
-          cells: [...this.board[y]],
-          frenzy: this.pieceIdBoard[y].some(id => id != null && this.frenzyRowIds.has(id))
-        });
-        const frenzyIdsInRow = new Set(
-          this.pieceIdBoard[y].filter(id => id != null && this.frenzyRowIds.has(id))
-        );
-        if (this.frenzy) {
-          for (const id of frenzyIdsInRow) {
-            if (!clearedFrenzyRowIds.has(id)) {
-              clearedFrenzyRowIds.add(id);
-              clearedFrenzyRows++;
-            }
-          }
-        }
-        for (let x = 0; x < BOARD_WIDTH; x++) {
-          const pieceId = this.pieceIdBoard[y][x];
-          const powerup = this.powerupBoard[y][x];
-          if (powerup) {
-            if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
-            else this.pendingTriggeredPowerups.push(powerup);
-          }
-          if (this.coinBoard[y][x]) {
-            clearedCoinMinos++;
-            if (pieceId != null) consumedSpecialPieceIds.add(pieceId);
-          }
-          if (powerup && pieceId != null) consumedSpecialPieceIds.add(pieceId);
-        }
-      } else {
-        nextBoard.push(this.board[y]);
-        nextIds.push(this.pieceIdBoard[y]);
-        nextCoins.push(this.coinBoard[y]);
-        nextPowerups.push(this.powerupBoard[y]);
-      }
-    }
-    if (cleared > 0 && clearedCoinMinos > 0) {
-      const coinMultiplier = cleared >= 5 ? 8 : [0, 2, 3, 4, 6][cleared];
-      const awardedCoins = clearedCoinMinos * 10 * coinMultiplier;
-      this.coins += awardedCoins;
-      this.score += clearedCoinMinos * 50;
-    }
-    for (const [pieceId, name] of collectedPowerupPieces) {
-      this.pendingTriggeredPowerups.push(name);
-      consumedSpecialPieceIds.add(pieceId);
-    }
-    if (clearedRowsForAnimation.length) {
-      this.preClearPieceIdBoardForAnimation = preClearPieceIdBoard;
-      const visibleRows = clearedRowsForAnimation.map(row => row.y - BUFFER_ROWS).filter(y => y >= 0 && y < BOARD_VISIBLE_HEIGHT);
-      if (visibleRows.length) this.lastClearedLineY = visibleRows.reduce((sum, y) => sum + y, 0) / visibleRows.length;
-    }
-    this.clearedLineAnimations.push(...clearedRowsForAnimation);
-    this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups;
-    while (this.board.length < BOARD_HEIGHT) {
-      this.board.unshift(Array(BOARD_WIDTH).fill(null));
-      this.pieceIdBoard.unshift(Array(BOARD_WIDTH).fill(null));
-      this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
-      this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
-    }
-    // Collecting any part of a special piece consumes its special status.
-    // Its surviving cells remain on the board as ordinary minos.
-    if (consumedSpecialPieceIds.size) {
-      for (let y = 0; y < BOARD_HEIGHT; y++) {
-        for (let x = 0; x < BOARD_WIDTH; x++) {
-          if (consumedSpecialPieceIds.has(this.pieceIdBoard[y][x])) {
-            this.coinBoard[y][x] = false;
-            this.powerupBoard[y][x] = null;
-          }
-        }
-      }
-    }
-    for (const id of clearedFrenzyRowIds) this.frenzyRowIds.delete(id);
-    // Keep five Frenzy rows in circulation. Each cleared Frenzy row is
-    // replaced immediately, while ordinary cleared rows are not replenished.
-    if (this.frenzy && clearedFrenzyRows > 0) this.addFrenzyRows(clearedFrenzyRows);
-    return cleared;
-  }
-
-  deactivateFrenzyRows() {
-    for (let y = 0; y < BOARD_HEIGHT; y++) {
-      for (let x = 0; x < BOARD_WIDTH; x++) {
-        if (this.frenzyRowIds.has(this.pieceIdBoard[y][x])) this.board[y][x] = "#e74c3c";
-      }
-    }
-    this.frenzyRowIds.clear();
-  }
-
-  addFrenzyMeter(amount = 1) {
-    if (this.disableFrenzy || this.frenzy || amount <= 0) return;
-    this.frenzyMeter = Math.min(7, this.frenzyMeter + amount);
-    if (this.frenzyMeter >= 7) {
-      this.frenzyMeter = 7;
-      this.frenzy = true;
-      this.frenzyPieceCounter = 0;
-      this.frenzyNoClear = 0;
-      this.frenzyRowIds = new Set();
-      this.addFrenzyRows(5);
-    }
-  }
-
-  updateFrenzyMeter(clearedLines = 0) {
-    if (this.disableFrenzy) return;
-
-    if (this.frenzy) {
-      // Line clears neither fill nor drain the meter during Frenzy.
-      if (clearedLines > 0) return;
-
-      // Each piece that locks without a line clear removes half a point.
-      this.frenzyMeter = Math.max(0, this.frenzyMeter - 0.5);
-      if (this.frenzyMeter <= 0) {
-        this.frenzyMeter = 0;
-        this.frenzy = false;
-        this.frenzyNoClear = 0;
-        this.deactivateFrenzyRows();
-      }
-      return;
-    }
-
-    this.frenzyPieceCounter++;
-    if (this.frenzyPieceCounter >= 2) {
-      this.frenzyPieceCounter = 0;
-      this.frenzyMeter = Math.max(0, this.frenzyMeter - 1);
-    }
-    if (clearedLines > 0) this.addFrenzyMeter(clearedLines);
-  }
-
-  breakPiecesIntoMinos(pieceIds) {
-    if (!pieceIds?.size) return;
-    for (let y = 0; y < BOARD_HEIGHT; y++) {
-      for (let x = 0; x < BOARD_WIDTH; x++) {
-        const pieceId = this.pieceIdBoard[y][x];
-        // Keep special tetromino identity intact until its collectible is
-        // consumed. Ordinary pieces still split into individual Frenzy minos.
-        if (this.board[y][x] && pieceIds.has(pieceId) &&
-            !this.coinBoard[y][x] && !this.powerupBoard[y][x]) {
-          this.pieceIdBoard[y][x] = this.nextPieceId++;
-        }
-      }
-    }
-  }
-
-  addFrenzyRows(count = 5) {
-    for (let i = 0; i < count; i++) {
-      const gap = Math.floor(Math.random() * BOARD_WIDTH);
-      const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
-      this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
-      this.board.push(row);
-      const rowPieceId = this.nextPieceId++;
-      this.frenzyRowIds.add(rowPieceId);
-      this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null));
-      this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
-      this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
-    }
-  }
-
-  queueTriggeredPowerups(names) {
-    if (!names?.length) return;
-    if (names.includes("Amplifier")) this.amplifierNext = true;
-    this.powerupQueue.push(...names.filter(name => name && name !== "Amplifier"));
-  }
-
-  updatePowerupQueue(deltaSeconds) {
-    if (!this.powerupQueue.length || this.paused || this.gameOver || this.powerupBusy) return;
-    if (this.powerupQueueDelay > 0) {
-      this.powerupQueueDelay = Math.max(0, this.powerupQueueDelay - deltaSeconds);
-      if (this.powerupQueueDelay > 0) return;
-    }
-    const nextPowerup = this.powerupQueue.shift();
-    this.powerupBusy = true;
-    this.activatePowerup(nextPowerup);
-    // Animated power-ups keep the active piece locked until their sequence ends.
-    if (!this.cascadeFrames.length) this.powerupBusy = false;
-    this.powerupQueueDelay = this.powerupQueue.length ? 0.45 : 0;
-  }
-
-  activatePowerup(name) {
-    if (!name) return;
-    this.powerupsUsed.push(name);
-    if (name === "Lasers") {
-      for (let i = 0; i < 3; i++) {
-        const y = BUFFER_ROWS + Math.floor(Math.random() * BOARD_VISIBLE_HEIGHT);
-        this.board.splice(y, 1); this.pieceIdBoard.splice(y, 1); this.coinBoard.splice(y, 1); this.powerupBoard.splice(y, 1);
-        this.board.unshift(Array(BOARD_WIDTH).fill(null));
-        this.pieceIdBoard.unshift(Array(BOARD_WIDTH).fill(null));
-        this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
-        this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
-      }
-      this.applyScore(3, null);
-    } else if (name === "Time Shift") {
-      this.timeLeft += 5; this.timeExpired = false;
-    } else if (name === "Magnet") {
-      if (this.inLastHurrah) {
-        const awarded = 1000 * this.multiplier;
-        this.score += awarded;
-        this.scoreEvents.push({ amount: awarded, amplified: false });
-        return;
-      }
-      for (let y = 0; y < BOARD_HEIGHT; y++) {
-        const cells = this.board[y].map((block,x)=>({block,id:this.pieceIdBoard[y][x],coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x]})).filter(cell=>cell.block);
-        this.board[y] = [...cells.map(cell=>cell.block), ...Array(BOARD_WIDTH-cells.length).fill(null)];
-        this.pieceIdBoard[y] = [...cells.map(cell=>cell.id), ...Array(BOARD_WIDTH-cells.length).fill(null)];
-        this.coinBoard[y] = [...cells.map(cell=>cell.coin), ...Array(BOARD_WIDTH-cells.length).fill(null)];
-        this.powerupBoard[y] = [...cells.map(cell=>cell.powerup), ...Array(BOARD_WIDTH-cells.length).fill(null)];
-      }
-    } else if (name === "Multiplier") this.multiplier++;
-    else if (name === "Three Strikes") this.threeStrikes = 3;
-    else if (name === "Amplifier") this.amplifierNext = true;
-    else if (name === "Super Seven") this.dropOptimizedSeven();
-  }
-
-  findBestSuperSevenPlacement() {
-    // Evaluate every standard tetromino against the current board. This is
-    // independent of the upcoming queue: candidates are templates, not draws.
+  findBestSuperSevenSequence() {
+    // Strictly bounded beam search: at most 3 retained plans, 2 landings per
+    // shape, and 100 explored movement states for each candidate piece.
+    const originalBoard = this.board;
     const originalPiece = this.currentPiece;
-    let best = null;
+    const beamWidth = 3;
+    const placementsPerPiece = 2;
+    const statesPerCandidate = 100;
+    let beam = [{
+      board: originalBoard.map(row => [...row]),
+      sequence: [],
+      strikes: this.threeStrikes,
+      score: this.scoreSuperSevenBoard(originalBoard)
+    }];
 
-    const candidateTemplates = this.threeStrikes > 0 ? PIECES.filter(piece => piece.name === "I") : PIECES;
-    for (const template of candidateTemplates) {
-      const shape = copyShape(template.shape);
-      const candidate = {
-        name: template.name,
-        color: template.color,
-        shape,
-        rotation: 0,
-        x: Math.floor((BOARD_WIDTH - shape.length) / 2),
-        y: template.name === "I" ? 18 : 19,
-        powerup: null,
-        pieceId: 0
-      };
-      this.currentPiece = candidate;
-      const placement = this.getPlacementOptions()[0];
-      if (placement && (!best || placement.score > best.placement.score)) {
-        best = { piece: candidate, placement };
+    try {
+      for (let depth = 0; depth < 7; depth++) {
+        const nextBeam = [];
+        const seenBoards = new Set();
+        for (const node of beam) {
+          this.board = node.board;
+          const templates = node.strikes > 0
+            ? PIECES.filter(piece => piece.name === "I")
+            : PIECES;
+          for (const template of templates) {
+            const shape = copyShape(template.shape);
+            const candidate = {
+              name: template.name, color: template.color, shape,
+              rotation: 0,
+              x: Math.floor((BOARD_WIDTH - shape.length) / 2),
+              y: template.name === "I" ? 18 : 19,
+              powerup: null, pieceId: 0
+            };
+            this.currentPiece = candidate;
+            const options = this.getPlacementOptions(placementsPerPiece, statesPerCandidate);
+            for (const placement of options) {
+              const nextBoard = node.board.map(row => [...row]);
+              placement.shape.forEach((row, py) => row.forEach((filled, px) => {
+                const y = placement.y + py, x = placement.x + px;
+                if (filled && y >= 0 && y < BOARD_HEIGHT) nextBoard[y][x] = candidate.color;
+              }));
+              const signature = nextBoard.map(row => row.map(cell => cell ? "1" : "0").join("")).join("");
+              if (seenBoards.has(signature)) continue;
+              seenBoards.add(signature);
+              nextBeam.push({
+                board: nextBoard,
+                sequence: node.sequence.concat([{
+                  name: candidate.name, color: candidate.color,
+                  shape: copyShape(candidate.shape),
+                  x: placement.x, y: placement.y, rotation: placement.rotation,
+                  landingShape: copyShape(placement.shape),
+                  lastRotation: placement.lastRotation,
+                  lastKickIndex: placement.lastKickIndex
+                }]),
+                strikes: Math.max(0, node.strikes - 1),
+                score: this.scoreSuperSevenBoard(nextBoard)
+              });
+            }
+          }
+        }
+        if (!nextBeam.length) break;
+        nextBeam.sort((a, b) => b.score - a.score);
+        beam = nextBeam.slice(0, beamWidth);
       }
+      return beam.filter(node => node.sequence.length === 7)
+        .sort((a, b) => b.score - a.score)[0]?.sequence || [];
+    } finally {
+      this.board = originalBoard;
+      this.currentPiece = originalPiece;
     }
-
-    this.currentPiece = originalPiece;
-    return best;
   }
 
   dropOptimizedSeven() {
@@ -1065,29 +138,29 @@ export class GameEngine {
     let lineClearPoints = 0;
     this.cascadeFrames.push(snapshot());
 
-    for (let i = 0; i < 7; i++) {
-      const selection = this.findBestSuperSevenPlacement();
-      if (!selection) break;
-      const { piece, placement: best } = selection;
+    const plannedSequence = this.findBestSuperSevenSequence();
+    for (let i = 0; i < plannedSequence.length; i++) {
+      const planned = plannedSequence[i];
+      const piece = {
+        name: planned.name, color: planned.color,
+        shape: copyShape(planned.shape), rotation: planned.rotation,
+        x: planned.x, y: planned.y, powerup: null, pieceId: 0
+      };
       if (this.threeStrikes > 0) this.threeStrikes--;
       const availablePowerups = this.equippedPowerups || [];
       piece.powerup = availablePowerups.length && Math.random() < 0.16
         ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
         : null;
       this.currentPiece = piece;
-      const moving = {...piece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
-      // Assign a fresh ID for this Super Seven placement as well, so its
-      // Frenzy breakup can never match an older board piece.
+      const moving = {...piece, x:planned.x, y:0, rotation:planned.rotation, shape:planned.landingShape};
       const pieceId = this.nextPieceId++;
       this.currentPiece.pieceId = pieceId;
       placedPieceIds.add(pieceId);
-      // Replay a quick vertical fall in the final orientation. Keep the real
-      // board untouched until the piece reaches its selected landing row.
-      const startY = Math.min(BUFFER_ROWS, best.y);
-      for (let y = startY; y < best.y; y++) {
+      const startY = Math.min(BUFFER_ROWS, planned.y);
+      for (let y = startY; y < planned.y; y++) {
         const frame = snapshot();
-        best.shape.forEach((row, py) => row.forEach((filled, px) => {
-          const by = y + py, bx = best.x + px;
+        planned.landingShape.forEach((row, py) => row.forEach((filled, px) => {
+          const by = y + py, bx = planned.x + px;
           if (filled && by >= 0 && by < this.board.length && bx >= 0 && bx < BOARD_WIDTH && !this.board[by][bx]) {
             frame.board[by][bx] = moving.color;
             frame.pieceIdBoard[by][bx] = pieceId;
@@ -1095,22 +168,22 @@ export class GameEngine {
         }));
         this.cascadeFrames.push(frame);
       }
-      const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
-      best.shape.forEach((row,y) => row.forEach((filled,x) => {
-        if (filled && best.y+y >= 0) {
-          this.board[best.y+y][best.x+x] = this.currentPiece.color;
-          this.pieceIdBoard[best.y+y][best.x+x] = pieceId;
+      const spin = this.detectSpin({
+        ...this.currentPiece, x: planned.x, y: planned.y,
+        rotation: planned.rotation, shape: planned.landingShape
+      }, this.board, planned.lastRotation, planned.lastKickIndex);
+      planned.landingShape.forEach((row, y) => row.forEach((filled, x) => {
+        if (filled && planned.y + y >= 0) {
+          this.board[planned.y + y][planned.x + x] = piece.color;
+          this.pieceIdBoard[planned.y + y][planned.x + x] = pieceId;
         }
       }));
       piecesPlaced++;
-      // Keep every completed row intact while all seven placements animate.
-      // Line clears are collected and resolved together after the final landing.
-      this.superSevenPendingClears = (this.superSevenPendingClears || 0);
+      this.superSevenPendingClears = this.superSevenPendingClears || 0;
       this.superSevenPendingSpins = this.superSevenPendingSpins || [];
       this.superSevenPendingSpins.push(spin);
       this.cascadeFrames.push(snapshot());
-      const landingFrame = this.cascadeFrames.length - 1;
-      this.superSevenSoundEvents.push({ frame: landingFrame, index: i + 1 });
+      this.superSevenSoundEvents.push({ frame: this.cascadeFrames.length - 1, index: i + 1 });
     }
 
     // Resume gameplay line clearing only after all seven pieces have landed.
