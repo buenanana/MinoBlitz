@@ -144,6 +144,7 @@ class AudioManager {
       voice.currentTime = 0;
     } catch {}
     voice.play().catch(() => {});
+    return voice;
   }
 
   playLineClear(count) {
