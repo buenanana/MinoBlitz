@@ -1196,6 +1196,7 @@ $("reset-settings-button").addEventListener("click", () => {
 // Placement ghosts are the touch controls; no separate numbered buttons.
 
 window.addEventListener("keydown", event => {
+  if (roundIntroRunning) { event.preventDefault(); return; }
   if (transitionBusy) { event.preventDefault(); return; }
   if (waitingForBind) {
     event.preventDefault();
@@ -1207,6 +1208,7 @@ window.addEventListener("keydown", event => {
   if (action) { event.preventDefault(); pressAction(action); }
 });
 window.addEventListener("keyup", event => {
+  if (roundIntroRunning) return;
   const action = ACTIONS.find(name => settings.keys[name].toLowerCase() === event.key.toLowerCase());
   if (action) releaseAction(action);
 });
