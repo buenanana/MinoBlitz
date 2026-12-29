@@ -1006,34 +1006,113 @@ export class GameEngine {
     else if (name === "Super Seven") this.dropOptimizedSeven();
   }
 
-  findBestSuperSevenPlacement() {
-    // Evaluate every standard tetromino against the current board. This is
-    // independent of the upcoming queue: candidates are templates, not draws.
-    const originalPiece = this.currentPiece;
-    let best = null;
-
-    const candidateTemplates = this.threeStrikes > 0 ? PIECES.filter(piece => piece.name === "I") : PIECES;
-    for (const template of candidateTemplates) {
-      const shape = copyShape(template.shape);
-      const candidate = {
-        name: template.name,
-        color: template.color,
-        shape,
-        rotation: 0,
-        x: Math.floor((BOARD_WIDTH - shape.length) / 2),
-        y: template.name === "I" ? 18 : 19,
-        powerup: null,
-        pieceId: 0
-      };
-      this.currentPiece = candidate;
-      const placement = this.getPlacementOptions()[0];
-      if (placement && (!best || placement.score > best.placement.score)) {
-        best = { piece: candidate, placement };
+  scoreSuperSevenBoard(source) {
+    const remaining = source.filter(row => !row.every(Boolean));
+    const cleared = source.length - remaining.length;
+    while (remaining.length < BOARD_HEIGHT) remaining.unshift(Array(BOARD_WIDTH).fill(null));
+    const heights = Array(BOARD_WIDTH).fill(0);
+    let holes = 0, deepHoles = 0, hiddenBlocks = 0;
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      let firstBlock = -1;
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        if (remaining[y][x]) {
+          if (firstBlock < 0) firstBlock = y;
+        } else if (firstBlock >= 0) {
+          holes++;
+          deepHoles += y - firstBlock;
+        }
       }
+      if (firstBlock >= 0) heights[x] = BOARD_HEIGHT - firstBlock;
     }
+    for (let y = 0; y < BUFFER_ROWS; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) if (remaining[y][x]) hiddenBlocks++;
+    }
+    const aggregateHeight = heights.reduce((sum, h) => sum + h, 0);
+    const bumpiness = heights.slice(1).reduce((sum, h, i) => sum + Math.abs(h - heights[i]), 0);
+    const maxHeight = Math.max(...heights);
+    let wellPenalty = 0;
+    for (let x = 0; x < BOARD_WIDTH; x++) {
+      const left = x === 0 ? BOARD_VISIBLE_HEIGHT : heights[x - 1];
+      const right = x === BOARD_WIDTH - 1 ? BOARD_VISIBLE_HEIGHT : heights[x + 1];
+      const depth = Math.max(0, Math.min(left, right) - heights[x]);
+      wellPenalty += depth * depth;
+    }
+    const clearScores = [0, 200, 600, 1000, 1600, 1750, 2520, 3430, 4480, 5670, 7000];
+    const clearValue = clearScores[cleared] ?? (cleared > 10 ? cleared * cleared * 70 : 0);
+    return clearValue - holes * 500 - deepHoles * 45 - hiddenBlocks * 1200
+      - aggregateHeight * 10 - bumpiness * 5 - wellPenalty * 12 - maxHeight * 20;
+  }
 
-    this.currentPiece = originalPiece;
-    return best;
+  findBestSuperSevenSequence() {
+    // Beam search evaluates whole seven-piece plans. Rows stay in place
+    // throughout planning because Super Seven clears them only at the end.
+    const originalBoard = this.board;
+    const originalPiece = this.currentPiece;
+    const beamWidth = 10;
+    const placementsPerPiece = 7;
+    let beam = [{
+      board: originalBoard.map(row => [...row]),
+      sequence: [],
+      strikes: this.threeStrikes,
+      score: this.scoreSuperSevenBoard(originalBoard)
+    }];
+
+    try {
+      for (let depth = 0; depth < 7; depth++) {
+        const nextBeam = [];
+        const seenBoards = new Set();
+        for (const node of beam) {
+          this.board = node.board;
+          const templates = node.strikes > 0 ? PIECES.filter(piece => piece.name === "I") : PIECES;
+          for (const template of templates) {
+            const shape = copyShape(template.shape);
+            const candidate = {
+              name: template.name, color: template.color, shape,
+              rotation: 0,
+              x: Math.floor((BOARD_WIDTH - shape.length) / 2),
+              y: template.name === "I" ? 18 : 19,
+              powerup: null, pieceId: 0
+            };
+            this.currentPiece = candidate;
+            const options = this.getPlacementOptions()
+              .sort((x, y) => y.score - x.score)
+              .slice(0, placementsPerPiece);
+            for (const placement of options) {
+              const nextBoard = node.board.map(row => [...row]);
+              placement.shape.forEach((row, py) => row.forEach((filled, px) => {
+                const y = placement.y + py, x = placement.x + px;
+                if (filled && y >= 0 && y < BOARD_HEIGHT) nextBoard[y][x] = candidate.color;
+              }));
+              const signature = nextBoard.map(row => row.map(cell => cell ? "1" : "0").join("")).join("");
+              if (seenBoards.has(signature)) continue;
+              seenBoards.add(signature);
+              const sequence = node.sequence.concat([{
+                name: candidate.name, color: candidate.color,
+                shape: copyShape(candidate.shape),
+                x: placement.x, y: placement.y, rotation: placement.rotation,
+                landingShape: copyShape(placement.shape),
+                lastRotation: placement.lastRotation,
+                lastKickIndex: placement.lastKickIndex
+              }]);
+              nextBeam.push({
+                board: nextBoard,
+                sequence,
+                strikes: Math.max(0, node.strikes - 1),
+                score: this.scoreSuperSevenBoard(nextBoard)
+              });
+            }
+          }
+        }
+        if (!nextBeam.length) break;
+        nextBeam.sort((x, y) => y.score - x.score);
+        beam = nextBeam.slice(0, beamWidth);
+      }
+      return beam.filter(node => node.sequence.length === 7)
+        .sort((x, y) => y.score - x.score)[0]?.sequence || [];
+    } finally {
+      this.board = originalBoard;
+      this.currentPiece = originalPiece;
+    }
   }
 
   dropOptimizedSeven() {
@@ -1065,29 +1144,29 @@ export class GameEngine {
     let lineClearPoints = 0;
     this.cascadeFrames.push(snapshot());
 
-    for (let i = 0; i < 7; i++) {
-      const selection = this.findBestSuperSevenPlacement();
-      if (!selection) break;
-      const { piece, placement: best } = selection;
+    const plannedSequence = this.findBestSuperSevenSequence();
+    for (let i = 0; i < plannedSequence.length; i++) {
+      const planned = plannedSequence[i];
+      const piece = {
+        name: planned.name, color: planned.color,
+        shape: copyShape(planned.shape), rotation: planned.rotation,
+        x: planned.x, y: planned.y, powerup: null, pieceId: 0
+      };
       if (this.threeStrikes > 0) this.threeStrikes--;
       const availablePowerups = this.equippedPowerups || [];
       piece.powerup = availablePowerups.length && Math.random() < 0.16
         ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
         : null;
       this.currentPiece = piece;
-      const moving = {...piece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
-      // Assign a fresh ID for this Super Seven placement as well, so its
-      // Frenzy breakup can never match an older board piece.
+      const moving = {...piece, x:planned.x, y:0, rotation:planned.rotation, shape:planned.landingShape};
       const pieceId = this.nextPieceId++;
       this.currentPiece.pieceId = pieceId;
       placedPieceIds.add(pieceId);
-      // Replay a quick vertical fall in the final orientation. Keep the real
-      // board untouched until the piece reaches its selected landing row.
-      const startY = Math.min(BUFFER_ROWS, best.y);
-      for (let y = startY; y < best.y; y++) {
+      const startY = Math.min(BUFFER_ROWS, planned.y);
+      for (let y = startY; y < planned.y; y++) {
         const frame = snapshot();
-        best.shape.forEach((row, py) => row.forEach((filled, px) => {
-          const by = y + py, bx = best.x + px;
+        planned.landingShape.forEach((row, py) => row.forEach((filled, px) => {
+          const by = y + py, bx = planned.x + px;
           if (filled && by >= 0 && by < this.board.length && bx >= 0 && bx < BOARD_WIDTH && !this.board[by][bx]) {
             frame.board[by][bx] = moving.color;
             frame.pieceIdBoard[by][bx] = pieceId;
@@ -1095,22 +1174,22 @@ export class GameEngine {
         }));
         this.cascadeFrames.push(frame);
       }
-      const spin = this.detectSpin({...this.currentPiece,x:best.x,y:best.y,rotation:best.rotation,shape:best.shape},this.board,best.lastRotation,best.lastKickIndex);
-      best.shape.forEach((row,y) => row.forEach((filled,x) => {
-        if (filled && best.y+y >= 0) {
-          this.board[best.y+y][best.x+x] = this.currentPiece.color;
-          this.pieceIdBoard[best.y+y][best.x+x] = pieceId;
+      const spin = this.detectSpin({
+        ...this.currentPiece, x: planned.x, y: planned.y,
+        rotation: planned.rotation, shape: planned.landingShape
+      }, this.board, planned.lastRotation, planned.lastKickIndex);
+      planned.landingShape.forEach((row, y) => row.forEach((filled, x) => {
+        if (filled && planned.y + y >= 0) {
+          this.board[planned.y + y][planned.x + x] = piece.color;
+          this.pieceIdBoard[planned.y + y][planned.x + x] = pieceId;
         }
       }));
       piecesPlaced++;
-      // Keep every completed row intact while all seven placements animate.
-      // Line clears are collected and resolved together after the final landing.
-      this.superSevenPendingClears = (this.superSevenPendingClears || 0);
+      this.superSevenPendingClears = this.superSevenPendingClears || 0;
       this.superSevenPendingSpins = this.superSevenPendingSpins || [];
       this.superSevenPendingSpins.push(spin);
       this.cascadeFrames.push(snapshot());
-      const landingFrame = this.cascadeFrames.length - 1;
-      this.superSevenSoundEvents.push({ frame: landingFrame, index: i + 1 });
+      this.superSevenSoundEvents.push({ frame: this.cascadeFrames.length - 1, index: i + 1 });
     }
 
     // Resume gameplay line clearing only after all seven pieces have landed.
