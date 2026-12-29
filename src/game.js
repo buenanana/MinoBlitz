@@ -1,6 +1,7 @@
 // STACK BLITZ GAME ENGINE
 import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
 import giftingTreeMap from "../assets/finisher-maps/giftingtree.json";
+import starfallMap from "../assets/finisher-maps/starfall.json";
 // Game rules live here. Visual styling belongs in style.css and index.html.
 
 export const BOARD_WIDTH = 10;
@@ -1454,49 +1455,92 @@ export class GameEngine {
       recordFinisherPoints();
       return;
     }
-    if (name === "Gifting Tree" || name === "Birthday Cake") {
-      // Both map finishers use the same authored-grid and power-up reveal flow.
-      // Their maps are anchored to the bottom of the visible board, leaving the
-      // hidden 20-row buffer clear for the existing Last Hurrah sequence.
+    if (name === "Gifting Tree" || name === "Birthday Cake" || name === "Starfall") {
+      // All authored map finishers share one loader. Birthday Cake and Gifting
+      // Tree appear at the bottom of the visible board; Starfall begins at the
+      // very top of the hidden 20-row buffer and falls into the same landing area.
       for (let y = 0; y < BOARD_HEIGHT; y++) {
         this.board[y].fill(null);
         this.pieceIdBoard[y].fill(null);
         this.coinBoard[y].fill(null);
         this.powerupBoard[y].fill(null);
       }
-      const map = name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
+      const isStarfall = name === "Starfall";
+      const map = isStarfall ? starfallMap : name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
       const grid = map.grid;
-      const startY = BOARD_HEIGHT - grid.length;
+      const landingY = BOARD_HEIGHT - grid.length;
+      const startY = isStarfall ? 0 : landingY;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
         : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
-      const colors = name === "Gifting Tree"
-        ? { G: "#64df83", Y: "#ffd34e", O: "#ff9b45", "#": "#64df83" }
-        : { O: "#ff9b45", W: "#f5f5f5", R: "#ff647c", "#": "#b36bff" };
+      const colors = isStarfall
+        ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
+        : name === "Gifting Tree"
+          ? { G: "#64df83", Y: "#ffd34e", O: "#ff9b45", "#": "#64df83" }
+          : { O: "#ff9b45", W: "#f5f5f5", R: "#ff647c", "#": "#b36bff" };
+      const powerupsByCell = new Map();
+      let filledCells = 0;
       grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
         if (cell === "." || !cell) return;
-        const y = startY + mapY;
-        this.board[y][x] = colors[cell] || null;
+        filledCells++;
         if (cell === "#") {
-          this.powerupBoard[y][x] = availablePowerups[Math.floor(Math.random() * availablePowerups.length)];
-        }
-        this.pieceIdBoard[y][x] = 0;
-      }));
-      recordFinisherPoints();
-      return;
-    }
-    if (name === "Starfall") {
-      const star = ["....##....","...####...","..######..","##########",".#########","..#######.","...#####..","....###...",".....#...."];
-      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) { this.board[y].fill(null); this.pieceIdBoard[y].fill(null); this.coinBoard[y].fill(null); this.powerupBoard[y].fill(null); }
-      const start = BOARD_HEIGHT - star.length;
-      star.forEach((row, py) => [...row].forEach((cell, x) => {
-        if (cell === "#") {
-          this.board[start + py][x] = "#ffe17a";
-          this.pieceIdBoard[start + py][x] = 0;
+          powerupsByCell.set(`${mapY},${x}`, availablePowerups[Math.floor(Math.random() * availablePowerups.length)]);
         }
       }));
-      this.score += star.join("").replace(/\./g, "").length * 20;
-      this.cascadeGravity();
+
+      const placeMapAt = offsetY => {
+        const board = emptyBoard();
+        const ids = emptyBoard();
+        const coins = emptyBoard();
+        const powers = emptyBoard();
+        grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
+          if (cell === "." || !cell) return;
+          const y = offsetY + mapY;
+          if (y < 0 || y >= BOARD_HEIGHT) return;
+          board[y][x] = colors[cell] || null;
+          if (cell === "#") {
+            powers[y][x] = powerupsByCell.get(`${mapY},${x}`) || null;
+            // Each marker is its own collectible so multiple powerups in a
+            // single cleared row are all preserved by clearLines().
+            ids[y][x] = this.nextPieceId++;
+          } else {
+            ids[y][x] = 0;
+          }
+        }));
+        return { board, pieceIdBoard: ids, coinBoard: coins, powerupBoard: powers,
+          frenzyRowIds: new Set(), clearedRows: [] };
+      };
+
+      if (isStarfall) {
+        const fallFrames = [];
+        for (let offset = startY; offset <= landingY; offset++) {
+          fallFrames.push(placeMapAt(offset));
+        }
+        const landed = fallFrames[fallFrames.length - 1];
+        this.board = landed.board;
+        this.pieceIdBoard = landed.pieceIdBoard;
+        this.coinBoard = landed.coinBoard;
+        this.powerupBoard = landed.powerupBoard;
+        this.score += filledCells * 20;
+
+        // Resolve the impact after the formation has visibly landed. Any
+        // cleared marker powerups are queued by the normal line-clear path.
+        const cleared = this.clearLines();
+        this.applyScore(cleared, null);
+        this.queueTriggeredPowerups(this.pendingTriggeredPowerups.splice(0));
+        this.cascadeGravity({ initialCascadeClears: cleared });
+        const cascadeOffset = fallFrames.length;
+        this.cascadeFrames = [...fallFrames, ...this.cascadeFrames];
+        this.cascadeSoundEvents = this.cascadeSoundEvents.map(event => ({
+          ...event, frame: event.frame + cascadeOffset
+        }));
+      } else {
+        const landed = placeMapAt(startY);
+        this.board = landed.board;
+        this.pieceIdBoard = landed.pieceIdBoard;
+        this.coinBoard = landed.coinBoard;
+        this.powerupBoard = landed.powerupBoard;
+      }
       recordFinisherPoints();
       return;
     }
