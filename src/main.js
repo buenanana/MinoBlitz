@@ -103,7 +103,7 @@ const frenzyMinoTextureUrl = new URL("../assets/mino-frenzy.png", import.meta.ur
 
 function loadMinoTexture(image, filename, sourceUrl, onReady) {
   image.onload = () => {
-    onReady(context.createPattern(image, "repeat"));
+    onReady(image);
     render();
   };
   image.onerror = () => {
@@ -119,8 +119,7 @@ function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
   ctx.fillRect(x + gap, y + gap, size - gap * 2, size - gap * 2);
   if (pattern) {
-    ctx.fillStyle = pattern;
-    ctx.fillRect(x + gap, y + gap, size - gap * 2, size - gap * 2);
+    ctx.drawImage(pattern, x + gap, y + gap, size - gap * 2, size - gap * 2);
   }
   ctx.fillStyle = "rgba(255,255,255,.22)";
   ctx.fillRect(x + gap, y + gap, size - gap * 2, Math.max(2, size * .1));
@@ -135,8 +134,13 @@ function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2, 
   ctx.fillStyle = color;
   ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
   if (pattern) {
-    ctx.fillStyle = pattern;
-    ctx.fillRect(x + left, y + top, width - left - right, height - top - bottom);
+    // Keep one texture image fitted to each mino, clipping only its exposed edges.
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(x + left, y + top, width - left - right, height - top - bottom);
+    ctx.clip();
+    ctx.drawImage(pattern, x, y, width, height);
+    ctx.restore();
   }
   if (!neighbors.top) {
     ctx.fillStyle = "rgba(255,255,255,.22)";
