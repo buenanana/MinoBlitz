@@ -138,14 +138,32 @@
       </div>
     </section>
 
-    <section id="results-overlay" class="overlay" hidden>
+    <section id="results-overlay" class="overlay results-overlay" hidden>
       <div class="overlay-heading"><span>STACK BLITZ</span><i></i><span>ROUND COMPLETE</span></div>
       <div class="dialog results-dialog">
-        <p class="dialog-kicker">THAT'S THE ROUND</p><h2 id="result-heading">NICE RUN!</h2>
-        <p class="result-caption">FINAL SCORE</p><strong id="final-score" class="final-score">0</strong>
+        <p class="dialog-kicker">THAT'S THE ROUND</p>
+        <h2 id="result-heading">NICE RUN!</h2>
+        <div class="results-top-stats">
+          <div class="result-stat"><span>SCORE</span><strong id="result-score">0</strong></div>
+          <div class="result-stat"><span>LINES</span><strong id="result-lines">0</strong></div>
+          <div class="result-stat"><span>POWER-UPS</span><strong id="result-powerup-count">0</strong></div>
+        </div>
+        <div class="results-breakdown">
+          <div class="result-row"><span>Multiplier</span><strong id="result-multiplier">×1</strong></div>
+          <div class="result-row result-row-stacked"><span>Power-ups used</span><strong id="result-powerups-used">None</strong></div>
+          <div class="result-row"><span>Finisher used</span><strong id="result-finisher-used">None</strong></div>
+          <div class="result-row"><span>Finisher points</span><strong id="result-finisher-points">0</strong></div>
+          <div class="result-row"><span>Coins earned</span><strong class="result-coins"><span>◉</span><b id="result-coins">0</b></strong></div>
+        </div>
+        <div class="result-total">
+          <span>FINAL SCORE</span>
+          <strong id="final-score" class="final-score">0</strong>
+        </div>
         <p class="result-best">PERSONAL BEST: <span id="result-best-score">0</span></p>
-        <button id="replay-button" class="button button-primary">PLAY AGAIN <span>▶</span></button>
-        <button id="home-button" class="button button-secondary">MAIN MENU</button>
+        <div class="results-actions">
+          <button id="replay-button" class="button button-primary">PLAY AGAIN <span>▶</span></button>
+          <button id="home-button" class="button button-secondary">MAIN MENU</button>
+        </div>
       </div>
       <div class="overlay-foot">ONE MORE ROUND?</div>
     </section>
