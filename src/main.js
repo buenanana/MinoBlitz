@@ -903,6 +903,13 @@ function animateFinisherMapPowerups() {
 }
 
 async function completeLastHurrahMinoFall() {
+  if (lastHurrahPhase === "starfall") {
+    // Starfall's fall and impact are complete. Its cleared map powerups now
+    // resolve through the regular queue before Last Hurrah finishes.
+    lastHurrahFinishPending = false;
+    lastHurrahPhase = "powerups";
+    return;
+  }
   if (lastHurrahPhase === "first") {
     const hasFinisher = !game.finisherUsed && game.selectedFinisher !== "none";
     if (!hasFinisher) { setTimeout(finishLastHurrah, 1200); return; }
@@ -912,17 +919,24 @@ async function completeLastHurrahMinoFall() {
       // Give the finisher title a moment before the new formation appears.
       await new Promise(resolve => setTimeout(resolve, 900));
       game.applyFinisher(game.selectedFinisher);
-      game.cascadeFrames = [];
       cascadeAnimationActive = false;
       cascadeFrames = [];
       cascadeFrameIndex = 0;
       cascadeFrameElapsed = 0;
-      if (game.selectedFinisher === "Birthday Cake" || game.selectedFinisher === "Gifting Tree") {
-        const randomizedPowerups = await animateFinisherMapPowerups();
-        game.queueTriggeredPowerups(randomizedPowerups);
+      if (game.selectedFinisher === "Starfall") {
+        // The map's authored fall and its impact cascade are already queued
+        // by applyFinisher. Let them play before draining collected powerups.
+        lastHurrahPhase = "starfall";
+        lastHurrahFinishPending = true;
+      } else {
+        game.cascadeFrames = [];
+        if (game.selectedFinisher === "Birthday Cake" || game.selectedFinisher === "Gifting Tree") {
+          const randomizedPowerups = await animateFinisherMapPowerups();
+          game.queueTriggeredPowerups(randomizedPowerups);
+        }
+        lastHurrahPhase = "powerups";
       }
       render();
-      lastHurrahPhase = "powerups";
       previousFrame = 0;
       animationId = requestAnimationFrame(gameLoop);
       setTimeout(() => {
