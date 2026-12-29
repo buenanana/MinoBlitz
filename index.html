@@ -101,6 +101,11 @@
         <div class="board-column">
           <div class="board-frame">
             <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
+            <div class="action-text-layer" aria-live="polite" aria-atomic="false">
+              <div id="action-text" class="game-action-text"></div>
+              <div id="multiplier-text" class="game-multiplier-text"></div>
+              <div id="score-text" class="game-score-text"></div>
+            </div>
           </div>
           <div class="board-timer"><strong id="timer" class="timer">2:00</strong></div>
         </div>
@@ -148,7 +153,7 @@
         <p>Clear lines, build combos and score as much as possible before the two-minute round ends.</p>
         <ul>
           <li>Tap any cell of a ghost piece to place it</li><li>Or use its assigned keyboard key</li><li>Cycle through the highlighted choices with the cycle button</li>
-          <li>Hold: save a piece for later</li><li>Hard drop: instantly lock the piece</li>
+          <li>Hold: swap pieces freely, as often as you like</li><li>Hard drop: instantly lock the piece</li>
         </ul>
       </div>
     </section>
