@@ -50,6 +50,10 @@ let seenPlacementKeys = new Set();
 let placementPiece = null;
 let selectedPlacement = 0;
 let placementAnimating = false;
+let cascadeAnimationActive = false;
+let cascadeFrames = [];
+let cascadeFrameIndex = 0;
+let cascadeFrameElapsed = 0;
 let placementToken = 0;
 let horizontalDirection = 0;
 let horizontalCharge = 0;
@@ -108,6 +112,7 @@ function drawConnectedCell(ctx, x, y, width, height, color, neighbors, gap = 2) 
 }
 function drawBoard() {
   const w = ui.board.width, h = ui.board.height;
+  const visual = cascadeAnimationActive && cascadeFrames[cascadeFrameIndex] ? cascadeFrames[cascadeFrameIndex] : game;
   const cw = w / BOARD_WIDTH, ch = h / BOARD_VISIBLE_HEIGHT;
   context.clearRect(0, 0, w, h);
   context.fillStyle = "#101a34";
@@ -123,10 +128,10 @@ function drawBoard() {
     context.beginPath(); context.moveTo(0, y * ch); context.lineTo(w, y * ch); context.stroke();
   }
 
-  game.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
+  visual.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
     if (color) {
       const boardY = BUFFER_ROWS + y;
-      const id = game.pieceIdBoard?.[boardY]?.[x];
+      const id = visual.pieceIdBoard?.[boardY]?.[x];
       const same = (nx, ny) => ny >= 0 && ny < game.board.length
         && nx >= 0 && nx < BOARD_WIDTH && id != null
         && game.pieceIdBoard?.[ny]?.[nx] === id;
@@ -135,12 +140,12 @@ function drawBoard() {
         top: same(x, boardY - 1), bottom: same(x, boardY + 1)
       });
     }
-    if (game.coinBoard[BUFFER_ROWS+y]?.[x]) {
+    if (visual.coinBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffd34e"; context.beginPath();
       context.arc((x+.5)*cw,(y+.5)*ch,cw*.24,0,Math.PI*2); context.fill();
       context.strokeStyle="#fff1a2"; context.lineWidth=1; context.stroke();
     }
-    if (game.powerupBoard[BUFFER_ROWS+y]?.[x]) {
+    if (visual.powerupBoard[BUFFER_ROWS+y]?.[x]) {
       context.fillStyle="#ffb21d"; context.font="bold 10px Arial"; context.textAlign="center"; context.textBaseline="middle";
       context.fillText("★",(x+.5)*cw,(y+.5)*ch);
     }
@@ -276,7 +281,18 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
 }
 
 function render() {
-  if (!placementAnimating && !game.gameOver && !game.paused && !game.inLastHurrah && !game.timeExpired) preparePlacementDiscovery();
+  if (!cascadeAnimationActive && game.cascadeFrames?.length) {
+    cascadeAnimationActive = true;
+    cascadeFrames = game.cascadeFrames;
+    cascadeFrameIndex = 0;
+    cascadeFrameElapsed = 0;
+    placementPiece = null;
+    placementOptions = [];
+    allPlacementOptions = [];
+    seenPlacementKeys.clear();
+    horizontalDirection = 0;
+  }
+  if (!cascadeAnimationActive && !placementAnimating && !game.gameOver && !game.paused && !game.inLastHurrah && !game.timeExpired) preparePlacementDiscovery();
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
@@ -301,7 +317,7 @@ function consumeLockAudio() {
 }
 
 function choosePlacement(index) {
-  if (game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
+  if (cascadeAnimationActive || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
   seenPlacementKeys.add(placementKey(option));
   placementAnimating = true; const token = ++placementToken; const path = [...option.path];
@@ -317,7 +333,7 @@ function choosePlacement(index) {
   if (!path.length) { placementAnimating = false; game.hardDrop(); consumeLockAudio(); render(); } else setTimeout(animate, 0);
 }
 function cyclePlacement() {
-  if (placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired) return;
+  if (cascadeAnimationActive || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired) return;
   preparePlacementDiscovery();
   if (!allPlacementOptions.length) return;
   showNextPlacementBatch(true);
@@ -325,7 +341,7 @@ function cyclePlacement() {
   render();
 }
 function pressAction(action) {
-  if (game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
+  if (cascadeAnimationActive || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
   else if (action === "hold") { if (game.hold()) { audio.playEffect("hold"); placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "cycle") cyclePlacement();
@@ -340,7 +356,7 @@ function releaseAction(action) {
   }
 }
 function updateHandling(delta) {
-  if (!horizontalDirection || game.paused || game.gameOver) return;
+  if (!horizontalDirection || cascadeAnimationActive || game.paused || game.gameOver) return;
   const pieceChanged = previousPiece !== game.currentPiece;
   if (pieceChanged) {
     previousPiece = game.currentPiece;
@@ -417,7 +433,7 @@ function openFinisherPicker(){
   $("finisher-picker").hidden=false;
 }
 function beginLastHurrah(){
-  if(lastHurrahRunning||game.gameOver||placementAnimating)return;
+  if(lastHurrahRunning||game.gameOver||placementAnimating||cascadeAnimationActive)return;
   lastHurrahRunning=true;
   if(game.timeExpired) game.hardDrop();
   game.collectLastHurrah();
@@ -443,9 +459,29 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
-  if (placementAnimating) game.updateTimer(delta);
+  if (cascadeAnimationActive) {
+    game.updateTimer(delta);
+    cascadeFrameElapsed += delta;
+    const frameDuration = 0.065;
+    while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
+      cascadeFrameElapsed -= frameDuration;
+      cascadeFrameIndex++;
+      if (cascadeFrameIndex >= cascadeFrames.length) {
+        cascadeAnimationActive = false;
+        cascadeFrames = [];
+        game.cascadeFrames = [];
+        game.recoverBlockedSpawn();
+        placementPiece = null;
+        placementOptions = [];
+        allPlacementOptions = [];
+        horizontalDirection = 0;
+        horizontalCharge = 0;
+        repeatClock = 0;
+      }
+    }
+  } else if (placementAnimating) game.updateTimer(delta);
   else game.update(delta);
-  if (game.timeExpired && !lastHurrahRunning && !placementAnimating) { beginLastHurrah(); return; }
+  if (game.timeExpired && !lastHurrahRunning && !placementAnimating && !cascadeAnimationActive) { beginLastHurrah(); return; }
   audio.countdown(game.timeLeft);
   consumeLockAudio();
   render();
@@ -555,7 +591,7 @@ window.addEventListener("keyup", event => {
 window.addEventListener("blur", () => { horizontalDirection = 0; });
 
 ui.board.addEventListener("pointerdown", event => {
-  if (placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || !placementOptions.length) return;
+  if (cascadeAnimationActive || placementAnimating || game.paused || game.gameOver || game.inLastHurrah || game.timeExpired || !placementOptions.length) return;
   event.preventDefault();
   const rect = ui.board.getBoundingClientRect();
   const px = (event.clientX - rect.left) * (ui.board.width / rect.width);
