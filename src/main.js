@@ -233,7 +233,7 @@ function render() {
   if (!placementAnimating && !game.gameOver && !game.paused) preparePlacementDiscovery();
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
-  game.queue.slice(0, 5).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
+  game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
   updateHUD();
 }
 function finishRound() {
