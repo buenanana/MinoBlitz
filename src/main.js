@@ -26,7 +26,6 @@ const ui = {
   lastHurrahBanner: $("last-hurrah-banner"),
   actionText: $("action-text"), multiplierText: $("multiplier-text"), scoreText: $("score-text"),
   actionTextLayer: document.querySelector(".action-text-layer"),
-  superSevenDebug: $("super-seven-debug"),
   hold: $("hold-canvas"), queue: [...document.querySelectorAll("#next-queue canvas")],
   powerupQueue: $("powerup-queue")
 };
@@ -556,23 +555,7 @@ function render() {
   game.queue.slice(0, nextContexts.length).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
   renderPowerupQueue();
   updateHUD();
-  updateSuperSevenDebug();
   consumeGameTextEvents();
-}
-function updateSuperSevenDebug() {
-  const result = game.lastSuperSevenBreakdown;
-  if (!ui.superSevenDebug) return;
-  if (!result) {
-    ui.superSevenDebug.hidden = true;
-    return;
-  }
-  ui.superSevenDebug.hidden = false;
-  const signed = value => value < 0 ? `-${Math.abs(value).toLocaleString()}` : value.toLocaleString();
-  ui.superSevenDebug.textContent =
-    `SUPER SEVEN CHECK  |  ${result.piecesPlaced}/7 pieces  |  ${result.linesCleared} lines\n` +
-    `Line clears: +${signed(result.lineClearPoints)}  |  Placement: +${signed(result.placementPoints)}\n` +
-    (result.otherCascadePoints ? `Cascade extras: +${signed(result.otherCascadePoints)}  |  ` : "") +
-    `TOTAL: +${signed(result.totalPoints)}`;
 }
 function showGameText(element, message, animationClass) {
   if (!element || !message) return;
