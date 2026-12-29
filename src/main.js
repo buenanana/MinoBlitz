@@ -994,8 +994,7 @@ function gameLoop(timestamp) {
     const activeCascadeFrame = cascadeFrames[cascadeFrameIndex];
     const frameDuration = activeCascadeFrame?.clearedRows?.length
       ? 0.5
-      : game.superSevenAnimation ? 0.018
-      : lastHurrahPhase === "starfall" ? 0.04 : 0.065;
+      : game.superSevenAnimation ? 0.018 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
