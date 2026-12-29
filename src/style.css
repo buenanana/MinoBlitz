@@ -340,6 +340,13 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   background: transparent;
   box-shadow: none;
 }
+.button-secondary,
+.text-button,
+.bind-button,
+.cycle-side-button,
+.hold-card {
+  color: #000;
+}
 .bind-button {
   min-width: 105px;
   padding: 4px 8px;
