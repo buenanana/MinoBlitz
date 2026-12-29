@@ -222,7 +222,7 @@ function choosePlacement(index) {
     if (action === "left") game.move(-1); else if (action === "right") game.move(1);
     else if (action === "down") game.stepDown(); else if (action === "cw") game.rotate(1); else if (action === "ccw") game.rotate(-1);
     render();
-    if (path.length) setTimeout(animate, 24);
+    if (path.length) setTimeout(animate, 16);
     else { placementAnimating = false; if (game.isGrounded()) game.lockPiece(); render(); }
   };
   if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
@@ -279,7 +279,8 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
-  if (!placementAnimating) game.update(delta);
+  if (placementAnimating) game.updateTimer(delta);
+  else game.update(delta);
   render();
   if (game.gameOver) { finishRound(); return; }
   animationId = requestAnimationFrame(gameLoop);
