@@ -529,6 +529,23 @@ function finishRound() {
   resultShown = true;
   cancelAnimationFrame(animationId);
   updateBestScore();
+  const finisherPoints = game.finisherPoints || 0;
+  const roundScore = Math.max(0, game.score - finisherPoints);
+  const powerupCounts = new Map();
+  for (const name of game.powerupsUsed || []) powerupCounts.set(name, (powerupCounts.get(name) || 0) + 1);
+  $("result-score").textContent = roundScore.toLocaleString();
+  $("result-lines").textContent = game.lines.toLocaleString();
+  $("result-multiplier").textContent = "×" + game.multiplier;
+  $("result-powerup-count").textContent = String((game.powerupsUsed || []).length);
+  $("result-powerups-used").textContent = powerupCounts.size
+    ? [...powerupCounts].map(([name, count]) => count > 1 ? name + " ×" + count : name).join(", ")
+    : "None";
+  const finisherName = game.finisherUsed
+    ? (FINISHERS.find(item => item[0] === game.selectedFinisher)?.[1] || game.selectedFinisher)
+    : "None";
+  $("result-finisher-used").textContent = finisherName;
+  $("result-finisher-points").textContent = finisherPoints.toLocaleString();
+  $("result-coins").textContent = game.coins.toLocaleString();
   ui.finalScore.textContent = game.score.toLocaleString();
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
