@@ -439,6 +439,13 @@ function beginLastHurrah(){
   game.collectLastHurrah();
   const finisherWasUnused = !game.finisherUsed && game.selectedFinisher !== "none";
   if(finisherWasUnused) game.applyFinisher(game.selectedFinisher);
+  // Suppress setup-time lock/powerup cascades; Last Hurrah has its own final
+  // mino-by-mino fall sequence after the banner.
+  game.cascadeFrames = [];
+  cascadeAnimationActive = false;
+  cascadeFrames = [];
+  cascadeFrameIndex = 0;
+  cascadeFrameElapsed = 0;
   ui.lastHurrahBanner.textContent = finisherWasUnused ? game.selectedFinisher.toUpperCase() + " BONUS!" : "LAST HURRAH!";
   ui.board.classList.add("finisher-impact");
   ui.lastHurrahBanner.hidden=false; render();
