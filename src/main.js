@@ -852,7 +852,13 @@ function gameLoop(timestamp) {
         }
       }
       for (const sound of game.cascadeSoundEvents || []) {
-        if (sound.frame === cascadeFrameIndex) audio.playLineClear(sound.lineClear);
+        if (sound.frame === cascadeFrameIndex) {
+          audio.playLineClear(sound.lineClear);
+          if (sound.chain) {
+            audio.playCascadeChain(sound.chain);
+            showGameText(ui.actionText, `CHAIN ${sound.chain}`, "action-pop");
+          }
+        }
       }
       if (cascadeFrameIndex >= cascadeFrames.length) {
         cascadeAnimationActive = false;
