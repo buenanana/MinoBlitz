@@ -63,14 +63,8 @@
           <span class="small-brand">STACK <b>BLITZ</b></span>
           <span class="round-label">TWO-MINUTE BLITZ</span>
         </div>
-        <div class="timer-panel"><span>TIME</span><strong id="timer" class="timer">2:00</strong></div>
       </header>
 
-      <div class="score-strip">
-        <div class="stat"><span>SCORE</span><strong id="score">0</strong></div>
-        <div class="stat"><span>BEST</span><strong id="best-score">0</strong></div>
-        <div class="stat"><span>LINES</span><strong id="lines">0</strong></div>
-      </div>
 
       <div class="playfield-layout">
         <aside class="side-column left-column">
@@ -78,15 +72,14 @@
             <span class="mini-label">HOLD</span>
             <canvas id="hold-canvas" width="80" height="64"></canvas>
           </button>
-          <button id="cycle-button" class="side-note cycle-side-button" type="button" aria-label="Cycle placement choices"><span class="note-symbol">↻</span><span>CYCLE<br>CHOICES</span></button>
+          <button id="cycle-button" class="side-note cycle-side-button" type="button" aria-label="Cycle placement choices"><span class="note-symbol">↻</span><span>CYCLE</span></button>
         </aside>
 
         <div class="board-column">
-          <div class="board-topline"><span>PLAYFIELD</span><span>10 × 20</span></div>
           <div class="board-frame">
             <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
           </div>
-          <div class="board-bottomline"><span>STACK SMART</span><span>DROP FAST</span></div>
+          <div class="board-timer"><strong id="timer" class="timer">2:00</strong></div>
         </div>
 
         <aside class="side-column right-column">
@@ -98,7 +91,6 @@
               <canvas width="72" height="48"></canvas>
             </div>
           </div>
-          <div class="side-note"><span class="note-symbol">✦</span><span>CHASE<br>THE SCORE</span></div>
         </aside>
       </div>
 
