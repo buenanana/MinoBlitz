@@ -316,6 +316,7 @@ function consumeLockAudio() {
   if (event.toppedOut) audio.playEffect("topout");
   else if (event.allClear) audio.playEffect("allClear");
   else if (event.spin) audio.playSpin(event.spin);
+  if (event.cleared) audio.playLineClear(event.cleared);
 }
 
 function choosePlacement(index) {
@@ -329,7 +330,7 @@ function choosePlacement(index) {
     if (action === "left") game.move(-1); else if (action === "right") game.move(1);
     else if (action === "down") game.stepDown(); else if (action === "cw") game.rotate(1); else if (action === "ccw") game.rotate(-1);
     render();
-    if (path.length) setTimeout(animate, 16);
+    if (path.length) setTimeout(animate, 8);
     else { placementAnimating = false; if (game.isGrounded()) game.lockPiece(); consumeLockAudio(); render(); }
   };
   if (!path.length) { placementAnimating = false; game.hardDrop(); consumeLockAudio(); render(); } else setTimeout(animate, 0);
@@ -578,15 +579,26 @@ function gameLoop(timestamp) {
   if (cascadeAnimationActive) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
-    const frameDuration = game.superSevenAnimation ? 0.035 : 0.065;
+    const frameDuration = game.superSevenAnimation ? 0.018 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
+      for (const sound of game.superSevenSoundEvents || []) {
+        if (sound.frame === cascadeFrameIndex) {
+          if (sound.index) audio.playLuckySevenLanding(sound.index);
+          if (sound.lineClear) audio.playLineClear(sound.lineClear);
+        }
+      }
+      for (const sound of game.cascadeSoundEvents || []) {
+        if (sound.frame === cascadeFrameIndex) audio.playLineClear(sound.lineClear);
+      }
       if (cascadeFrameIndex >= cascadeFrames.length) {
         cascadeAnimationActive = false;
         cascadeFrames = [];
         game.cascadeFrames = [];
         if (game.superSevenAnimation) game.superSevenAnimation = false;
+        game.superSevenSoundEvents = [];
+        game.cascadeSoundEvents = [];
         if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
         placementPiece = null;
         placementOptions = [];
