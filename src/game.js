@@ -128,6 +128,7 @@ export class GameEngine {
     this.pendingTriggeredPowerups = [];
     this.powerupQueue = [];
     this.powerupQueueDelay = 0;
+    this.powerupBusy = false;
     this.amplifierNext = false;
     this.threeStrikes = 0;
     this.equippedPowerups = this.equippedPowerups || [];
@@ -230,7 +231,7 @@ export class GameEngine {
   }
 
   move(direction) {
-    if (this.gameOver || this.paused) return false;
+    if (this.gameOver || this.paused || this.powerupBusy) return false;
     const wasGrounded = this.isGrounded();
 
     if (this.collides(this.currentPiece, direction, 0)) return false;
@@ -242,7 +243,7 @@ export class GameEngine {
   }
 
   rotate(direction = 1) {
-    if (this.gameOver || this.paused) return false;
+    if (this.gameOver || this.paused || this.powerupBusy) return false;
 
     const piece = this.currentPiece;
     const wasGrounded = this.isGrounded();
@@ -280,7 +281,7 @@ export class GameEngine {
   }
 
   hold() {
-    if (this.gameOver || this.paused) return false;
+    if (this.gameOver || this.paused || this.powerupBusy) return false;
 
     const outgoing = {
       name: this.currentPiece.name,
@@ -306,7 +307,7 @@ export class GameEngine {
   }
 
   stepDown() {
-    if (this.gameOver || this.paused) return false;
+    if (this.gameOver || this.paused || this.powerupBusy) return false;
     if (this.collides(this.currentPiece, 0, 1)) return false;
 
     this.currentPiece.y++;
@@ -317,7 +318,7 @@ export class GameEngine {
   }
 
   hardDrop() {
-    if (this.gameOver || this.paused) return 0;
+    if (this.gameOver || this.paused || this.powerupBusy) return 0;
     let distance = 0;
 
     while (!this.collides(this.currentPiece, 0, 1)) {
@@ -459,7 +460,7 @@ export class GameEngine {
     this.cascadeGravity({ initialCascadeClears: cleared });
 
     this.lastLockEvent = {
-      spin, cleared, toppedOut, triggeredPowerups,
+      pieceId: lockedPieceId, spin, cleared, toppedOut, triggeredPowerups,
       allClear: this.board.every(row => row.every(cell => !cell))
     };
     if (this.timeExpired) return;
@@ -841,12 +842,17 @@ export class GameEngine {
   }
 
   updatePowerupQueue(deltaSeconds) {
-    if (!this.powerupQueue.length || this.paused || this.gameOver) return;
-    this.powerupQueueDelay += deltaSeconds;
-    if (this.powerupQueueDelay < 0.45) return;
-    this.powerupQueueDelay = 0;
+    if (!this.powerupQueue.length || this.paused || this.gameOver || this.powerupBusy) return;
+    if (this.powerupQueueDelay > 0) {
+      this.powerupQueueDelay = Math.max(0, this.powerupQueueDelay - deltaSeconds);
+      if (this.powerupQueueDelay > 0) return;
+    }
     const nextPowerup = this.powerupQueue.shift();
+    this.powerupBusy = true;
     this.activatePowerup(nextPowerup);
+    // Animated power-ups keep the active piece locked until their sequence ends.
+    if (!this.cascadeFrames.length) this.powerupBusy = false;
+    this.powerupQueueDelay = this.powerupQueue.length ? 0.45 : 0;
   }
 
   activatePowerup(name) {
@@ -1228,7 +1234,7 @@ export class GameEngine {
   }
 
   update(deltaSeconds) {
-    if (this.gameOver || this.paused || this.timeExpired || this.inLastHurrah) return;
+    if (this.gameOver || this.paused || this.timeExpired || this.inLastHurrah || this.powerupBusy) return;
     this.updateTimer(deltaSeconds);
     if (this.timeExpired) return;
 
