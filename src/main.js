@@ -262,6 +262,24 @@ function drawBoard() {
       if (found == null || by < found) currentMinY.set(id, by);
     }
   }
+  // Cleared rows slide upward and fade instead of disappearing in one frame.
+  if (visual.clearedRows?.length && cascadeAnimationActive) {
+    const clearProgress = Math.min(1, cascadeFrameElapsed / 0.18);
+    context.save();
+    context.globalAlpha = 1 - clearProgress;
+    for (const clearedRow of visual.clearedRows) {
+      const screenY = (clearedRow.y - BUFFER_ROWS - clearProgress * 1.15) * ch;
+      if (screenY < -ch || screenY > h) continue;
+      clearedRow.cells.forEach((color, x) => {
+        if (!color) return;
+        drawConnectedCell(context, x * cw, screenY, cw, ch, color, {
+          left: x > 0, right: x < BOARD_WIDTH - 1, top: false, bottom: false
+        }, 1, clearedRow.frenzy ? frenzyMinoPattern : null);
+      });
+    }
+    context.restore();
+  }
+
   visual.board.slice(BUFFER_ROWS).forEach((row, y) => row.forEach((color, x) => {
     if (color) {
       const boardY = BUFFER_ROWS + y;
@@ -786,7 +804,10 @@ function gameLoop(timestamp) {
   if (cascadeAnimationActive) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
-    const frameDuration = game.superSevenAnimation ? 0.018 : 0.065;
+    const activeCascadeFrame = cascadeFrames[cascadeFrameIndex];
+    const frameDuration = activeCascadeFrame?.clearedRows?.length
+      ? 0.18
+      : game.superSevenAnimation ? 0.018 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
