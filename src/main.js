@@ -25,8 +25,8 @@ const game = new GameEngine();
 
 const BEST_SCORE_KEY = "stack-blitz-best-score";
 const SETTINGS_KEY = "stack-blitz-settings";
-const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "softDrop", "pause"];
-const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", softDrop:"ArrowDown", pause:"Escape" };
+const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "hold", "softDrop", "pause"];
+const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", hold:"c", softDrop:"ArrowDown", pause:"Escape" };
 
 function defaultSettings() {
   return { sdf:20, keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4","place5","place6"] };
@@ -184,6 +184,7 @@ function cyclePlacement() {
 function pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
+  else if (action === "hold") { if (game.hold()) { placementOptions = []; selectedPlacement = 0; } }
   else if (action === "softDrop") held.add("softDrop");
   else if (action === "pause") pauseRound();
   render();
@@ -274,7 +275,7 @@ function renderSettings() {
   });
 
 }
-const actionLabels = { place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", softDrop:"Soft drop", pause:"Pause" };
+const actionLabels = { hold:"Hold piece", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", softDrop:"Soft drop", pause:"Pause" };
 function displayKey(key) {
   if (key === " ") return "Space";
   if (key.startsWith("Arrow")) return key.replace("Arrow", "");
@@ -283,6 +284,7 @@ function displayKey(key) {
 
 ui.play.addEventListener("click", startRound);
 ui.cycleButton.addEventListener("click", cyclePlacement);
+$("hold-button").addEventListener("click", () => pressAction("hold"));
 ui.replay.addEventListener("click", startRound);
 ui.pauseButton.addEventListener("click", pauseRound);
 ui.resume.addEventListener("click", pauseRound);
