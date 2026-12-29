@@ -119,6 +119,7 @@ export class GameEngine {
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
+    this.lastLockEvent = null;
     this.fillQueue();
     this.currentPiece = this.takeNextPiece();
   }
