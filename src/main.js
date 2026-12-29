@@ -185,6 +185,17 @@ for (const [name, filename] of Object.entries(POWERUP_MINO_TEXTURES)) {
   loadPowerupMinoTexture(name, filename);
 }
 
+function drawCoinMino(ctx, x, y, size, inset = 2) {
+  const cx = x + size / 2, cy = y + size / 2;
+  ctx.fillStyle = "#ffd34e";
+  ctx.beginPath();
+  ctx.arc(cx, cy, size * .24, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = "#fff1a2";
+  ctx.lineWidth = Math.max(1, size * .055);
+  ctx.stroke();
+}
+
 function drawPowerupMino(ctx, name, x, y, size, inset = 2) {
   if (!name) return;
   const image = powerupMinoPatterns.get(name);
@@ -415,8 +426,10 @@ function drawBoard() {
           left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
           top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
         }, 2, minoPatterns.get(piece.color) || null);
-        if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
+        if (piece.powerup) {
           drawPowerupMino(context, piece.powerup, (piece.x + x) * cw, screenY * ch, Math.min(cw, ch), 2);
+        } else if (piece.coin) {
+          drawCoinMino(context, (piece.x + x) * cw, screenY * ch, Math.min(cw, ch), 2);
         }
       }
     }));
@@ -434,8 +447,10 @@ function drawMini(ctx, canvas, piece) {
       left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
       top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
     }, 1, minoPatterns.get(piece.color) || null);
-    if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
+    if (piece.powerup) {
       drawPowerupMino(ctx, piece.powerup, x0 + x * cell, y0 + y * cell, cell, 1);
+    } else if (piece.coin) {
+      drawCoinMino(ctx, x0 + x * cell, y0 + y * cell, cell, 1);
     }
   }));
 }
