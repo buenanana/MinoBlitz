@@ -117,6 +117,7 @@ export class GameEngine {
     this.frenzyNoClear = 0;
     this.frenzyRowIds = new Set();
     this.clearedLineAnimations = [];
+    this.preClearPieceIdBoardForAnimation = null;
     this.cascadeFrames = [];
     this.cascadeSoundEvents = [];
     this.superSevenSoundEvents = [];
