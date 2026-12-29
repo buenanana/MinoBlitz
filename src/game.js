@@ -552,25 +552,29 @@ export class GameEngine {
       };
       const spin = this.detectSpin(optionPiece, this.board, option.lastRotation, option.lastKickIndex);
 
-      const spinBonus = spin === "t-spin" ? 34
-        : spin === "t-spin-mini" ? 20
-        : spin === "all-spin" ? 16
-        : spin === "all-spin-mini" ? 10
-        : 0;
-      const clearBonus = [0, 24, 58, 100, 155][cleared] || cleared * 38;
-      const difficultBonus = cleared > 0 && (cleared === 4 || spin) ? 24 : 0;
-      const lowBonus = Math.max(0, option.y - BUFFER_ROWS) * 0.32;
+      // Block Blitz remaster-style placement ranking:
+      // clear value + special T-spin-double bonus, then board-quality penalties.
+      // The T-spin double bonus is the documented +1,200 over a normal double.
+      const clearValue = [0, 100, 300, 500, 800][cleared] ?? cleared * 250;
+      const spinBonus = spin === "t-spin" && cleared === 2 ? 1200 : 0;
 
-      const score = clearBonus + difficultBonus + spinBonus + lowBonus
-        - aggregateHeight * 0.42
-        - holes * 7
-        - deepHoles * 0.55
-        - bumpiness * 0.3
-        - maxHeight * 0.55
-        - wellPenalty
-        - hiddenBlocks * 12;
+      let lowestFilledRow = -1;
+      option.shape.forEach((row, index) => {
+        if (row.some(Boolean)) lowestFilledRow = index;
+      });
+      const pieceBottom = option.y + lowestFilledRow;
+      const rowsAboveBottom = Math.max(0, BOARD_HEIGHT - 1 - pieceBottom);
 
-      return { score, cleared, spin, heights, holes, wellPenalty, lowBonus };
+      const score = clearValue + spinBonus
+        - holes * 500
+        - aggregateHeight * 10
+        - bumpiness * 5
+        - rowsAboveBottom * 20;
+
+      return {
+        score, cleared, spin, heights, holes, wellPenalty,
+        clearValue, spinBonus, rowsAboveBottom
+      };
     };
 
     const bestByLanding = new Map();
