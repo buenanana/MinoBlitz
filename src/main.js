@@ -40,11 +40,22 @@ const ACTIONS = ["place1", "place2", "place3", "place4", "hold", "cycle", "pause
 const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", hold:"c", cycle:"x", pause:"Escape" };
 
 function defaultSettings() {
-  return { keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4"] };
+  return {
+    keys:{...DEFAULT_KEYS},
+    touch:["place1","place2","place3","place4"],
+    audio:{ enabled:true, music:72, effects:90 },
+    reducedFlashing:false
+  };
 }
 let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
 settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
 settings.touch = Array.isArray(settings.touch) ? settings.touch : ["place1","place2","place3","place4"];
+settings.audio = { enabled:true, music:72, effects:90, ...(settings.audio || {}) };
+settings.reducedFlashing = Boolean(settings.reducedFlashing);
+audio.setMusicVolume(settings.audio.music / 100);
+audio.setEffectsVolume(settings.audio.effects / 100);
+audio.setMuted(!settings.audio.enabled);
+document.body.classList.toggle("reduced-flashing", settings.reducedFlashing);
 
 
 let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
@@ -561,8 +572,8 @@ function consumeLockAudio() {
   const event = game.lastLockEvent;
   if (!event) return;
   game.lastLockEvent = null;
-  lockFlashPieceId = event.pieceId ?? null;
-  lockFlashUntil = performance.now() + 160;
+  lockFlashPieceId = settings.reducedFlashing ? null : (event.pieceId ?? null);
+  lockFlashUntil = settings.reducedFlashing ? 0 : performance.now() + 160;
   audio.playEffect("pieceLock");
   if (event.toppedOut) audio.playEffect("topout");
   else if (event.allClear) audio.playEffect("allClear");
@@ -1014,6 +1025,38 @@ function renderSettings() {
     row.append(label, button); list.append(row);
   });
 
+  const enabled = $("audio-enabled");
+  const music = $("music-volume");
+  const effects = $("effects-volume");
+  const reducedFlashing = $("reduced-flashing");
+  enabled.checked = settings.audio.enabled;
+  music.value = settings.audio.music;
+  effects.value = settings.audio.effects;
+  $("music-volume-value").textContent = settings.audio.music + "%";
+  $("effects-volume-value").textContent = settings.audio.effects + "%";
+  reducedFlashing.checked = settings.reducedFlashing;
+  enabled.onchange = () => {
+    settings.audio.enabled = enabled.checked;
+    audio.setMuted(!enabled.checked);
+    saveSettings();
+  };
+  music.oninput = () => {
+    settings.audio.music = Number(music.value);
+    $("music-volume-value").textContent = settings.audio.music + "%";
+    audio.setMusicVolume(settings.audio.music / 100);
+    saveSettings();
+  };
+  effects.oninput = () => {
+    settings.audio.effects = Number(effects.value);
+    $("effects-volume-value").textContent = settings.audio.effects + "%";
+    audio.setEffectsVolume(settings.audio.effects / 100);
+    saveSettings();
+  };
+  reducedFlashing.onchange = () => {
+    settings.reducedFlashing = reducedFlashing.checked;
+    document.body.classList.toggle("reduced-flashing", settings.reducedFlashing);
+    saveSettings();
+  };
 }
 const actionLabels = { hold:"Hold piece", cycle:"Cycle placements", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", pause:"Pause" };
 function displayKey(key) {
