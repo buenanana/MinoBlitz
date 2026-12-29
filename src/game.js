@@ -1517,73 +1517,31 @@ export class GameEngine {
       };
 
       if (isStarfall) {
-        // Keep the live board as the fixed landing surface. The authored map
-        // falls through the hidden buffer until one of its occupied cells
-        // would overlap an existing block, or it reaches the board floor.
-        const base = {
-          board: this.board.map(row => [...row]),
-          pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
-          coinBoard: this.coinBoard.map(row => [...row]),
-          powerupBoard: this.powerupBoard.map(row => [...row])
-        };
-        const mapCells = [];
+        // Insert Starfall at the highest collision-free position, then let
+        // ordinary cascade gravity settle every independently identified mino.
+        const canPlaceAt = offsetY => grid.every((row, mapY) =>
+          [...row].every((cell, x) => {
+            if (cell === "." || !cell) return true;
+            const boardY = offsetY + mapY;
+            return boardY >= BOARD_HEIGHT || !this.board[boardY][x];
+          })
+        );
+        let startOffset = 0;
+        while (startOffset <= BOARD_HEIGHT - grid.length && !canPlaceAt(startOffset)) startOffset++;
+        if (startOffset > BOARD_HEIGHT - grid.length) {
+          recordFinisherPoints();
+          return;
+        }
         grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
           if (cell === "." || !cell) return;
-          mapCells.push({
-            mapY, x, color: colors[cell] || null,
-            powerup: cell === "#" ? powerupsByCell.get(`${mapY},${x}`) || null : null,
-            pieceId: cell === "#" ? this.nextPieceId++ : 0
-          });
+          const y = startOffset + mapY;
+          this.board[y][x] = colors[cell] || null;
+          this.pieceIdBoard[y][x] = this.nextPieceId++;
+          this.coinBoard[y][x] = null;
+          this.powerupBoard[y][x] = cell === "#" ? (powerupsByCell.get(mapY + "," + x) || null) : null;
         }));
-
-        const canPlaceAt = offsetY => mapCells.every(cell => {
-          const y = offsetY + cell.mapY;
-          return y < 0 || y >= BOARD_HEIGHT || !base.board[y][cell.x];
-        });
-        // Base the floor limit on the lowest occupied map row, not the
-        // JSON grid height. Trailing empty rows must not shorten the fall.
-        const lowestOccupiedMapY = Math.max(...mapCells.map(cell => cell.mapY));
-        const maxLandingOffset = BOARD_HEIGHT - 1 - lowestOccupiedMapY;
-        let finalOffset = startY;
-        while (finalOffset < maxLandingOffset && canPlaceAt(finalOffset + 1)) finalOffset++;
-
-        const composeFrame = offsetY => {
-          const frame = {
-            board: base.board.map(row => [...row]),
-            pieceIdBoard: base.pieceIdBoard.map(row => [...row]),
-            coinBoard: base.coinBoard.map(row => [...row]),
-            powerupBoard: base.powerupBoard.map(row => [...row]),
-            frenzyRowIds: new Set(this.frenzyRowIds),
-            clearedRows: [],
-            preClearPieceIdBoard: null
-          };
-          for (const cell of mapCells) {
-            const y = offsetY + cell.mapY;
-            if (y < 0 || y >= BOARD_HEIGHT) continue;
-            frame.board[y][cell.x] = cell.color;
-            frame.pieceIdBoard[y][cell.x] = cell.pieceId;
-            frame.coinBoard[y][cell.x] = null;
-            frame.powerupBoard[y][cell.x] = cell.powerup;
-          }
-          return frame;
-        };
-
-        const fallFrames = [];
-        for (let offset = startY; offset <= finalOffset; offset++) {
-          fallFrames.push(composeFrame(offset));
-        }
-        const landed = fallFrames[fallFrames.length - 1];
-        this.board = landed.board.map(row => [...row]);
-        this.pieceIdBoard = landed.pieceIdBoard.map(row => [...row]);
-        this.coinBoard = landed.coinBoard.map(row => [...row]);
-        this.powerupBoard = landed.powerupBoard.map(row => [...row]);
         this.score += filledCells * 20;
-
-        // Play the entire authored fall first. Line clearing and powerup
-        // collection happen only after the last fall frame has been shown.
-        this.cascadeFrames = fallFrames;
-        this.cascadeSoundEvents = [];
-        this.starfallImpactPending = true;
+        this.cascadeGravity();
       } else {
         const landed = placeMapAt(startY);
         this.board = landed.board;
@@ -1610,16 +1568,6 @@ export class GameEngine {
       this.score += dropped*35; this.cascadeGravity();
     }
     recordFinisherPoints();
-  }
-
-  resolveStarfallImpact() {
-    if (!this.starfallImpactPending) return;
-    this.starfallImpactPending = false;
-    const cleared = this.clearLines();
-    this.applyScore(cleared, null);
-    const triggered = this.pendingTriggeredPowerups.splice(0);
-    this.queueTriggeredPowerups(triggered);
-    this.cascadeGravity({ initialCascadeClears: cleared });
   }
 
   resolveLastHurrahBoard() {
