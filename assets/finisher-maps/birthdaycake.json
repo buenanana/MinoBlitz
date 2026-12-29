@@ -1,0 +1,30 @@
+{
+    "name": "birthday_cake",
+    "grid": [
+        ".OOO..OOO.",
+        "...O..O...",
+        "..OO..OOO.",
+        "...O....O.",
+        ".OOO..OOO.",
+        ".WWWWWWWW.",
+        "..WWRRWW..",
+        "..RRRRRR..",
+        ".WWWWWWWW.",
+        ".#WWWWWW#.",
+        ".RRWWRRRR.",
+        ".RRRRRRRR.",
+        "RRRRRRRRRR",
+        "#WWWWWWWW#",
+        "WWWWRRWWWW",
+        "RRRRRRRRRR",
+        "RRRRRRRRWW",
+        "WW#WWWW#WW"
+        ],
+    "legend": {
+        ".": "air",
+        "O": "orange",
+        "W": "white",
+        "R": "red",
+        "#": "powerup, starts off purple"
+    }
+}
