@@ -168,7 +168,7 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 }
 
 /* Touch buttons */
-.touch-controls { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; padding-top: 2px; }
+.touch-controls { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; padding-top: 2px; }
 .control-button {
   min-width: 0; min-height: 44px; padding: 4px 1px; color: var(--white);
   background: linear-gradient(145deg, #1b2c56, #101a37); border: 1px solid #466397;
