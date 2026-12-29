@@ -1,18 +1,18 @@
 // STACK BLITZ AUDIO
 // Tracks and effects are replaceable files in /assets.
 const TRACKS = {
-  menu: "/assets/MenuMusic.mp3",
-  game: "/assets/gameplayLoop_OLD.mp3",
-  frenzy: "/assets/frenzy_OLD.mp3"
+  menu: new URL("../assets/MenuMusic.mp3", import.meta.url).href,
+  game: new URL("../assets/gameplayLoop_OLD.mp3", import.meta.url).href,
+  frenzy: new URL("../assets/frenzy_OLD.mp3", import.meta.url).href
 };
 const EFFECTS = {
-  hold: "/assets/hold.wav",
-  cycle: "/assets/cycle.wav",
-  tspin: "/assets/Tspin.mp3",
-  allClear: "/assets/AllClear.wav",
-  countdown: "/assets/LAST_10_SEC_CLICK.wav",
-  timeout: "/assets/time_out.wav",
-  topout: "/assets/topout.wav"
+  hold: new URL("../assets/hold.wav", import.meta.url).href,
+  cycle: new URL("../assets/cycle.wav", import.meta.url).href,
+  tspin: new URL("../assets/Tspin.mp3", import.meta.url).href,
+  allClear: new URL("../assets/AllClear.wav", import.meta.url).href,
+  countdown: new URL("../assets/LAST_10_SEC_CLICK.wav", import.meta.url).href,
+  timeout: new URL("../assets/time_out.wav", import.meta.url).href,
+  topout: new URL("../assets/topout.wav", import.meta.url).href
 };
 
 class AudioManager {
