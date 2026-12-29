@@ -736,7 +736,17 @@ function gameLoop(timestamp) {
   if (!previousFrame) previousFrame = timestamp;
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
+  const timeBeforePowerup = game.timeLeft;
   if (!cascadeAnimationActive) game.updatePowerupQueue(delta);
+  // A time extension during Last Hurrah's pre-cascade power-up phase
+  // cancels the finale and returns control to normal gameplay.
+  if (lastHurrahRunning && lastHurrahPhase === "powerups" &&
+      game.timeLeft > timeBeforePowerup) {
+    lastHurrahRunning = false;
+    lastHurrahPhase = "idle";
+    game.inLastHurrah = false;
+    game.disableFrenzy = false;
+  }
   if (cascadeAnimationActive) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
