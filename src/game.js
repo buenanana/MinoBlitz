@@ -123,6 +123,7 @@ export class GameEngine {
     this.cascadeFrames = [];
     this.cascadeSoundEvents = [];
     this.superSevenSoundEvents = [];
+    this.lastSuperSevenBreakdown = null;
     this.cascadeCombos = 0;
     this.actionEvents = [];
     this.scoreEvents = [];
@@ -1056,6 +1057,7 @@ export class GameEngine {
     };
     const placedPieceIds = new Set();
     let piecesPlaced = 0;
+    let lineClearPoints = 0;
     this.cascadeFrames.push(snapshot());
 
     for (let i = 0; i < 7; i++) {
@@ -1117,6 +1119,7 @@ export class GameEngine {
       const scoreBeforeClear = this.score;
       this.applyScore(cleared, finalSpin);
       const clearAward = this.score - scoreBeforeClear;
+      lineClearPoints = clearAward;
       if (clearAward > 0 && !this.scoreEvents.some(event => event.amount === clearAward)) {
         this.scoreEvents.push({ amount: clearAward, amplified: false });
       }
@@ -1147,6 +1150,14 @@ export class GameEngine {
 
     // Hold every score change until the final Super Seven landing has played.
     this.pendingSuperSevenScore = this.score - scoreBeforeSuperSeven;
+    this.lastSuperSevenBreakdown = {
+      piecesPlaced,
+      linesCleared: cleared,
+      placementPoints: placementAward,
+      lineClearPoints,
+      otherCascadePoints: this.pendingSuperSevenScore - placementAward - lineClearPoints,
+      totalPoints: this.pendingSuperSevenScore
+    };
     this.pendingSuperSevenFirst30 = this.scoreFirst30 - scoreFirst30BeforeSuperSeven;
     this.pendingSuperSevenScoreEvents = this.scoreEvents.splice(scoreEventStart);
     this.score = scoreBeforeSuperSeven;
