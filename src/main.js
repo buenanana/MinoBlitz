@@ -1070,6 +1070,7 @@ function initializeRound() {
   game.reset();
   previousMultiplier = game.multiplier;
   [ui.actionText, ui.multiplierText, ui.scoreText].forEach(el => { if (el) { el.textContent = ""; el.className = el.className.replace(/\b(action-pop|multiplier-pop|score-pop)\b/g, ""); } });
+  ui.actionTextLayer?.querySelectorAll(".score-popup-instance").forEach(el => el.remove());
   lastHurrahRunning=false;
   ui.lastHurrahBanner.hidden=true;
   placementPiece = null; placementBoardSignature = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
