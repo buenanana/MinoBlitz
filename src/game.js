@@ -825,9 +825,38 @@ export class GameEngine {
     else if (name === "Super Seven") this.dropOptimizedSeven();
   }
 
+  findBestSuperSevenPlacement() {
+    // Evaluate every standard tetromino against the current board. This is
+    // independent of the upcoming queue: candidates are templates, not draws.
+    const originalPiece = this.currentPiece;
+    let best = null;
+
+    for (const template of PIECES) {
+      const shape = copyShape(template.shape);
+      const candidate = {
+        name: template.name,
+        color: template.color,
+        shape,
+        rotation: 0,
+        x: Math.floor((BOARD_WIDTH - shape.length) / 2),
+        y: template.name === "I" ? 18 : 19,
+        powerup: null,
+        pieceId: 0
+      };
+      this.currentPiece = candidate;
+      const placement = this.getPlacementOptions()[0];
+      if (placement && (!best || placement.score > best.placement.score)) {
+        best = { piece: candidate, placement };
+      }
+    }
+
+    this.currentPiece = originalPiece;
+    return best;
+  }
+
   dropOptimizedSeven() {
-    // Super Seven keeps its optimized placement choices, but records each
-    // piece falling into its chosen slot so the placements are visible.
+    // Repeatedly choose the best-fitting tetromino for the live board.
+    // These placements never draw from or modify the upcoming queue.
     const activePiece = this.currentPiece;
     const activeHoldUsed = this.holdUsed;
     this.cascadeFrames = [];
@@ -844,10 +873,15 @@ export class GameEngine {
     this.cascadeFrames.push(snapshot());
 
     for (let i = 0; i < 7; i++) {
-      this.currentPiece = this.takeNextPiece();
-      const best = this.getPlacementOptions()[0];
-      if (!best) break;
-      const moving = {...this.currentPiece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
+      const selection = this.findBestSuperSevenPlacement();
+      if (!selection) break;
+      const { piece, placement: best } = selection;
+      const availablePowerups = this.equippedPowerups || [];
+      piece.powerup = availablePowerups.length && Math.random() < 0.16
+        ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
+        : null;
+      this.currentPiece = piece;
+      const moving = {...piece, x:best.x, y:0, rotation:best.rotation, shape:best.shape};
       // Assign a fresh ID for this Super Seven placement as well, so its
       // Frenzy breakup can never match an older board piece.
       const pieceId = this.nextPieceId++;
