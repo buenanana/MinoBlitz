@@ -936,7 +936,16 @@ export class GameEngine {
     this.superSevenPendingSpins = [];
     this.superSevenPendingClears = 0;
     if (cleared > 0) {
+      // Super Seven resolves its rows in a dedicated path, so explicitly
+      // preserve the line-clear award and its Blitz callouts here.
+      const scoreBeforeClear = this.score;
       this.applyScore(cleared, finalSpin);
+      const clearAward = this.score - scoreBeforeClear;
+      if (clearAward > 0 && !this.scoreEvents.some(event => event.amount === clearAward)) {
+        this.scoreEvents.push({ amount: clearAward, amplified: false });
+      }
+      if (cleared === 4) this.actionEvents.push(this.backToBack ? "TETRIS+" : "TETRIS");
+      else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
       this.updateFrenzyMeter(cleared);
       // Show the completed clear after the seven placement animations.
       this.cascadeFrames.push(snapshot());
