@@ -900,16 +900,19 @@ export class GameEngine {
     this.cascadeFrames = [];
     this.superSevenSoundEvents = [];
     this.superSevenAnimation = true;
-    const snapshot = () => ({
-      board: this.board.map(row => [...row]),
-      pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
-      coinBoard: this.coinBoard.map(row => [...row]),
-      powerupBoard: this.powerupBoard.map(row => [...row]),
-      frenzyRowIds: new Set(this.frenzyRowIds),
-      clearedRows: this.clearedLineAnimations.splice(0),
-      preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
-    });
-    this.preClearPieceIdBoardForAnimation = null;
+    const snapshot = () => {
+      const frame = {
+        board: this.board.map(row => [...row]),
+        pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+        coinBoard: this.coinBoard.map(row => [...row]),
+        powerupBoard: this.powerupBoard.map(row => [...row]),
+        frenzyRowIds: new Set(this.frenzyRowIds),
+        clearedRows: this.clearedLineAnimations.splice(0),
+        preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
+      };
+      this.preClearPieceIdBoardForAnimation = null;
+      return frame;
+    };
     const placedPieceIds = new Set();
     let piecesPlaced = 0;
     this.cascadeFrames.push(snapshot());
@@ -1019,14 +1022,19 @@ export class GameEngine {
         this.cascadeSoundEvents = [];
       }
     }
-    const captureFrame = () => this.cascadeFrames.push({
-      board: this.board.map(row => [...row]),
-      pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
-      coinBoard: this.coinBoard.map(row => [...row]),
-      powerupBoard: this.powerupBoard.map(row => [...row]),
-      frenzyRowIds: new Set(this.frenzyRowIds),
-      clearedRows: this.clearedLineAnimations.splice(0)
-    });
+    const captureFrame = () => {
+      const frame = {
+        board: this.board.map(row => [...row]),
+        pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+        coinBoard: this.coinBoard.map(row => [...row]),
+        powerupBoard: this.powerupBoard.map(row => [...row]),
+        frenzyRowIds: new Set(this.frenzyRowIds),
+        clearedRows: this.clearedLineAnimations.splice(0),
+        preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
+      };
+      this.preClearPieceIdBoardForAnimation = null;
+      this.cascadeFrames.push(frame);
+    };
     if (rootCascade) {
       // Frenzy only breaks apart tetrominoes placed by the action that
       // triggered this cascade. Older board pieces remain connected.
