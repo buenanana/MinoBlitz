@@ -423,16 +423,29 @@ function renderLoadout(){
 }
 function finisherIconPath(name) {
   const file = name === "none" || name === "No Finisher" ? "None.png" : `${name}.png`;
-  // Use a path relative to the GitHub Pages project root, not the domain root.
-  return `./assets/finishers/${encodeURIComponent(file).replace(/%2F/gi, "/")}`;
+  const encoded = encodeURIComponent(file);
+  return [
+    new URL(`/StackBlitz/assets/finishers/${encoded}`, window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/finishers/${encoded}`
+  ];
 }
 function makeFinisherIcon(name, className) {
   const img=document.createElement("img");
   img.className=className;
-  img.src=finisherIconPath(name);
   img.alt=`${name === "none" ? "No Finisher" : name} icon`;
   img.decoding="async";
   img.loading="eager";
+  const sources=finisherIconPath(name);
+  let attempt=0;
+  img.onerror=()=>{
+    attempt++;
+    if(attempt<sources.length) img.src=sources[attempt];
+    else {
+      img.classList.add("finisher-icon-missing");
+      console.error("Stack Blitz: could not load finisher icon", name, sources);
+    }
+  };
+  img.src=sources[0];
   return img;
 }
 function openFinisherPicker(){
