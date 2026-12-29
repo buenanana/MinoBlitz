@@ -398,19 +398,47 @@ const FINISHERS = [
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."]
 ];
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
+const POWERUP_ICON_FILES = {
+  "Lasers":"OriginalPowerupLazers.png",
+  "Time Shift":"OriginalPowerupTimeShift.png",
+  "Magnet":"OriginalPowerupMagnet.png",
+  "Multiplier":"OriginalPowerupMultiplier.png",
+  "Three Strikes":"OriginalPowerupThreeStrikes.png",
+  "Super Seven":"OriginalPowerupLucky7.png",
+  "Amplifier":"OriginalPowerupAmplifier.png"
+};
+function powerupIconPath(name) {
+  const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
+  return [
+    new URL(`/StackBlitz/assets/powerups/${file}`,window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${file}`
+  ];
+}
+function makePowerupIcon(name) {
+  const img=document.createElement("img");
+  img.className="powerup-icon";
+  img.alt=`${name} icon`;
+  img.loading="eager";
+  const sources=powerupIconPath(name);
+  let attempt=0;
+  img.onerror=()=>{attempt++;if(attempt<sources.length)img.src=sources[attempt];else img.classList.add("powerup-icon-missing");};
+  img.src=sources[0];
+  return img;
+}
 function renderLoadout(){
   const slots=$("selected-powerups"); slots.innerHTML="";
   for(let i=0;i<3;i++){
     const name=selectedPowerups[i], slot=document.createElement("button");
-    slot.type="button"; slot.className="selected-slot"+(name?" filled":""); slot.textContent=name||"EMPTY";
+    slot.type="button"; slot.className="selected-slot"+(name?" filled":"");
+    if(name) slot.append(makePowerupIcon(name),document.createTextNode(name)); else slot.textContent="EMPTY";
     slot.addEventListener("click",()=>{if(name)selectedPowerups=selectedPowerups.filter(item=>item!==name);renderLoadout();});
     slots.append(slot);
   }
   $("selected-finisher-name").textContent=FINISHERS.find(item=>item[0]===selectedFinisher)?.[1].toUpperCase()||"NO FINISHER";
   const list=$("powerup-list"); list.innerHTML="";
-  POWERUPS.forEach(([name,description],index)=>{
+  POWERUPS.forEach(([name,description])=>{
     const row=document.createElement("div"); row.className="powerup-row";
-    const icon=document.createElement("div"); icon.className="powerup-placeholder"; icon.textContent=name.split(" ").map(w=>w[0]).join("").slice(0,2);
+    const icon=document.createElement("div"); icon.className="powerup-placeholder"; icon.append(makePowerupIcon(name));
     const copy=document.createElement("div"); copy.className="powerup-copy";
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description; copy.append(title,desc);
@@ -491,7 +519,7 @@ function startLastHurrahMinoFall(stage) {
     animationId = requestAnimationFrame(gameLoop);
   } else {
     game.cascadeFrames = [];
-    completeLastHurrahMinoFall();
+    setTimeout(completeLastHurrahMinoFall, 1100);
   }
 }
 
@@ -499,21 +527,23 @@ function completeLastHurrahMinoFall() {
   if (lastHurrahPhase === "first") {
     const hasFinisher = !game.finisherUsed && game.selectedFinisher !== "none";
     if (!hasFinisher) { finishLastHurrah(); return; }
-    game.applyFinisher(game.selectedFinisher);
-    game.cascadeFrames = [];
-    cascadeAnimationActive = false;
-    cascadeFrames = [];
-    cascadeFrameIndex = 0;
-    cascadeFrameElapsed = 0;
-    showLastHurrahFinisher(game.selectedFinisher);
-    render();
     setTimeout(() => {
-      ui.lastHurrahBanner.hidden = true;
-      startLastHurrahMinoFall("second");
+      game.applyFinisher(game.selectedFinisher);
+      game.cascadeFrames = [];
+      cascadeAnimationActive = false;
+      cascadeFrames = [];
+      cascadeFrameIndex = 0;
+      cascadeFrameElapsed = 0;
+      showLastHurrahFinisher(game.selectedFinisher);
+      render();
+      setTimeout(() => {
+        ui.lastHurrahBanner.hidden = true;
+        setTimeout(() => startLastHurrahMinoFall("second"), 700);
+      }, 1700);
     }, 900);
     return;
   }
-  finishLastHurrah();
+  setTimeout(finishLastHurrah, 1100);
 }
 
 function beginLastHurrah(){
