@@ -42,6 +42,9 @@ let animationId = null;
 let resultShown = false;
 let waitingForBind = null;
 let placementOptions = [];
+let allPlacementOptions = [];
+let seenPlacementKeys = new Set();
+let placementPiece = null;
 let selectedPlacement = 0;
 let placementAnimating = false;
 let placementToken = 0;
@@ -144,8 +147,33 @@ function drawMini(ctx, canvas, piece) {
     if (filled) drawCell(ctx, x0 + x * cell, y0 + y * cell, cell, piece.color, 1);
   }));
 }
+function placementKey(option) {
+  return `${option.x},${option.y},${option.rotation}`;
+}
+
+// A new piece gets a fresh list and a fresh discovery pass.
+function preparePlacementDiscovery() {
+  if (placementPiece === game.currentPiece) return;
+  placementPiece = game.currentPiece;
+  allPlacementOptions = game.getPlacementOptions();
+  seenPlacementKeys = new Set();
+  showNextPlacementBatch(false);
+}
+
+// Display up to six positions that have not appeared in this pass yet.
+function showNextPlacementBatch(wrapWhenFinished = true) {
+  let unseen = allPlacementOptions.filter(option => !seenPlacementKeys.has(placementKey(option)));
+  if (!unseen.length && wrapWhenFinished && allPlacementOptions.length) {
+    seenPlacementKeys.clear();
+    unseen = allPlacementOptions;
+  }
+  placementOptions = unseen.slice(0, 6);
+  placementOptions.forEach(option => seenPlacementKeys.add(placementKey(option)));
+  selectedPlacement = 0;
+}
+
 function render() {
-  if (!placementAnimating && !game.gameOver && !game.paused) { placementOptions = game.getPlacementOptions(6); selectedPlacement = Math.min(selectedPlacement, placementOptions.length - 1); }
+  if (!placementAnimating && !game.gameOver && !game.paused) preparePlacementDiscovery();
   drawBoard();
   drawMini(holdContext, ui.hold, game.holdPiece);
   game.queue.slice(0, 5).forEach((piece, i) => drawMini(nextContexts[i], ui.queue[i], piece));
@@ -163,6 +191,7 @@ function finishRound() {
 function choosePlacement(index) {
   if (game.paused || game.gameOver || placementAnimating) return;
   const option = placementOptions[index]; if (!option) return;
+  seenPlacementKeys.add(placementKey(option));
   placementAnimating = true; const token = ++placementToken; const path = [...option.path];
   const animate = () => {
     if (token !== placementToken || game.paused || game.gameOver) { placementAnimating = false; return; }
@@ -176,14 +205,16 @@ function choosePlacement(index) {
   if (!path.length) { placementAnimating = false; game.hardDrop(); render(); } else setTimeout(animate, 0);
 }
 function cyclePlacement() {
-  if (placementAnimating || game.paused || game.gameOver || !placementOptions.length) return;
-  selectedPlacement = (selectedPlacement + 1) % placementOptions.length;
+  if (placementAnimating || game.paused || game.gameOver) return;
+  preparePlacementDiscovery();
+  if (!allPlacementOptions.length) return;
+  showNextPlacementBatch(true);
   render();
 }
 function pressAction(action) {
   if (game.paused || game.gameOver || placementAnimating) return;
   if (action.startsWith("place")) choosePlacement(Number(action.slice(5)) - 1);
-  else if (action === "hold") { if (game.hold()) { placementOptions = []; selectedPlacement = 0; } }
+  else if (action === "hold") { if (game.hold()) { placementPiece = null; placementOptions = []; allPlacementOptions = []; selectedPlacement = 0; } }
   else if (action === "pause") pauseRound();
   render();
 }
@@ -232,6 +263,7 @@ function gameLoop(timestamp) {
 function startRound() {
   cancelAnimationFrame(animationId);
   game.reset();
+  placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
   previousFrame = 0;
   previousPiece = game.currentPiece;
   horizontalDirection = 0; horizontalCharge = 0; repeatClock = 0; dcdClock = 0;
