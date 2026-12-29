@@ -831,7 +831,8 @@ export class GameEngine {
     const originalPiece = this.currentPiece;
     let best = null;
 
-    for (const template of PIECES) {
+    const candidateTemplates = this.threeStrikes > 0 ? PIECES.filter(piece => piece.name === "I") : PIECES;
+    for (const template of candidateTemplates) {
       const shape = copyShape(template.shape);
       const candidate = {
         name: template.name,
@@ -876,6 +877,7 @@ export class GameEngine {
       const selection = this.findBestSuperSevenPlacement();
       if (!selection) break;
       const { piece, placement: best } = selection;
+      if (this.threeStrikes > 0) this.threeStrikes--;
       const availablePowerups = this.equippedPowerups || [];
       piece.powerup = availablePowerups.length && Math.random() < 0.16
         ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
