@@ -127,6 +127,7 @@ export class GameEngine {
     this.cascadeCombos = 0;
     this.actionEvents = [];
     this.scoreEvents = [];
+    this.lastClearedLineY = null;
     this.coins = 0;
     this.powerupsUsed = [];
     this.finisherPoints = 0;
@@ -778,11 +779,12 @@ export class GameEngine {
     const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
     this.score += awarded;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
-    if (awarded > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1 });
+    if (awarded > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1, rowY: this.lastClearedLineY });
     this.amplifierNext = false;
   }
 
   clearLines() {
+    this.lastClearedLineY = null;
     let cleared = 0;
     const clearedRowsForAnimation = [];
     let clearedFrenzyRows = 0;
@@ -841,7 +843,11 @@ export class GameEngine {
       this.pendingTriggeredPowerups.push(name);
       consumedSpecialPieceIds.add(pieceId);
     }
-    if (clearedRowsForAnimation.length) this.preClearPieceIdBoardForAnimation = preClearPieceIdBoard;
+    if (clearedRowsForAnimation.length) {
+      this.preClearPieceIdBoardForAnimation = preClearPieceIdBoard;
+      const visibleRows = clearedRowsForAnimation.map(row => row.y - BUFFER_ROWS).filter(y => y >= 0 && y < BOARD_VISIBLE_HEIGHT);
+      if (visibleRows.length) this.lastClearedLineY = visibleRows.reduce((sum, y) => sum + y, 0) / visibleRows.length;
+    }
     this.clearedLineAnimations.push(...clearedRowsForAnimation);
     this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups;
     while (this.board.length < BOARD_HEIGHT) {
