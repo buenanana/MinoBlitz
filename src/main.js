@@ -25,19 +25,15 @@ const game = new GameEngine();
 
 const BEST_SCORE_KEY = "stack-blitz-best-score";
 const SETTINGS_KEY = "stack-blitz-settings";
-const ACTIONS = ["left", "right", "cw", "ccw", "softDrop", "hardDrop", "hold", "pause"];
-const DEFAULT_KEYS = {
-  left: "ArrowLeft", right: "ArrowRight", cw: "ArrowUp",
-  ccw: "z", softDrop: "ArrowDown", hardDrop: " ", hold: "c", pause: "Escape"
-};
-const DEFAULT_TOUCH = ["left", "ccw", "cw", "right", "hold", "softDrop", "hardDrop"];
+const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "softDrop", "pause"];
+const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", softDrop:"ArrowDown", pause:"Escape" };
 
 function defaultSettings() {
-  return { das: 10, arr: 2, dcd: 0, sdf: 20, keys: { ...DEFAULT_KEYS }, touch: [...DEFAULT_TOUCH] };
+  return { sdf:20, keys:{...DEFAULT_KEYS} };
 }
 let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
 settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
-settings.touch = Array.isArray(settings.touch) ? settings.touch : [...DEFAULT_TOUCH];
+
 
 let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
 let previousFrame = 0;
@@ -272,10 +268,7 @@ function renderSettings() {
     row.append(title, select); touchList.append(row);
   });
 }
-const actionLabels = {
-  left: "Move left", right: "Move right", cw: "Rotate clockwise", ccw: "Rotate counterclockwise",
-  softDrop: "Soft drop", hardDrop: "Hard drop", hold: "Hold", pause: "Pause"
-};
+const actionLabels = { place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", softDrop:"Soft drop", pause:"Pause" };
 function displayKey(key) {
   if (key === " ") return "Space";
   if (key.startsWith("Arrow")) return key.replace("Arrow", "");
