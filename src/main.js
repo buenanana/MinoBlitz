@@ -576,7 +576,7 @@ function gameLoop(timestamp) {
   if (cascadeAnimationActive) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
-    const frameDuration = 0.065;
+    const frameDuration = game.superSevenAnimation ? 0.035 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
@@ -584,6 +584,7 @@ function gameLoop(timestamp) {
         cascadeAnimationActive = false;
         cascadeFrames = [];
         game.cascadeFrames = [];
+        if (game.superSevenAnimation) game.superSevenAnimation = false;
         if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
         placementPiece = null;
         placementOptions = [];
