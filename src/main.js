@@ -508,11 +508,9 @@ function beginLastHurrah(){
   setTimeout(()=>{
     ui.lastHurrahBanner.hidden=true;
     ui.board.classList.remove("finisher-impact");
-    if(game.timeLeft>0){
-      lastHurrahRunning=false;
-      game.timeExpired=false; game.inLastHurrah=false; game.disableFrenzy=true; game.frenzy=false; game.frenzyMeter=0;
-      previousFrame=0; render(); animationId=requestAnimationFrame(gameLoop);
-    }else{ startLastHurrahMinoFall("first"); }
+    // Time Shift may add seconds during collection, but once Last Hurrah
+    // has begun, its two-stage finale always completes instead of resuming play.
+    startLastHurrahMinoFall("first");
   },900);
 }
 
