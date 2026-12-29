@@ -77,11 +77,11 @@
 
       <div class="playfield-layout">
         <aside class="side-column left-column">
-          <div class="side-card hold-card">
+          <button id="hold-button" class="side-card hold-card" type="button" aria-label="Hold current piece">
             <span class="mini-label">HOLD</span>
             <canvas id="hold-canvas" width="80" height="64"></canvas>
-          </div>
-          <div class="side-note"><span class="note-symbol">↻</span><span>PLAN<br>AHEAD</span></div>
+          </button>
+          <button id="cycle-button" class="side-note cycle-side-button" type="button" aria-label="Cycle placement choices"><span class="note-symbol">↻</span><span>CYCLE<br>CHOICES</span></button>
         </aside>
 
         <div class="board-column">
@@ -90,7 +90,6 @@
             <canvas id="game-canvas" width="300" height="600" aria-label="Game board"></canvas>
           </div>
           <div class="board-bottomline"><span>STACK SMART</span><span>DROP FAST</span></div>
-          <button id="cycle-button" class="button button-secondary cycle-button" type="button">CYCLE PLACEMENTS <span>↻</span></button>
         </div>
 
         <aside class="side-column right-column">
