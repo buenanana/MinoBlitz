@@ -526,7 +526,7 @@ function startLastHurrahMinoFall(stage) {
 function completeLastHurrahMinoFall() {
   if (lastHurrahPhase === "first") {
     const hasFinisher = !game.finisherUsed && game.selectedFinisher !== "none";
-    if (!hasFinisher) { finishLastHurrah(); return; }
+    if (!hasFinisher) { setTimeout(finishLastHurrah, 1200); return; }
     setTimeout(() => {
       game.applyFinisher(game.selectedFinisher);
       game.cascadeFrames = [];
