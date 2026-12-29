@@ -452,11 +452,9 @@ export class GameEngine {
     this.pendingTriggeredPowerups = [];
 
     this.updateFrenzyMeter(cleared);
-    // Resolve gravity after every lock, even when no line was cleared.
-    // During Frenzy, only the newly locked tetromino breaks into minos.
-    this.cascadeGravity({
-      independentPieceIds: this.frenzy ? new Set([lockedPieceId]) : null
-    });
+    // Resolve whole-piece cascade gravity after every lock, even without a clear.
+    // Do not split the newly locked tetromino into individual minos here.
+    this.cascadeGravity();
 
     this.lastLockEvent = {
       spin, cleared, toppedOut, triggeredPowerups,
