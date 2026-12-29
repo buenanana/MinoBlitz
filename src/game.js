@@ -729,6 +729,15 @@ export class GameEngine {
     return cleared;
   }
 
+  deactivateFrenzyRows() {
+    for (let y = 0; y < BOARD_HEIGHT; y++) {
+      for (let x = 0; x < BOARD_WIDTH; x++) {
+        if (this.frenzyRowIds.has(this.pieceIdBoard[y][x])) this.board[y][x] = "#e74c3c";
+      }
+    }
+    this.frenzyRowIds.clear();
+  }
+
   updateFrenzyMeter(clearedLines = 0) {
     if (this.disableFrenzy) return;
 
@@ -742,7 +751,7 @@ export class GameEngine {
         this.frenzyMeter = 0;
         this.frenzy = false;
         this.frenzyNoClear = 0;
-        this.frenzyRowIds.clear();
+        this.deactivateFrenzyRows();
       }
       return;
     }
@@ -824,7 +833,8 @@ export class GameEngine {
       board: this.board.map(row => [...row]),
       pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
       coinBoard: this.coinBoard.map(row => [...row]),
-      powerupBoard: this.powerupBoard.map(row => [...row])
+      powerupBoard: this.powerupBoard.map(row => [...row]),
+      frenzyRowIds: new Set(this.frenzyRowIds)
     });
     const placedPieceIds = new Set();
     this.cascadeFrames.push(snapshot());
@@ -914,7 +924,8 @@ export class GameEngine {
       board: this.board.map(row => [...row]),
       pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
       coinBoard: this.coinBoard.map(row => [...row]),
-      powerupBoard: this.powerupBoard.map(row => [...row])
+      powerupBoard: this.powerupBoard.map(row => [...row]),
+      frenzyRowIds: new Set(this.frenzyRowIds)
     });
     if (rootCascade) {
       // Frenzy only breaks apart tetrominoes placed by the action that
@@ -998,7 +1009,9 @@ export class GameEngine {
   }
 
   collectLastHurrah() {
-    this.inLastHurrah = true; this.disableFrenzy = true; this.frenzy = false; this.frenzyMeter = 0;
+    this.inLastHurrah = true; this.disableFrenzy = true;
+    if (this.frenzy) this.deactivateFrenzyRows();
+    this.frenzy = false; this.frenzyMeter = 0;
     const powers = [];
     for (let x = 0; x < BOARD_WIDTH; x++) for (let y = BOARD_HEIGHT-1; y >= BUFFER_ROWS; y--) {
       if (this.coinBoard[y][x]) { this.coins++; this.score += 250; this.coinBoard[y][x] = null; }
