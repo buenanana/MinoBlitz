@@ -70,6 +70,7 @@ let placementOptions = [];
 let allPlacementOptions = [];
 let seenPlacementKeys = new Set();
 let placementPiece = null;
+let placementBoardSignature = null;
 let selectedPlacement = 0;
 let placementAnimating = false;
 let cascadeAnimationActive = false;
@@ -467,10 +468,12 @@ function placementKey(option) {
   return `${option.x},${option.y},${option.rotation}`;
 }
 
-// A new piece gets a fresh list and a fresh discovery pass.
+// Rebuild the one-tap ghosts whenever either the active piece or board changes.
 function preparePlacementDiscovery() {
-  if (placementPiece === game.currentPiece) return;
+  const boardSignature = game.board.map(row => row.map(cell => cell || "").join(",")).join(";");
+  if (placementPiece === game.currentPiece && placementBoardSignature === boardSignature) return;
   placementPiece = game.currentPiece;
+  placementBoardSignature = boardSignature;
   allPlacementOptions = game.getPlacementOptions();
   seenPlacementKeys = new Set();
   showNextPlacementBatch(false);
@@ -939,6 +942,7 @@ function gameLoop(timestamp) {
         if (game.powerupBusy) game.powerupBusy = false;
         if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
         placementPiece = null;
+        placementBoardSignature = null;
         placementOptions = [];
         allPlacementOptions = [];
         horizontalDirection = 0;
@@ -979,7 +983,7 @@ function initializeRound() {
   [ui.actionText, ui.multiplierText, ui.scoreText].forEach(el => { if (el) { el.textContent = ""; el.className = el.className.replace(/\b(action-pop|multiplier-pop|score-pop)\b/g, ""); } });
   lastHurrahRunning=false;
   ui.lastHurrahBanner.hidden=true;
-  placementPiece = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
+  placementPiece = null; placementBoardSignature = null; placementOptions = []; allPlacementOptions = []; seenPlacementKeys.clear();
   lockFlashPieceId = null; lockFlashUntil = 0;
   previousFrame = 0;
   previousPiece = game.currentPiece;
