@@ -107,6 +107,7 @@ export class GameEngine {
     this.combo = -1;
     this.backToBack = false;
     this.timeLeft = ROUND_LENGTH_SECONDS;
+    this.timeExpired = false;
     this.gameOver = false;
     this.paused = false;
     this.dropTimer = 0;
@@ -358,6 +359,14 @@ export class GameEngine {
 
     const cleared = this.clearLines();
     this.applyScore(cleared, spin);
+
+    // The clock may expire while a piece is traveling or falling. Let that
+    // piece finish and score, then end the round before spawning another.
+    if (this.timeExpired) {
+      this.gameOver = true;
+      return;
+    }
+
     this.currentPiece = this.takeNextPiece();
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
@@ -547,14 +556,15 @@ export class GameEngine {
     return cleared;
   }
 
+  updateTimer(deltaSeconds) {
+    if (this.gameOver || this.paused || this.timeExpired) return;
+    this.timeLeft = Math.max(0, this.timeLeft - deltaSeconds);
+    if (this.timeLeft === 0) this.timeExpired = true;
+  }
+
   update(deltaSeconds) {
     if (this.gameOver || this.paused) return;
-
-    this.timeLeft = Math.max(0, this.timeLeft - deltaSeconds);
-    if (this.timeLeft === 0) {
-      this.gameOver = true;
-      return;
-    }
+    this.updateTimer(deltaSeconds);
 
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
