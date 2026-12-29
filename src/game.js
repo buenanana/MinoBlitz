@@ -880,6 +880,7 @@ export class GameEngine {
       frenzyRowIds: new Set(this.frenzyRowIds)
     });
     const placedPieceIds = new Set();
+    let piecesPlaced = 0;
     this.cascadeFrames.push(snapshot());
 
     for (let i = 0; i < 7; i++) {
@@ -919,7 +920,7 @@ export class GameEngine {
           this.pieceIdBoard[best.y+y][best.x+x] = pieceId;
         }
       }));
-      this.score += 80;
+      piecesPlaced++;
       // Keep every completed row intact while all seven placements animate.
       // Line clears are collected and resolved together after the final landing.
       this.superSevenPendingClears = (this.superSevenPendingClears || 0);
@@ -961,6 +962,15 @@ export class GameEngine {
     } else {
       this.updateFrenzyMeter(0);
     }
+    // Award Super Seven's placement points once, after its entire sequence.
+    // This keeps the bonus independent from nested cascade/power-up resolution.
+    const placementAward = piecesPlaced * 80;
+    if (placementAward > 0) {
+      this.score += placementAward;
+      if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += placementAward;
+      this.scoreEvents.push({ amount: placementAward, amplified: false });
+    }
+
     this.currentPiece = activePiece;
     this.holdUsed = activeHoldUsed;
   }
