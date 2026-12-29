@@ -124,6 +124,54 @@ for (const [color, filename] of Object.entries(MINO_TEXTURES)) {
   loadMinoTexture(filename, image => minoPatterns.set(color, image));
 }
 loadMinoTexture("mino-frenzy.png", image => { frenzyMinoPattern = image; });
+const POWERUP_MINO_TEXTURES = {
+  "Lasers": "OriginalPowerupLazers.png",
+  "Time Shift": "OriginalPowerupTimeShift.png",
+  "Magnet": "OriginalPowerupMagnet.png",
+  "Multiplier": "OriginalPowerupMultiplier.png",
+  "Three Strikes": "OriginalPowerupThreeStrikes.png",
+  "Super Seven": "OriginalPowerupLucky7.png",
+  "Amplifier": "OriginalPowerupAmplifier.png"
+};
+const powerupMinoPatterns = new Map();
+
+function loadPowerupMinoTexture(name, filename) {
+  const image = new Image();
+  const sources = [
+    new URL(`/StackBlitz/assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
+  ];
+  let attempt = 0;
+  image.onload = () => {
+    powerupMinoPatterns.set(name, image);
+    render();
+  };
+  image.onerror = () => {
+    attempt++;
+    if (attempt < sources.length) image.src = sources[attempt];
+    else console.error("Stack Blitz: failed to load power-up mino texture", name);
+  };
+  image.src = sources[0];
+}
+
+for (const [name, filename] of Object.entries(POWERUP_MINO_TEXTURES)) {
+  loadPowerupMinoTexture(name, filename);
+}
+
+function drawPowerupMino(ctx, name, x, y, size, inset = 2) {
+  if (!name) return;
+  const image = powerupMinoPatterns.get(name);
+  if (image) {
+    ctx.drawImage(image, x + inset, y + inset, size - inset * 2, size - inset * 2);
+  } else {
+    ctx.fillStyle = "#fff7a6";
+    ctx.font = `bold ${Math.max(9, size * .62)}px Arial`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("★", x + size / 2, y + size / 2);
+  }
+}
+
 
 function drawCell(ctx, x, y, size, color, gap = 2, pattern = minoPattern) {
   ctx.fillStyle = color;
@@ -201,9 +249,9 @@ function drawBoard() {
       context.arc((x+.5)*cw,(y+.5)*ch,cw*.24,0,Math.PI*2); context.fill();
       context.strokeStyle="#fff1a2"; context.lineWidth=1; context.stroke();
     }
-    if (visual.powerupBoard[BUFFER_ROWS+y]?.[x]) {
-      context.fillStyle="#ffb21d"; context.font="bold 10px Arial"; context.textAlign="center"; context.textBaseline="middle";
-      context.fillText("★",(x+.5)*cw,(y+.5)*ch);
+    const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
+    if (boardPowerup) {
+      drawPowerupMino(context, boardPowerup, x * cw, y * ch, Math.min(cw, ch), 1);
     }
   }));
 
@@ -252,8 +300,7 @@ function drawBoard() {
           top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
         }, 2, minoPatterns.get(piece.color) || null);
         if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
-          context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
-          context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
+          drawPowerupMino(context, piece.powerup, (piece.x + x) * cw, screenY * ch, Math.min(cw, ch), 2);
         }
       }
     }));
@@ -271,6 +318,9 @@ function drawMini(ctx, canvas, piece) {
       left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
       top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
     }, 1, minoPatterns.get(piece.color) || null);
+    if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
+      drawPowerupMino(ctx, piece.powerup, x0 + x * cell, y0 + y * cell, cell, 1);
+    }
   }));
 }
 function placementKey(option) {
