@@ -359,7 +359,11 @@ export class GameEngine {
     if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     const cleared = this.clearLines();
-    this.applyScore(cleared, spin);\n    this.lastLockEvent = {\n      spin, cleared, toppedOut,\n      allClear: this.board.every(row => row.every(cell => !cell))\n    };
+    this.applyScore(cleared, spin);
+    this.lastLockEvent = {
+      spin, cleared, toppedOut,
+      allClear: this.board.every(row => row.every(cell => !cell))
+    };
 
     // The clock may expire while a piece is traveling or falling. Let that
     // piece finish and score, then end the round before spawning another.
