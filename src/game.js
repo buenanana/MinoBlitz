@@ -134,6 +134,7 @@ export class GameEngine {
     this.finisherPoints = 0;
     this.pendingTriggeredPowerups = [];
     this.powerupQueue = [];
+    this.starfallImpactPending = false;
     this.powerupQueueDelay = 0;
     this.powerupBusy = false;
     this.amplifierNext = false;
@@ -1574,17 +1575,11 @@ export class GameEngine {
         this.powerupBoard = landed.powerupBoard.map(row => [...row]);
         this.score += filledCells * 20;
 
-        // Resolve the impact after the formation has visibly landed. Any
-        // cleared marker powerups are queued by the normal line-clear path.
-        const cleared = this.clearLines();
-        this.applyScore(cleared, null);
-        this.queueTriggeredPowerups(this.pendingTriggeredPowerups.splice(0));
-        this.cascadeGravity({ initialCascadeClears: cleared });
-        const cascadeOffset = fallFrames.length;
-        this.cascadeFrames = [...fallFrames, ...this.cascadeFrames];
-        this.cascadeSoundEvents = this.cascadeSoundEvents.map(event => ({
-          ...event, frame: event.frame + cascadeOffset
-        }));
+        // Play the entire authored fall first. Line clearing and powerup
+        // collection happen only after the last fall frame has been shown.
+        this.cascadeFrames = fallFrames;
+        this.cascadeSoundEvents = [];
+        this.starfallImpactPending = true;
       } else {
         const landed = placeMapAt(startY);
         this.board = landed.board;
@@ -1611,6 +1606,16 @@ export class GameEngine {
       this.score += dropped*35; this.cascadeGravity();
     }
     recordFinisherPoints();
+  }
+
+  resolveStarfallImpact() {
+    if (!this.starfallImpactPending) return;
+    this.starfallImpactPending = false;
+    const cleared = this.clearLines();
+    this.applyScore(cleared, null);
+    const triggered = this.pendingTriggeredPowerups.splice(0);
+    this.queueTriggeredPowerups(triggered);
+    this.cascadeGravity({ initialCascadeClears: cleared });
   }
 
   resolveLastHurrahBoard() {
