@@ -737,8 +737,9 @@ export class GameEngine {
       this.timeLeft += 5; this.timeExpired = false;
     } else if (name === "Magnet") {
       for (let y = 0; y < BOARD_HEIGHT; y++) {
-        const cells = this.board[y].map((block,x)=>({block,coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x]})).filter(cell=>cell.block);
+        const cells = this.board[y].map((block,x)=>({block,id:this.pieceIdBoard[y][x],coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x]})).filter(cell=>cell.block);
         this.board[y] = [...cells.map(cell=>cell.block), ...Array(BOARD_WIDTH-cells.length).fill(null)];
+        this.pieceIdBoard[y] = [...cells.map(cell=>cell.id), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.coinBoard[y] = [...cells.map(cell=>cell.coin), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.powerupBoard[y] = [...cells.map(cell=>cell.powerup), ...Array(BOARD_WIDTH-cells.length).fill(null)];
       }
@@ -850,8 +851,8 @@ export class GameEngine {
     if (name === "Inversion") {
       let changed = 0;
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
-        if (this.board[y][x]) this.board[y][x] = null;
-        else { this.board[y][x] = "#64df83"; changed++; }
+        if (this.board[y][x]) { this.board[y][x] = null; this.pieceIdBoard[y][x] = null; }
+        else { this.board[y][x] = "#64df83"; this.pieceIdBoard[y][x] = this.nextPieceId++; changed++; }
       }
       this.score += changed * 15;
       this.applyScore(this.clearLines(), null);
