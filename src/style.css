@@ -976,16 +976,3 @@ body.reduced-flashing .game-score-text {
 @media (prefers-reduced-motion:reduce) { .round-intro-time,.round-intro-countdown { transition-duration:.01ms; } }
 
 
-/* Temporary Super Seven scoring verification readout. */
-.super-seven-debug {
-  margin: 6px auto 0;
-  max-width: 100%;
-  padding: 6px 8px;
-  border: 1px solid rgba(255, 220, 120, .55);
-  background: rgba(12, 20, 42, .94);
-  color: #fff0ad;
-  font: 700 10px/1.45 var(--font-display, Arial), sans-serif;
-  text-align: center;
-  white-space: pre-line;
-  overflow-wrap: anywhere;
-}
