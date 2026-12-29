@@ -646,6 +646,10 @@ export class GameEngine {
   update(deltaSeconds) {
     if (this.gameOver || this.paused) return;
     this.updateTimer(deltaSeconds);
+    if (this.timeExpired) {
+      this.gameOver = true;
+      return;
+    }
 
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
