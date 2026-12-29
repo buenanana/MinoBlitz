@@ -588,3 +588,42 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .selected-slot { display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px; }
 .selected-slot .powerup-icon { width:42px;height:42px; }
 .powerup-placeholder .powerup-icon { width:100%;height:100%; }
+
+
+/* Independent Blitz-style callouts: action, multiplier and score never share a lane. */
+.board-frame { position: relative; }
+.action-text-layer { position: absolute; inset: 0; z-index: 5; overflow: hidden; pointer-events: none; text-align: center; }
+.action-text-layer > div {
+  position: absolute; left: 3%; right: 3%; opacity: 0;
+  color: #fff; font-family: var(--font-display); font-weight: 1000;
+  line-height: 1; text-transform: uppercase; white-space: nowrap;
+  -webkit-text-stroke: 1px #173c72; paint-order: stroke fill;
+  text-shadow: 0 3px 0 #10264e, 0 0 12px #52bfff;
+}
+.game-action-text { top: 25%; font-size: clamp(22px, 7vw, 38px); }
+.game-multiplier-text { top: 43%; font-size: clamp(24px, 7vw, 40px); color: #fff2a1 !important; -webkit-text-stroke-color: #86500d !important; text-shadow: 0 3px 0 #713d0b, 0 0 14px #ffc43e !important; }
+.game-score-text { top: 61%; font-size: clamp(18px, 5.5vw, 30px); color: #aaffc1 !important; -webkit-text-stroke-color: #145c36 !important; text-shadow: 0 3px 0 #10472b, 0 0 12px #39ff8b !important; }
+.action-pop { animation: blitz-action-pop 1.25s cubic-bezier(.15,.8,.2,1) both; }
+.multiplier-pop { animation: blitz-multiplier-pop 1.15s cubic-bezier(.15,.8,.2,1) both; }
+.score-pop { animation: blitz-score-pop 1.05s cubic-bezier(.15,.8,.2,1) both; }
+@keyframes blitz-action-pop {
+  0% { opacity: 0; transform: translateY(14px) scale(.65); }
+  16% { opacity: 1; transform: translateY(-3px) scale(1.12); }
+  28% { transform: translateY(0) scale(1); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-20px) scale(1.04); }
+}
+@keyframes blitz-multiplier-pop {
+  0% { opacity: 0; transform: scale(.55) rotate(-5deg); }
+  20% { opacity: 1; transform: scale(1.2) rotate(2deg); }
+  34% { transform: scale(1) rotate(0); }
+  78% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-16px) scale(1.08); }
+}
+@keyframes blitz-score-pop {
+  0% { opacity: 0; transform: translateY(12px) scale(.7); }
+  18% { opacity: 1; transform: translateY(-2px) scale(1.1); }
+  32% { transform: translateY(0) scale(1); }
+  76% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-18px) scale(1.02); }
+}
