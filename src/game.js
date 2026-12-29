@@ -411,7 +411,10 @@ export class GameEngine {
     piece.pieceId = lockedPieceId;
     let minY = BOARD_HEIGHT;
     let toppedOut = false;
-    let powerupMinoPlaced = false;
+    // A special tetromino is special as a whole: every mino carries the
+    // same power-up or coin marker. Keep the existing per-mino coin chance's
+    // approximate overall odds when converting it to a per-piece roll.
+    const isCoinPiece = !piece.powerup && Math.random() < (1 - Math.pow(0.975, 4));
 
     for (let row = 0; row < piece.shape.length; row++) {
       for (let col = 0; col < piece.shape[row].length; col++) {
@@ -427,11 +430,8 @@ export class GameEngine {
 
         this.board[y][x] = piece.color;
         this.pieceIdBoard[y][x] = lockedPieceId;
-        if (piece.powerup && !powerupMinoPlaced) {
-          this.powerupBoard[y][x] = piece.powerup;
-          powerupMinoPlaced = true;
-        }
-        if (Math.random() < 0.025 && !this.coinBoard[y][x]) this.coinBoard[y][x] = true;
+        if (piece.powerup) this.powerupBoard[y][x] = piece.powerup;
+        if (isCoinPiece) this.coinBoard[y][x] = true;
         minY = Math.min(minY, y);
       }
     }
@@ -726,6 +726,9 @@ export class GameEngine {
     let cleared = 0;
     const clearedRowsForAnimation = [];
     let clearedFrenzyRows = 0;
+    let clearedCoinMinos = 0;
+    const collectedPowerupPieces = new Map();
+    const consumedSpecialPieceIds = new Set();
     const clearedFrenzyRowIds = new Set();
     const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [];
     const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
@@ -748,14 +751,35 @@ export class GameEngine {
             }
           }
         }
-        for (const name of this.powerupBoard[y]) if (name && !this.pendingTriggeredPowerups.includes(name)) this.pendingTriggeredPowerups.push(name);
-        for (const coin of this.coinBoard[y]) if (coin) { this.coins++; this.score += 50; }
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          const pieceId = this.pieceIdBoard[y][x];
+          const powerup = this.powerupBoard[y][x];
+          if (powerup) {
+            if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
+            else this.pendingTriggeredPowerups.push(powerup);
+          }
+          if (this.coinBoard[y][x]) {
+            clearedCoinMinos++;
+            if (pieceId != null) consumedSpecialPieceIds.add(pieceId);
+          }
+          if (powerup && pieceId != null) consumedSpecialPieceIds.add(pieceId);
+        }
       } else {
         nextBoard.push(this.board[y]);
         nextIds.push(this.pieceIdBoard[y]);
         nextCoins.push(this.coinBoard[y]);
         nextPowerups.push(this.powerupBoard[y]);
       }
+    }
+    if (cleared > 0 && clearedCoinMinos > 0) {
+      const coinMultiplier = [0, 2, 3, 4, 6][Math.min(cleared, 4)] || 8;
+      const awardedCoins = clearedCoinMinos * 10 * coinMultiplier;
+      this.coins += awardedCoins;
+      this.score += awardedCoins;
+    }
+    for (const [pieceId, name] of collectedPowerupPieces) {
+      this.pendingTriggeredPowerups.push(name);
+      consumedSpecialPieceIds.add(pieceId);
     }
     if (clearedRowsForAnimation.length) this.preClearPieceIdBoardForAnimation = preClearPieceIdBoard;
     this.clearedLineAnimations.push(...clearedRowsForAnimation);
@@ -765,6 +789,18 @@ export class GameEngine {
       this.pieceIdBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
+    }
+    // Collecting any part of a special piece consumes its special status.
+    // Its surviving cells remain on the board as ordinary minos.
+    if (consumedSpecialPieceIds.size) {
+      for (let y = 0; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (consumedSpecialPieceIds.has(this.pieceIdBoard[y][x])) {
+            this.coinBoard[y][x] = false;
+            this.powerupBoard[y][x] = null;
+          }
+        }
+      }
     }
     for (const id of clearedFrenzyRowIds) this.frenzyRowIds.delete(id);
     // Keep five Frenzy rows in circulation. Each cleared Frenzy row is
@@ -816,7 +852,11 @@ export class GameEngine {
     if (!pieceIds?.size) return;
     for (let y = 0; y < BOARD_HEIGHT; y++) {
       for (let x = 0; x < BOARD_WIDTH; x++) {
-        if (this.board[y][x] && pieceIds.has(this.pieceIdBoard[y][x])) {
+        const pieceId = this.pieceIdBoard[y][x];
+        // Keep special tetromino identity intact until its collectible is
+        // consumed. Ordinary pieces still split into individual Frenzy minos.
+        if (this.board[y][x] && pieceIds.has(pieceId) &&
+            !this.coinBoard[y][x] && !this.powerupBoard[y][x]) {
           this.pieceIdBoard[y][x] = this.nextPieceId++;
         }
       }
