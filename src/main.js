@@ -151,55 +151,57 @@ function drawBoard() {
     }
   }));
 
-  const piece = game.currentPiece;
-  let ghostY = piece.y;
-  while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
-
-  // Draw each placement as one connected silhouette. Shared cell edges
-  // are not outlined, so every tetromino reads as a single ghost piece.
-  placementOptions.forEach((option, index) => {
-    const selected = index === selectedPlacement;
-    const fill = selected ? "rgba(255,210,90,.28)" : "rgba(100,220,255,.2)";
-    const edge = selected ? "#ffe17a" : "rgba(120,235,255,.98)";
-    option.shape.forEach((row,y) => row.forEach((filled,x) => {
-      const sy = option.y + y - BUFFER_ROWS;
-      if (!filled || sy < 0 || sy >= BOARD_VISIBLE_HEIGHT) return;
-      const gx = option.x + x, left = gx * cw, top = sy * ch;
-      context.fillStyle = fill;
-      context.fillRect(left + 1, top + 1, cw - 2, ch - 2);
-      context.strokeStyle = edge;
-      context.lineWidth = selected ? 2.5 : 2;
-      context.beginPath();
-      if (!option.shape[y][x-1]) { context.moveTo(left+1,top+1); context.lineTo(left+1,top+ch-1); }
-      if (!option.shape[y][x+1]) { context.moveTo(left+cw-1,top+1); context.lineTo(left+cw-1,top+ch-1); }
-      if (!option.shape[y-1]?.[x]) { context.moveTo(left+1,top+1); context.lineTo(left+cw-1,top+1); }
-      if (!option.shape[y+1]?.[x]) { context.moveTo(left+1,top+ch-1); context.lineTo(left+cw-1,top+ch-1); }
-      context.stroke();
-    }));
-    const firstRow = option.shape.findIndex(row => row.some(Boolean));
-    const firstCol = option.shape[firstRow].findIndex(Boolean);
-    const lx = option.x + firstCol, ly = option.y + firstRow - BUFFER_ROWS;
-    if (ly >= 0 && ly < BOARD_VISIBLE_HEIGHT) {
-      context.fillStyle = selected ? "#ffe17a" : "#fff";
-      context.font = "bold 12px Arial";
-      context.textAlign = "center";
-      context.textBaseline = "middle";
-      context.fillText(String(index+1), (lx+.5)*cw, (ly+.5)*ch);
-    }
-  });
-  piece.shape.forEach((row, y) => row.forEach((filled, x) => {
-    const screenY = piece.y + y - BUFFER_ROWS;
-    if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
-      drawConnectedCell(context, (piece.x + x) * cw, screenY * ch, cw, ch, piece.color, {
-        left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
-        top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
-      });
-      if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
-        context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
-        context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
+  if (!cascadeAnimationActive) {
+    const piece = game.currentPiece;
+    let ghostY = piece.y;
+    while (!game.collides(piece, 0, ghostY - piece.y + 1)) ghostY++;
+  
+    // Draw each placement as one connected silhouette. Shared cell edges
+    // are not outlined, so every tetromino reads as a single ghost piece.
+    placementOptions.forEach((option, index) => {
+      const selected = index === selectedPlacement;
+      const fill = selected ? "rgba(255,210,90,.28)" : "rgba(100,220,255,.2)";
+      const edge = selected ? "#ffe17a" : "rgba(120,235,255,.98)";
+      option.shape.forEach((row,y) => row.forEach((filled,x) => {
+        const sy = option.y + y - BUFFER_ROWS;
+        if (!filled || sy < 0 || sy >= BOARD_VISIBLE_HEIGHT) return;
+        const gx = option.x + x, left = gx * cw, top = sy * ch;
+        context.fillStyle = fill;
+        context.fillRect(left + 1, top + 1, cw - 2, ch - 2);
+        context.strokeStyle = edge;
+        context.lineWidth = selected ? 2.5 : 2;
+        context.beginPath();
+        if (!option.shape[y][x-1]) { context.moveTo(left+1,top+1); context.lineTo(left+1,top+ch-1); }
+        if (!option.shape[y][x+1]) { context.moveTo(left+cw-1,top+1); context.lineTo(left+cw-1,top+ch-1); }
+        if (!option.shape[y-1]?.[x]) { context.moveTo(left+1,top+1); context.lineTo(left+cw-1,top+1); }
+        if (!option.shape[y+1]?.[x]) { context.moveTo(left+1,top+ch-1); context.lineTo(left+cw-1,top+ch-1); }
+        context.stroke();
+      }));
+      const firstRow = option.shape.findIndex(row => row.some(Boolean));
+      const firstCol = option.shape[firstRow].findIndex(Boolean);
+      const lx = option.x + firstCol, ly = option.y + firstRow - BUFFER_ROWS;
+      if (ly >= 0 && ly < BOARD_VISIBLE_HEIGHT) {
+        context.fillStyle = selected ? "#ffe17a" : "#fff";
+        context.font = "bold 12px Arial";
+        context.textAlign = "center";
+        context.textBaseline = "middle";
+        context.fillText(String(index+1), (lx+.5)*cw, (ly+.5)*ch);
       }
-    }
-  }));
+    });
+    piece.shape.forEach((row, y) => row.forEach((filled, x) => {
+      const screenY = piece.y + y - BUFFER_ROWS;
+      if (filled && screenY >= 0 && screenY < BOARD_VISIBLE_HEIGHT) {
+        drawConnectedCell(context, (piece.x + x) * cw, screenY * ch, cw, ch, piece.color, {
+          left: Boolean(row[x - 1]), right: Boolean(row[x + 1]),
+          top: Boolean(piece.shape[y - 1]?.[x]), bottom: Boolean(piece.shape[y + 1]?.[x])
+        });
+        if (piece.powerup && x === row.findIndex(Boolean) && y === piece.shape.findIndex(line => line.some(Boolean))) {
+          context.fillStyle="#fff7a6"; context.font="bold 11px Arial"; context.textAlign="center"; context.textBaseline="middle";
+          context.fillText("★",(piece.x+x+.5)*cw,(screenY+.5)*ch);
+        }
+      }
+    }));
+  }
 }
 function drawMini(ctx, canvas, piece) {
   ctx.clearRect(0, 0, canvas.width, canvas.height);
