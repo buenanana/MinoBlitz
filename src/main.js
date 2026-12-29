@@ -25,15 +25,15 @@ const game = new GameEngine();
 
 const BEST_SCORE_KEY = "stack-blitz-best-score";
 const SETTINGS_KEY = "stack-blitz-settings";
-const ACTIONS = ["place1", "place2", "place3", "place4", "place5", "place6", "hold", "cycle", "pause"];
-const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", place5:"5", place6:"6", hold:"c", cycle:"x", pause:"Escape" };
+const ACTIONS = ["place1", "place2", "place3", "place4", "hold", "cycle", "pause"];
+const DEFAULT_KEYS = { place1:"1", place2:"2", place3:"3", place4:"4", hold:"c", cycle:"x", pause:"Escape" };
 
 function defaultSettings() {
-  return { keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4","place5","place6"] };
+  return { keys:{...DEFAULT_KEYS}, touch:["place1","place2","place3","place4"] };
 }
 let settings = { ...defaultSettings(), ...(JSON.parse(localStorage.getItem(SETTINGS_KEY) || "null") || {}) };
 settings.keys = { ...DEFAULT_KEYS, ...(settings.keys || {}) };
-settings.touch = Array.isArray(settings.touch) ? settings.touch : ["place1","place2","place3","place4","place5","place6"];
+settings.touch = Array.isArray(settings.touch) ? settings.touch : ["place1","place2","place3","place4"];
 
 
 let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
@@ -160,7 +160,7 @@ function preparePlacementDiscovery() {
   showNextPlacementBatch(false);
 }
 
-// Display up to six positions that have not appeared in this pass yet.
+// Display up to four positions that have not appeared in this pass yet.
 function showNextPlacementBatch(wrapWhenFinished = true) {
   let unseen = allPlacementOptions.filter(option => !seenPlacementKeys.has(placementKey(option)));
   if (!unseen.length && wrapWhenFinished && allPlacementOptions.length) {
@@ -168,30 +168,27 @@ function showNextPlacementBatch(wrapWhenFinished = true) {
     unseen = allPlacementOptions;
   }
 
-  // Greedy diversity selection: retain strong scores while avoiding options
-  // that occupy almost the same columns or repeat the same orientation.
+  // Pick up to four high-scoring ghost placements whose cells do not overlap.
+  // If four mutually separate placements do not exist, show fewer rather than overlap them.
   const chosen = [];
   const remaining = [...unseen].sort((a,b) => b.score - a.score);
-  const zones = option => {
+  const occupiedCells = new Set();
+  const cellsFor = option => {
     const cells = [];
     option.shape.forEach((row,y) => row.forEach((filled,x) => {
-      if (filled) cells.push(option.x + x);
+      if (filled) cells.push(`${option.x+x},${option.y+y}`);
     }));
-    const center = cells.reduce((sum,x) => sum + x, 0) / Math.max(1,cells.length);
-    return Math.min(2, Math.floor(center / (BOARD_WIDTH / 3)));
+    return cells;
   };
-  const isDistinct = (candidate, selected) => selected.every(existing => {
-    const sameZone = zones(candidate) === zones(existing);
-    const sameRotation = candidate.rotation === existing.rotation;
-    const centerDistance = Math.abs(candidate.x - existing.x);
-    return !(sameZone && sameRotation && centerDistance <= 1);
-  });
 
-  while (remaining.length && chosen.length < 6) {
-    let bestIndex = remaining.findIndex(option => isDistinct(option, chosen));
-    if (bestIndex < 0) bestIndex = 0;
+  while (remaining.length && chosen.length < 4) {
+    const bestIndex = remaining.findIndex(option =>
+      cellsFor(option).every(cell => !occupiedCells.has(cell))
+    );
+    if (bestIndex < 0) break;
     const [best] = remaining.splice(bestIndex,1);
     chosen.push(best);
+    cellsFor(best).forEach(cell => occupiedCells.add(cell));
   }
 
   placementOptions = chosen;
@@ -331,7 +328,7 @@ function renderSettings() {
   });
 
 }
-const actionLabels = { hold:"Hold piece", cycle:"Cycle placements", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", place5:"Placement 5", place6:"Placement 6", pause:"Pause" };
+const actionLabels = { hold:"Hold piece", cycle:"Cycle placements", place1:"Placement 1", place2:"Placement 2", place3:"Placement 3", place4:"Placement 4", pause:"Pause" };
 function displayKey(key) {
   if (key === " ") return "Space";
   if (key.startsWith("Arrow")) return key.replace("Arrow", "");
