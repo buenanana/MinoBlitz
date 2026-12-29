@@ -102,6 +102,7 @@ const MINO_TEXTURES = {
   "#b36bff": "mino-purple.png",
   "#64df83": "mino-green.png",
   "#ff647c": "mino-red.png",
+  "#e74c3c": "mino-red.png", // Frenzy rows become this red when Frenzy ends.
   "#568bff": "mino-blue.png",
   "#ff9b45": "mino-orange.png"
 };
