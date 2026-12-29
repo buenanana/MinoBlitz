@@ -994,7 +994,8 @@ function gameLoop(timestamp) {
     const activeCascadeFrame = cascadeFrames[cascadeFrameIndex];
     const frameDuration = activeCascadeFrame?.clearedRows?.length
       ? 0.5
-      : game.superSevenAnimation ? 0.018 : 0.065;
+      : game.superSevenAnimation ? 0.018
+      : lastHurrahPhase === "starfall" ? 0.04 : 0.065;
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
@@ -1017,21 +1018,28 @@ function gameLoop(timestamp) {
         cascadeAnimationActive = false;
         cascadeFrames = [];
         game.cascadeFrames = [];
-        // Always flush deferred Super Seven points at cascade completion.
-        // The scoring method is idempotent, so this is safe for ordinary cascades too.
-        game.completeSuperSevenScoring();
-        game.superSevenAnimation = false;
-        game.superSevenSoundEvents = [];
-        game.cascadeSoundEvents = [];
-        if (game.powerupBusy) game.powerupBusy = false;
-        if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
-        placementPiece = null;
-        placementBoardSignature = null;
-        placementOptions = [];
-        allPlacementOptions = [];
-        horizontalDirection = 0;
-        horizontalCharge = 0;
-        repeatClock = 0;
+        if (game.starfallImpactPending) {
+          // The map has now fully landed. Resolve its full rows and collected
+          // powerups as a second animation phase, never during the fall.
+          game.resolveStarfallImpact();
+          render();
+        } else {
+          // Always flush deferred Super Seven points at cascade completion.
+          // The scoring method is idempotent, so this is safe for ordinary cascades too.
+          game.completeSuperSevenScoring();
+          game.superSevenAnimation = false;
+          game.superSevenSoundEvents = [];
+          game.cascadeSoundEvents = [];
+          if (game.powerupBusy) game.powerupBusy = false;
+          if (!lastHurrahFinishPending) game.recoverBlockedSpawn();
+          placementPiece = null;
+          placementBoardSignature = null;
+          placementOptions = [];
+          allPlacementOptions = [];
+          horizontalDirection = 0;
+          horizontalCharge = 0;
+          repeatClock = 0;
+        }
       }
     }
     if (!cascadeAnimationActive && lastHurrahFinishPending) {
