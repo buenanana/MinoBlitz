@@ -1,7 +1,16 @@
 import { defineConfig } from "vite";
+import { resolve } from "node:path";
 
 // EDIT: GitHub Pages needs the repository name in the base path.
-// If the repository is renamed, update this value.
+// Both pages are explicit build entries so credits.html is included in dist.
 export default defineConfig({
-  base: "/StackBlitz/"
+  base: "/StackBlitz/",
+  build: {
+    rollupOptions: {
+      input: {
+        main: resolve(__dirname, "index.html"),
+        credits: resolve(__dirname, "credits.html")
+      }
+    }
+  }
 });
