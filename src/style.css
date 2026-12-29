@@ -921,3 +921,43 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
     animation-duration: .18s;
   }
 }
+
+
+/* Settings controls for audio and visual comfort. */
+.settings-toggle {
+  display: flex !important;
+  grid-template-columns: 1fr auto !important;
+  align-items: center;
+  gap: 12px;
+}
+.settings-toggle input[type="checkbox"] {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--gold);
+}
+.settings-section input[type="range"] {
+  min-height: 24px;
+  cursor: pointer;
+}
+body.reduced-flashing .last-hurrah-banner,
+body.reduced-flashing #game-canvas.finisher-impact,
+body.reduced-flashing .game-action-text,
+body.reduced-flashing .game-multiplier-text,
+body.reduced-flashing .game-score-text {
+  animation: none !important;
+}
+body.reduced-flashing .last-hurrah-banner {
+  opacity: 1;
+  transform: translate(-50%,-50%);
+}
+body.reduced-flashing #game-canvas.finisher-impact {
+  filter: none;
+  transform: none;
+}
+body.reduced-flashing .game-action-text,
+body.reduced-flashing .game-multiplier-text,
+body.reduced-flashing .game-score-text {
+  opacity: 1;
+  transform: none;
+}
