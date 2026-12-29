@@ -361,7 +361,7 @@ export class GameEngine {
     }
 
     // Top-out is a setback: erase the top five visible rows and continue.
-    if (maxY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
+    if (minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     const cleared = this.clearLines();
     this.applyScore(cleared, spin);
@@ -378,32 +378,83 @@ export class GameEngine {
   }
 
   getPlacementOptions(limit = PLACEMENT_LIMIT) {
-    const start = { x:this.currentPiece.x, y:this.currentPiece.y, rotation:this.currentPiece.rotation, shape:copyShape(this.currentPiece.shape), path:[] };
-    const queue = [start], seen = new Set([start.x + ',' + start.y + ',' + start.rotation]), options = [], found = new Set();
-    const key = p => p.x + ',' + p.y + ',' + p.rotation;
-    while (queue.length && options.length < limit) {
+    const start = {
+      x: this.currentPiece.x, y: this.currentPiece.y,
+      rotation: this.currentPiece.rotation,
+      shape: copyShape(this.currentPiece.shape), path: []
+    };
+    const queue = [start];
+    const seen = new Set([`${start.x},${start.y},${start.rotation}`]);
+    const landings = new Map();
+    const key = p => `${p.x},${p.rotation}`;
+
+    // Explore every reachable position, including rotations and SRS kicks.
+    while (queue.length) {
       const p = queue.shift();
       const probe = { ...this.currentPiece, x:p.x, y:p.y, rotation:p.rotation, shape:p.shape };
+
       if (this.collides(probe, 0, 1)) {
-        if (!found.has(key(p))) { found.add(key(p)); options.push({ x:p.x, y:p.y, rotation:p.rotation, shape:copyShape(p.shape), path:p.path }); }
+        const landingKey = key(p);
+        if (!landings.has(landingKey)) {
+          landings.set(landingKey, {
+            x:p.x, y:p.y, rotation:p.rotation,
+            shape:copyShape(p.shape), path:p.path
+          });
+        }
         continue;
       }
-      const moves = [{a:'left',dx:-1,dy:0},{a:'right',dx:1,dy:0},{a:'down',dx:0,dy:1},{a:'cw',rot:1},{a:'ccw',rot:-1}];
-      for (const m of moves) {
-        const n = { ...probe, shape:copyShape(p.shape) };
-        if (m.rot) {
-          if (n.name === 'O') continue;
-          const from=n.rotation, to=(from+(m.rot===1?1:3))%4, shape=rotateMatrix(n.shape,m.rot);
-          const table=n.name==='I'?I_KICKS:JLSTZ_KICKS, kicks=table[from+'>'+to];
-          let ok=false;
-          for (const kick of kicks) { const dx=kick[0], dy=-kick[1]; if (!this.collides(n,dx,dy,shape)) { n.x+=dx; n.y+=dy; n.shape=shape; n.rotation=to; ok=true; break; } }
-          if (!ok) continue;
-        } else { if (this.collides(n,m.dx,m.dy)) continue; n.x+=m.dx; n.y+=m.dy; }
-        const k=key(n); if (seen.has(k)) continue; seen.add(k);
-        queue.push({x:n.x,y:n.y,rotation:n.rotation,shape:n.shape,path:p.path.concat(m.a)});
+
+      const moves = [
+        {a:"left",dx:-1,dy:0}, {a:"right",dx:1,dy:0},
+        {a:"down",dx:0,dy:1}, {a:"cw",rot:1}, {a:"ccw",rot:-1}
+      ];
+
+      for (const move of moves) {
+        const next = { ...probe, shape:copyShape(p.shape) };
+        if (move.rot) {
+          if (next.name === "O") continue;
+          const from = next.rotation;
+          const to = (from + (move.rot === 1 ? 1 : 3)) % 4;
+          const rotated = rotateMatrix(next.shape, move.rot);
+          const table = next.name === "I" ? I_KICKS : JLSTZ_KICKS;
+          let valid = false;
+
+          for (const [dx, up] of table[`${from}>${to}`]) {
+            const dy = -up;
+            if (!this.collides(next, dx, dy, rotated)) {
+              next.x += dx; next.y += dy; next.shape = rotated;
+              next.rotation = to; valid = true; break;
+            }
+          }
+          if (!valid) continue;
+        } else {
+          if (this.collides(next, move.dx, move.dy)) continue;
+          next.x += move.dx; next.y += move.dy;
+        }
+
+        const stateKey = `${next.x},${next.y},${next.rotation}`;
+        if (seen.has(stateKey)) continue;
+        seen.add(stateKey);
+        queue.push({
+          x:next.x, y:next.y, rotation:next.rotation,
+          shape:next.shape, path:p.path.concat(move.a)
+        });
       }
     }
-    return options;
+
+    // Sort by horizontal position, then rotation. Pick evenly spaced choices
+    // so previews cover the available width instead of clustering at spawn.
+    const candidates = [...landings.values()].sort((a,b) =>
+      a.x - b.x || a.rotation - b.rotation
+    );
+    if (candidates.length <= limit) return candidates;
+
+    const selected = [];
+    for (let i = 0; i < limit; i++) {
+      const index = Math.round(i * (candidates.length - 1) / (limit - 1));
+      selected.push(candidates[index]);
+    }
+    return selected;
   }
 
   applyScore(cleared, spin) {
