@@ -42,7 +42,6 @@ body.frenzy-mode {
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 [hidden] { display: none !important; }
-}
 
 .app-shell { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; }
 .screen {
