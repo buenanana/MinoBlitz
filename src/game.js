@@ -528,7 +528,7 @@ export class GameEngine {
 
     // Automatic gravity is fixed game pacing, not a configurable setting.
     this.dropTimer += deltaSeconds;
-    const automaticFallInterval = 1;
+    const automaticFallInterval = 2;
     const interval = softDropActive
       ? automaticFallInterval / Math.max(1, softDropFactor)
       : automaticFallInterval;
