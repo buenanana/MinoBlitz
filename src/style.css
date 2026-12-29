@@ -30,14 +30,15 @@ body {
   min-height: 100vh;
   min-height: 100dvh;
   color: var(--white);
-  background:
-    radial-gradient(ellipse at 12% 12%, rgba(52, 88, 180, .28), transparent 38%),
-    radial-gradient(ellipse at 88% 80%, rgba(111, 40, 173, .2), transparent 42%),
-    linear-gradient(145deg, #101b3c, var(--night) 58%, #17102e);
-}
+  background-image: url("../assets/OriginalGameBackgroundBlue.png");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
 button { font: inherit; cursor: pointer; touch-action: manipulation; }
 button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 [hidden] { display: none !important; }
+}
 
 .app-shell { position: relative; min-height: 100vh; min-height: 100dvh; overflow: hidden; }
 .screen {
