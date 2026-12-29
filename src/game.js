@@ -1,5 +1,6 @@
 // STACK BLITZ GAME ENGINE
 import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
+import giftingTreeMap from "../assets/finisher-maps/giftingtree.json";
 // Game rules live here. Visual styling belongs in style.css and index.html.
 
 export const BOARD_WIDTH = 10;
@@ -1453,42 +1454,49 @@ export class GameEngine {
       recordFinisherPoints();
       return;
     }
-    if (name === "Gifting Tree" || name === "Starfall") {
-      const tree = ["....#.....","...###....","..#####...","...###....",".#######..","..#####...","#########.","....#.....","....#....."];
-      const star = ["....##....","...####...","..######..","##########",".#########","..#######.","...#####..","....###...",".....#...."];
-      const pattern = name === "Gifting Tree" ? tree : star;
-      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) { this.board[y].fill(null); this.pieceIdBoard[y].fill(null); this.coinBoard[y].fill(null); this.powerupBoard[y].fill(null); }
-      const start = BOARD_HEIGHT-pattern.length;
-      pattern.forEach((row,py) => [...row].forEach((cell,x) => { if(cell==="#") { this.board[start+py][x] = name==="Gifting Tree" ? "#69df78" : "#ffe17a"; this.pieceIdBoard[start+py][x] = 0; } }));
-      this.score += pattern.join("").replace(/\./g,"").length * 20;
-      this.cascadeGravity();
-      recordFinisherPoints();
-      return;
-    }
-    if (name === "Birthday Cake") {
-      // Use the authored JSON grid exactly, anchored to the bottom of the visible board.
+    if (name === "Gifting Tree" || name === "Birthday Cake") {
+      // Both map finishers use the same authored-grid and power-up reveal flow.
+      // Their maps are anchored to the bottom of the visible board, leaving the
+      // hidden 20-row buffer clear for the existing Last Hurrah sequence.
       for (let y = 0; y < BOARD_HEIGHT; y++) {
         this.board[y].fill(null);
         this.pieceIdBoard[y].fill(null);
         this.coinBoard[y].fill(null);
         this.powerupBoard[y].fill(null);
       }
-      const grid = birthdayCakeMap.grid;
+      const map = name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
+      const grid = map.grid;
       const startY = BOARD_HEIGHT - grid.length;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
         : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+      const colors = name === "Gifting Tree"
+        ? { G: "#64df83", Y: "#ffd34e", O: "#ff9b45", "#": "#64df83" }
+        : { O: "#ff9b45", W: "#f5f5f5", R: "#ff647c", "#": "#b36bff" };
       grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
         if (cell === "." || !cell) return;
         const y = startY + mapY;
+        this.board[y][x] = colors[cell] || null;
         if (cell === "#") {
-          this.board[y][x] = "#b36bff";
           this.powerupBoard[y][x] = availablePowerups[Math.floor(Math.random() * availablePowerups.length)];
-        } else {
-          this.board[y][x] = cell === "O" ? "#ff9b45" : cell === "W" ? "#f5f5f5" : "#ff647c";
         }
         this.pieceIdBoard[y][x] = 0;
       }));
+      recordFinisherPoints();
+      return;
+    }
+    if (name === "Starfall") {
+      const star = ["....##....","...####...","..######..","##########",".#########","..#######.","...#####..","....###...",".....#...."];
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) { this.board[y].fill(null); this.pieceIdBoard[y].fill(null); this.coinBoard[y].fill(null); this.powerupBoard[y].fill(null); }
+      const start = BOARD_HEIGHT - star.length;
+      star.forEach((row, py) => [...row].forEach((cell, x) => {
+        if (cell === "#") {
+          this.board[start + py][x] = "#ffe17a";
+          this.pieceIdBoard[start + py][x] = 0;
+        }
+      }));
+      this.score += star.join("").replace(/\./g, "").length * 20;
+      this.cascadeGravity();
       recordFinisherPoints();
       return;
     }
