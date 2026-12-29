@@ -116,6 +116,7 @@ export class GameEngine {
     this.frenzy = false;
     this.frenzyNoClear = 0;
     this.frenzyRowIds = new Set();
+    this.clearedLineAnimations = [];
     this.cascadeFrames = [];
     this.cascadeSoundEvents = [];
     this.superSevenSoundEvents = [];
@@ -699,12 +700,18 @@ export class GameEngine {
 
   clearLines() {
     let cleared = 0;
+    const clearedRowsForAnimation = [];
     let clearedFrenzyRows = 0;
     const clearedFrenzyRowIds = new Set();
     const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [];
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
+        clearedRowsForAnimation.push({
+          y,
+          cells: [...this.board[y]],
+          frenzy: this.pieceIdBoard[y].some(id => id != null && this.frenzyRowIds.has(id))
+        });
         const frenzyIdsInRow = new Set(
           this.pieceIdBoard[y].filter(id => id != null && this.frenzyRowIds.has(id))
         );
@@ -725,6 +732,7 @@ export class GameEngine {
         nextPowerups.push(this.powerupBoard[y]);
       }
     }
+    this.clearedLineAnimations.push(...clearedRowsForAnimation);
     this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups;
     while (this.board.length < BOARD_HEIGHT) {
       this.board.unshift(Array(BOARD_WIDTH).fill(null));
@@ -895,7 +903,8 @@ export class GameEngine {
       pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
       coinBoard: this.coinBoard.map(row => [...row]),
       powerupBoard: this.powerupBoard.map(row => [...row]),
-      frenzyRowIds: new Set(this.frenzyRowIds)
+      frenzyRowIds: new Set(this.frenzyRowIds),
+      clearedRows: this.clearedLineAnimations.splice(0)
     });
     const placedPieceIds = new Set();
     let piecesPlaced = 0;
@@ -1011,7 +1020,8 @@ export class GameEngine {
       pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
       coinBoard: this.coinBoard.map(row => [...row]),
       powerupBoard: this.powerupBoard.map(row => [...row]),
-      frenzyRowIds: new Set(this.frenzyRowIds)
+      frenzyRowIds: new Set(this.frenzyRowIds),
+      clearedRows: this.clearedLineAnimations.splice(0)
     });
     if (rootCascade) {
       // Frenzy only breaks apart tetrominoes placed by the action that
