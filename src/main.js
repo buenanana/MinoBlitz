@@ -87,7 +87,10 @@ function updateHUD() {
   ui.score.textContent = game.score.toLocaleString();
   ui.multiplier.textContent = "×" + game.multiplier;
   ui.coins.textContent = game.coins.toLocaleString();
-  ui.frenzyFill.style.width = game.frenzyMeter + "%";
+  ui.frenzyFill.style.width = (game.frenzyMeter * 10) + "%";
+  document.body.classList.toggle("frenzy-mode", game.frenzy);
+  if (game.frenzy && audio.trackName !== "frenzy") audio.playTrack("frenzy");
+  else if (!game.frenzy && audio.trackName === "frenzy") audio.playTrack("game");
   updateBestScore();
 }
 function drawCell(ctx, x, y, size, color, gap = 2) {
@@ -624,6 +627,7 @@ function gameLoop(timestamp) {
 }
 function startRound() {
   audio.unlock();
+  document.body.classList.remove("frenzy-mode");
   audio.playTrack("game");
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
@@ -651,6 +655,7 @@ function pauseRound() {
   } else cancelAnimationFrame(animationId);
 }
 function returnHome() {
+  document.body.classList.remove("frenzy-mode");
   audio.playTrack("menu");
   cancelAnimationFrame(animationId);
   horizontalDirection = 0;
