@@ -189,6 +189,30 @@
           <div class="section-heading"><h3>KEYBOARD</h3><span>INPUT</span></div>
           <div id="keybind-list" class="keybind-list"></div>
         </div>
+        <div class="settings-section">
+          <div class="section-heading"><h3>AUDIO</h3><span>SOUND</span></div>
+          <label class="settings-toggle" for="audio-enabled">
+            <span><b>Sound enabled</b><small>Turn all music and sound effects on or off.</small></span>
+            <input id="audio-enabled" type="checkbox" checked />
+          </label>
+          <label for="music-volume">
+            <span><b>Music volume</b><small>Menu, gameplay and Frenzy music.</small></span>
+            <output id="music-volume-value">72%</output>
+            <input id="music-volume" type="range" min="0" max="100" step="1" value="72" />
+          </label>
+          <label for="effects-volume">
+            <span><b>Sound effects volume</b><small>Gameplay, power-up and interface sounds.</small></span>
+            <output id="effects-volume-value">90%</output>
+            <input id="effects-volume" type="range" min="0" max="100" step="1" value="90" />
+          </label>
+        </div>
+        <div class="settings-section">
+          <div class="section-heading"><h3>ACCESSIBILITY</h3><span>VISUALS</span></div>
+          <label class="settings-toggle" for="reduced-flashing">
+            <span><b>Reduce flashing effects</b><small>Disables bright flashes and impact pulses during gameplay.</small></span>
+            <input id="reduced-flashing" type="checkbox" />
+          </label>
+        </div>
         
         <button id="reset-settings-button" class="button button-secondary reset-button">RESET TO DEFAULTS</button>
         <a class="button button-secondary credits-link" href="./credits.html">CREDITS <span>↗</span></a>
