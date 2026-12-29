@@ -707,7 +707,7 @@ const FINISHERS = [
   ["Inversion","Inversion","Invert occupied and empty board cells."],
   ["Popcorn","Popcorn","Add four special rows and trigger cascades."],
   ["Starfall","Starfall","Drop a meteor-like mino formation."],
-  ["Gifting Tree","Gifting Tree","Build a festive tree-shaped mino formation."],
+  ["Gifting Tree","Gifting Tree","Reveal a tree-shaped mino map with hidden powerups."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
   ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."]
 ];
@@ -788,7 +788,8 @@ function renderLoadout(){
   });
 }
 function finisherIconPath(name) {
-  const file = name === "none" || name === "No Finisher" ? "None.png" : `${name}.png`;
+  const explicitFiles = { none: "None.png", "No Finisher": "None.png", "Birthday Cake": "Birthday Cake.png", "Gifting Tree": "Gifting Tree.png" };
+  const file = explicitFiles[name] || `${name}.png`;
   const encoded = encodeURIComponent(file);
   return [
     new URL(`/StackBlitz/assets/finishers/${encoded}`, window.location.origin).href,
@@ -864,9 +865,9 @@ function startLastHurrahMinoFall(stage) {
   }
 }
 
-const BIRTHDAY_CAKE_POWERUPS = ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+const MAP_FINISHER_POWERUPS = ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
 
-function animateBirthdayCakePowerups() {
+function animateFinisherMapPowerups() {
   const cells = [];
   for (let y = 0; y < game.powerupBoard.length; y++) {
     for (let x = 0; x < game.powerupBoard[y].length; x++) {
@@ -875,7 +876,7 @@ function animateBirthdayCakePowerups() {
   }
   if (!cells.length) return Promise.resolve();
   const finalNames = cells.map(() => {
-    const pool = game.equippedPowerups?.length ? game.equippedPowerups : BIRTHDAY_CAKE_POWERUPS;
+    const pool = game.equippedPowerups?.length ? game.equippedPowerups : MAP_FINISHER_POWERUPS;
     return pool[Math.floor(Math.random() * pool.length)];
   });
   return new Promise(resolve => {
@@ -892,7 +893,7 @@ function animateBirthdayCakePowerups() {
       }
       cells.forEach((cell, index) => {
         const offset = Math.floor(elapsed / 100) + index * 3;
-        game.powerupBoard[cell.y][cell.x] = BIRTHDAY_CAKE_POWERUPS[offset % BIRTHDAY_CAKE_POWERUPS.length];
+        game.powerupBoard[cell.y][cell.x] = MAP_FINISHER_POWERUPS[offset % MAP_FINISHER_POWERUPS.length];
       });
       render();
       requestAnimationFrame(tick);
@@ -916,8 +917,8 @@ async function completeLastHurrahMinoFall() {
       cascadeFrames = [];
       cascadeFrameIndex = 0;
       cascadeFrameElapsed = 0;
-      if (game.selectedFinisher === "Birthday Cake") {
-        const randomizedPowerups = await animateBirthdayCakePowerups();
+      if (game.selectedFinisher === "Birthday Cake" || game.selectedFinisher === "Gifting Tree") {
+        const randomizedPowerups = await animateFinisherMapPowerups();
         game.queueTriggeredPowerups(randomizedPowerups);
       }
       render();
