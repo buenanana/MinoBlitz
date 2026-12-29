@@ -547,3 +547,6 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .last-hurrah-banner{position:absolute;z-index:4;top:42%;left:50%;transform:translate(-50%,-50%);padding:14px 22px;color:#fff;background:linear-gradient(90deg,#a43be0,#2356bb);border:3px solid #ffe17a;box-shadow:0 0 24px #9f5cff;font-family:var(--font-display);font-size:clamp(24px,7vw,42px);font-weight:1000;white-space:nowrap;animation:hurrah-pop .9s ease both}
 @keyframes hurrah-pop{0%{opacity:0;transform:translate(-50%,-35%) scale(.75)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-65%) scale(1.02)}}
 @media(max-width:420px){.powerup-row{grid-template-columns:54px minmax(0,1fr) auto 32px;gap:7px;padding:8px}.powerup-placeholder{width:52px;height:56px;border-width:4px;font-size:17px}.powerup-count{font-size:9px;padding:6px 2px}.loadout-orange{min-width:72px;padding:6px;font-size:13px}}
+
+#game-canvas.finisher-impact{animation:finisher-impact .9s ease both}
+@keyframes finisher-impact{0%{filter:brightness(1);transform:scale(1)}18%{filter:brightness(2.2) saturate(1.7);transform:scale(1.015)}45%{filter:brightness(1.5);transform:scale(.995)}100%{filter:brightness(1);transform:scale(1)}}
