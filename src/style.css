@@ -269,3 +269,21 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   .control-button { min-height: 52px; }
 }
 \n.cycle-button { color: var(--gold-light); font-size: 24px; }\n
+
+/* Hold and cycle are compact controls in the left rail. */
+.hold-card {
+  display: block;
+  width: 100%;
+  color: var(--white);
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+}
+.hold-card:active { background: #263d70; }
+.cycle-side-button {
+  width: 100%;
+  border: 1px solid #3b5b91;
+  background: linear-gradient(145deg, #15264d, #0c1530);
+  cursor: pointer;
+}
+.cycle-side-button:active { background: #263d70; }
