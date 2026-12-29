@@ -838,6 +838,12 @@ export class GameEngine {
     } else if (name === "Time Shift") {
       this.timeLeft += 5; this.timeExpired = false;
     } else if (name === "Magnet") {
+      if (this.inLastHurrah) {
+        const awarded = 1000 * this.multiplier;
+        this.score += awarded;
+        this.scoreEvents.push({ amount: awarded, amplified: false });
+        return;
+      }
       for (let y = 0; y < BOARD_HEIGHT; y++) {
         const cells = this.board[y].map((block,x)=>({block,id:this.pieceIdBoard[y][x],coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x]})).filter(cell=>cell.block);
         this.board[y] = [...cells.map(cell=>cell.block), ...Array(BOARD_WIDTH-cells.length).fill(null)];
