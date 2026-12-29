@@ -5,6 +5,12 @@ import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
 
+// Preload the curtain texture while the menu is starting up. The transition
+// overlay is hidden initially, so its CSS background may otherwise load late.
+const loadingCurtainPreload = new Image();
+loadingCurtainPreload.src = new URL("../assets/loading_curtain.png", import.meta.url).href;
+loadingCurtainPreload.decode?.().catch(() => {});
+
 const $ = id => document.getElementById(id);
 const ui = {
   home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"), pause: $("pause-overlay"),
