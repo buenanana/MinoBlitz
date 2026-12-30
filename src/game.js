@@ -835,13 +835,11 @@ export class GameEngine {
         const frenzyIdsInRow = new Set(
           this.pieceIdBoard[y].filter(id => id != null && this.frenzyRowIds.has(id))
         );
-        if (this.frenzy) {
-          for (const id of frenzyIdsInRow) {
-            if (!clearedFrenzyRowIds.has(id)) {
-              clearedFrenzyRowIds.add(id);
-              clearedFrenzyRows++;
-            }
-          }
+        if (this.frenzy && frenzyIdsInRow.size) {
+          // A Nuke can split one Frenzy row into many independent piece IDs.
+          // Replenishment is per cleared row, not per resulting mino ID.
+          for (const id of frenzyIdsInRow) clearedFrenzyRowIds.add(id);
+          clearedFrenzyRows++;
         }
         for (let x = 0; x < BOARD_WIDTH; x++) {
           const pieceId = this.pieceIdBoard[y][x];
@@ -1104,7 +1102,14 @@ export class GameEngine {
       for (let y = Math.max(0, centerY - radius); y <= Math.min(BOARD_HEIGHT - 1, centerY + radius); y++) {
         for (let x = Math.max(0, centerX - radius); x <= Math.min(BOARD_WIDTH - 1, centerX + radius); x++) {
           if (!this.board[y][x]) continue;
-          this.pieceIdBoard[y][x] = this.nextPieceId++;
+          const previousPieceId = this.pieceIdBoard[y][x];
+          const wasFrenzyMino = this.frenzyRowIds.has(previousPieceId);
+          const loosenedPieceId = this.nextPieceId++;
+          this.pieceIdBoard[y][x] = loosenedPieceId;
+          // Nuke separates every affected cell into its own falling mino.
+          // Preserve Frenzy identity so its texture, clearing and replenishment
+          // continue to work after those minos split apart.
+          if (wasFrenzyMino) this.frenzyRowIds.add(loosenedPieceId);
           loosened++;
         }
       }
