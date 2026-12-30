@@ -152,6 +152,7 @@ async function loadLeaderboard(tournament) {
 }
 
 const POWERUP_OPTIONS = ["Lasers","Time Shift","Magnet","Multiplier","Three Strikes","Super Seven","Amplifier"];
+const FINISHER_OPTIONS = [["none","No Finisher"],["Mino Rain","Mino Rain"],["Inversion","Inversion"],["Popcorn","Popcorn"],["Starfall","Starfall"],["Gifting Tree","Gifting Tree"],["Lucky Spin","Lucky Spin"],["Birthday Cake","Birthday Cake"]];
 
 function renderPowerupChoices() {
   const allowedNode = $("allowed-powerups-list");
@@ -189,6 +190,41 @@ function renderPowerupChoices() {
   }
 }
 
+function renderFinisherChoices() {
+  const allowedNode = $("allowed-finishers-list");
+  const requiredSelect = $("required-finisher-select");
+  if (!allowedNode || !requiredSelect) return;
+  const selectedAllowed = new Set([...allowedNode.querySelectorAll("input:checked")].map(input => input.value));
+  const previousRequired = requiredSelect.value;
+  allowedNode.replaceChildren();
+  for (const [value, labelText] of FINISHER_OPTIONS) {
+    const label = makeElement("label", "tournament-checkbox");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = value;
+    input.checked = selectedAllowed.has(value);
+    input.addEventListener("change", renderFinisherChoices);
+    label.append(input, makeElement("span", "", labelText));
+    allowedNode.append(label);
+  }
+  requiredSelect.replaceChildren();
+  const none = document.createElement("option");
+  none.value = "";
+  none.textContent = "No required finisher";
+  requiredSelect.append(none);
+  for (const [value, labelText] of FINISHER_OPTIONS.filter(([value]) => selectedAllowed.has(value))) {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = labelText;
+    requiredSelect.append(option);
+  }
+  requiredSelect.value = selectedAllowed.has(previousRequired) ? previousRequired : "";
+  $("allowed-finishers-summary").textContent = selectedAllowed.size ? selectedAllowed.size + " selected" : "Choose allowed finishers";
+}
+function selectedFinishers() {
+  return [...$("allowed-finishers-list").querySelectorAll("input:checked")].map(input => input.value);
+}
+
 function selectedPowerups(containerId) {
   return [...$(containerId).querySelectorAll('input:checked')].map(input => input.value);
 }
@@ -221,6 +257,10 @@ async function createTournament(event) {
     }
     const allowed = selectedPowerups("allowed-powerups-list");
     const required = selectedPowerups("required-powerups-list");
+    const allowedFinishers = selectedFinishers();
+    const requiredFinisher = $("required-finisher-select").value || null;
+    if (!allowedFinishers.length) throw new Error("Choose at least one allowed finisher.");
+    if (requiredFinisher && !allowedFinishers.includes(requiredFinisher)) throw new Error("The required finisher must also be allowed.");
     const result = await tournamentRequest("create_tournament", {
       tournament: {
         title: form.elements.title.value,
@@ -233,6 +273,8 @@ async function createTournament(event) {
         powerup_spawn_multiplier: Number(form.elements["powerup-multiplier"].value),
         allowed_powerups: allowed,
         required_powerups: required,
+        allowed_finishers: allowedFinishers,
+        required_finisher: requiredFinisher,
         prizes: prizeObject(form)
       }
     });
@@ -273,5 +315,6 @@ export function initTournamentUI(startTournamentHandler) {
     $("tournament-create-toggle").textContent = createForm.hidden ? "＋ CREATE TOURNAMENT" : "− CLOSE FORM";
   });
   renderPowerupChoices();
+  renderFinisherChoices();
   createForm.addEventListener("submit", createTournament);
 }
