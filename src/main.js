@@ -69,6 +69,7 @@ let activeTournamentAttempt = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
 let savedNormalPowerups = null;
+let savedNormalFinisher = null;
 let transitionBusy = false;
 let roundIntroRunning = false;
 let roundIntroToken = 0;
@@ -810,10 +811,21 @@ function renderLoadout(){
   const tournamentMode = Boolean(pendingTournamentLoadout);
   const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_powerups || []) : null;
   const required = tournamentMode ? tournamentRequiredPowerups : new Set();
+  const allowedFinishers = tournamentMode ? new Set(pendingTournamentLoadout.allowed_finishers || ["none"]) : null;
+  if (tournamentMode) {
+    const requiredFinisher = pendingTournamentLoadout.required_finisher;
+    if (requiredFinisher) selectedFinisher = requiredFinisher;
+    else if (!allowedFinishers.has(selectedFinisher)) selectedFinisher = [...allowedFinishers][0] || "none";
+  }
   const title = $("loadout-title");
   if (title) title.textContent = tournamentMode ? "TOURNAMENT LOADOUT" : "CHOOSE YOUR POWER-UPS";
   const finisherChoice = document.querySelector(".finisher-choice");
-  if (finisherChoice) finisherChoice.hidden = tournamentMode;
+  if (finisherChoice) finisherChoice.hidden = false;
+  const finisherButton = $("change-finisher");
+  if (finisherButton) {
+    finisherButton.disabled = Boolean(tournamentMode && pendingTournamentLoadout.required_finisher);
+    finisherButton.textContent = tournamentMode && pendingTournamentLoadout.required_finisher ? "REQUIRED" : "CHANGE";
+  }
   if (tournamentMode) {
     selectedPowerups = [...new Set([...(pendingTournamentLoadout.required_powerups || []), ...selectedPowerups.filter(name => allowed.has(name))])].filter(name => allowed.has(name)).slice(0, 3);
   }
@@ -870,8 +882,12 @@ function makeFinisherIcon(name, className) {
 }
 function openFinisherPicker(){
   const list=$("finisher-options"); list.innerHTML="";
-  FINISHERS.forEach(([id,name,description])=>{
+  const tournamentMode = Boolean(pendingTournamentLoadout);
+  const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_finishers || ["none"]) : null;
+  const required = tournamentMode ? pendingTournamentLoadout.required_finisher : null;
+  FINISHERS.filter(([id]) => !tournamentMode || (allowed.has(id) && (!required || required === id))).forEach(([id,name,description])=>{
     const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
+    card.disabled = Boolean(required);
     const art=document.createElement("span"); art.className="finisher-placeholder";
     art.append(makeFinisherIcon(id,"finisher-option-icon"));
     const title=document.createElement("strong"); title.textContent=name;
@@ -1120,7 +1136,7 @@ function initializeRound() {
   game.equippedPowerups = tournamentAttempt ? [...(tournamentAttempt.selected_powerups || [])] : [...selectedPowerups];
   game.requiredPowerups = tournamentAttempt ? [...(tournamentAttempt.required_powerups || [])] : [];
   game.powerupSpawnMultiplier = tournamentAttempt ? Number(tournamentAttempt.powerup_spawn_multiplier) || 1 : 1;
-  game.selectedFinisher = tournamentAttempt ? "none" : selectedFinisher;
+  game.selectedFinisher = tournamentAttempt ? (tournamentAttempt.selected_finisher || "none") : selectedFinisher;
   game.reset();
   if (tournamentAttempt) game.timeLeft = Math.max(30, Math.min(600, Number(tournamentAttempt.round_time_seconds) || 120));
   ui.replay.hidden = false;
@@ -1286,7 +1302,9 @@ function startTournamentRound(tournament, attempt) {
   pendingTournamentLoadout = null;
   tournamentRequiredPowerups = new Set();
   if (savedNormalPowerups) selectedPowerups = savedNormalPowerups;
+  if (savedNormalFinisher) selectedFinisher = savedNormalFinisher;
   savedNormalPowerups = null;
+  savedNormalFinisher = null;
   $("loadout-play").disabled = false;
   $("loadout-play").textContent = "PLAY ▶";
   startRound();
@@ -1294,14 +1312,21 @@ function startTournamentRound(tournament, attempt) {
 function openTournamentLoadout(tournament) {
   const allowed = tournament.allowed_powerups || [];
   const required = tournament.required_powerups || [];
+  const allowedFinishers = tournament.allowed_finishers || ["none"];
+  if (!allowedFinishers.length || (tournament.required_finisher && !allowedFinishers.includes(tournament.required_finisher))) {
+    alert("This tournament has invalid finisher rules and cannot be entered yet.");
+    return;
+  }
   if (required.length > 3) {
     alert("This tournament requires more than the three available power-up slots. It cannot be entered yet.");
     return;
   }
   savedNormalPowerups = [...selectedPowerups];
+  savedNormalFinisher = selectedFinisher;
   pendingTournamentLoadout = tournament;
   tournamentRequiredPowerups = new Set(required);
   selectedPowerups = [...new Set([...required, ...selectedPowerups.filter(name => allowed.includes(name))])].filter(name => allowed.includes(name)).slice(0, 3);
+  selectedFinisher = tournament.required_finisher || (allowedFinishers.includes(selectedFinisher) ? selectedFinisher : allowedFinishers[0]);
   $("loadout-play").textContent = "START TOURNAMENT ▶";
   renderLoadout();
   showScreen("loadout");
@@ -1323,7 +1348,7 @@ async function beginSelectedRound() {
   try {
     const result = await tournamentRequest("start_attempt", { tournament_id: tournament.id });
     if (!result.attempt?.attempt_id) throw new Error("The server did not return a valid tournament attempt.");
-    startTournamentRound(tournament, { ...tournament, ...result.attempt, selected_powerups: selected });
+    startTournamentRound(tournament, { ...tournament, ...result.attempt, selected_powerups: selected, selected_finisher: selectedFinisher });
   } catch (error) {
     alert(error.message || "Could not start this tournament attempt.");
     button.disabled = false;
@@ -1352,6 +1377,10 @@ function initializeHome() {
   activeTournamentAttempt = null;
   pendingTournamentLoadout = null;
   tournamentRequiredPowerups = new Set();
+  if (savedNormalPowerups) selectedPowerups = savedNormalPowerups;
+  if (savedNormalFinisher) selectedFinisher = savedNormalFinisher;
+  savedNormalPowerups = null;
+  savedNormalFinisher = null;
   $("loadout-play").disabled = false;
   $("loadout-play").textContent = "PLAY ▶";
 }
@@ -1414,7 +1443,7 @@ function displayKey(key) {
 }
 
 ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();showScreen("loadout");});
-$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;savedNormalPowerups=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
+$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
