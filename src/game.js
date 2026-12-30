@@ -1066,6 +1066,63 @@ export class GameEngine {
       for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
       const markCount = Math.min(candidates.length, 2 + level - 1);
       for (let i = 0; i < markCount; i++) { const [y, x] = candidates[i]; this.repeaterBoard[y][x] = true; }
+    } else if (name === "Mini Popcorn") {
+      const targets = [];
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) if (this.board[y][x]) targets.push({ x, y });
+      }
+      for (let i = targets.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [targets[i], targets[j]] = [targets[j], targets[i]];
+      }
+      const targetCount = Math.min(targets.length, 9 + (level - 1) * 2);
+      const selectedTargets = targets.slice(0, targetCount).sort((a, b) => a.y - b.y);
+      const preferredOffsets = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0]];
+      const spawned = new Set();
+      const shiftColumnUpForInsert = (x, insertY) => {
+        for (let y = 0; y < insertY; y++) {
+          this.board[y][x] = this.board[y + 1]?.[x] ?? null;
+          this.pieceIdBoard[y][x] = this.pieceIdBoard[y + 1]?.[x] ?? null;
+          this.coinBoard[y][x] = this.coinBoard[y + 1]?.[x] ?? null;
+          this.powerupBoard[y][x] = this.powerupBoard[y + 1]?.[x] ?? null;
+          this.repeaterBoard[y][x] = this.repeaterBoard[y + 1]?.[x] ?? false;
+        }
+      };
+      for (const target of selectedTargets) {
+        const offsets = [...preferredOffsets];
+        if (target.y === BUFFER_ROWS) offsets.push([0, 1]);
+        for (let i = offsets.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [offsets[i], offsets[j]] = [offsets[j], offsets[i]];
+        }
+        const neighbors = offsets
+          .map(([dx, dy]) => ({ x: target.x + dx, y: target.y + dy }))
+          .filter(cell => cell.x >= 0 && cell.x < BOARD_WIDTH
+            && cell.y >= BUFFER_ROWS && cell.y < BOARD_HEIGHT
+            && !(cell.x === target.x && cell.y === target.y)
+            && !spawned.has(cell.x + "," + cell.y));
+        for (const cell of neighbors.slice(0, 3)) {
+          shiftColumnUpForInsert(cell.x, cell.y);
+          this.board[cell.y][cell.x] = "#popcorn-popped";
+          this.pieceIdBoard[cell.y][cell.x] = this.nextPieceId++;
+          this.coinBoard[cell.y][cell.x] = null;
+          this.powerupBoard[cell.y][cell.x] = null;
+          this.repeaterBoard[cell.y][cell.x] = false;
+          spawned.add(cell.x + "," + cell.y);
+          this.cascadeFrames.push({
+            board: this.board.map(row => [...row]),
+            pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+            coinBoard: this.coinBoard.map(row => [...row]),
+            powerupBoard: this.powerupBoard.map(row => [...row]),
+            repeaterBoard: this.repeaterBoard.map(row => [...row]),
+            frenzyRowIds: new Set(this.frenzyRowIds),
+            clearedRows: [],
+            popcornPopCells: [{ x: cell.x, y: cell.y }],
+            holdDuration: 0.08
+          });
+        }
+      }
+      this.actionEvents.push("MINI POPCORN!");
     }
     else if (name === "Super Seven") this.dropOptimizedSeven(7 + level - 1);
   }
@@ -1567,7 +1624,7 @@ export class GameEngine {
       const startY = isStarfall ? 0 : landingY;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
-        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater"];
+        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn"];
       const colors = isStarfall
         ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
         : isElevate
