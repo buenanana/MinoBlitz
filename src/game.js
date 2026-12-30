@@ -110,6 +110,8 @@ export class GameEngine {
     this.powerupBoard = emptyBoard();
     this.repeaterBoard = emptyBoard();
     this.shinyBoard = emptyBoard();
+    this.jubileeFlairActive = false;
+    this.jubileeMinosPlaced = 0;
     this.pieceIdBoard = emptyBoard();
     this.nextPieceId = 1;
     this.score = 0;
@@ -511,6 +513,7 @@ export class GameEngine {
 
     this.score += 80;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += 80;
+    if (this.jubileeFlairActive) this.jubileeMinosPlaced += 4;
     const cleared = this.clearLines();
     const wasBackToBack = this.backToBack;
     const triggeredPowerups = [...this.pendingTriggeredPowerups];
@@ -936,6 +939,16 @@ export class GameEngine {
       if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
       this.scoreEvents.push({ amount: awarded, amplified: false });
     }
+    if (cleared > 0 && this.jubileeFlairActive) {
+      const awarded = this.jubileeMinosPlaced * 100 * this.multiplier;
+      if (awarded > 0) {
+        this.score += awarded;
+        if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
+        this.scoreEvents.push({ amount: awarded, amplified: false });
+      }
+      this.jubileeFlairActive = false;
+      this.jubileeMinosPlaced = 0;
+    }
     if (repeaterPowerupsToDuplicate.length) this.pendingTriggeredPowerups.push(...repeaterPowerupsToDuplicate);
     for (const id of clearedFrenzyRowIds) this.frenzyRowIds.delete(id);
     // Keep five Frenzy rows in circulation. Each cleared Frenzy row is
@@ -1140,6 +1153,8 @@ export class GameEngine {
       const markCount = Math.min(candidates.length, 1 + level - 1);
       for (let i = 0; i < markCount; i++) { const [y, x] = candidates[i]; this.repeaterBoard[y][x] = true; }
     } else if (name === "Jubilee Flair") {
+      this.jubileeFlairActive = true;
+      this.jubileeMinosPlaced = 0;
       const candidates = [];
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
         for (let x = 0; x < BOARD_WIDTH; x++) if (this.board[y][x] && !this.shinyBoard[y][x]) candidates.push([y, x]);
