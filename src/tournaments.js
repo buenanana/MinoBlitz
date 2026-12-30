@@ -224,7 +224,7 @@ async function manageTournament(tournament, action) {
       ? "Tournament finished and placements finalized."
       : "Tournament cancelled.");
     leaderboardPanel.hidden = true;
-    $("tournament-details-page")?.remove();
+    closeTournamentDetails();
     await loadTournaments();
   } catch (error) {
     message(error.message || "Could not " + verb + " the tournament.", true);
