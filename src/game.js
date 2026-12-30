@@ -1665,6 +1665,10 @@ export class GameEngine {
           this.coinBoard[y][source.x] = this.coinBoard[y + 1]?.[source.x] ?? null;
           this.powerupBoard[y][source.x] = this.powerupBoard[y + 1]?.[source.x] ?? null;
         }
+        // The popcorn source changes to its popped texture; the spawned mino
+        // itself uses the regular white mino texture.
+        const sourceCell = findPopcornCells().find(cell => cell.id === source.id);
+        if (sourceCell) this.board[sourceCell.y][sourceCell.x] = "#popcorn-popped";
         const poppedColor = "#f5f5f5";
         const poppedId = this.nextPieceId++;
         this.board[insertY][source.x] = poppedColor;
