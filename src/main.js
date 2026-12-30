@@ -416,6 +416,35 @@ function drawBoard() {
       context.drawImage(repeaterEffectImage, -markerSize / 2, -markerSize / 2, markerSize, markerSize);
       context.restore();
     }
+    if (visual.shinyBoard?.[BUFFER_ROWS+y]?.[x]) {
+      const markerSize = Math.min(cw, ch);
+      const markerX = x * cw, markerY = y * ch;
+      const pulse = 0.72 + Math.sin(performance.now() * 0.006 + x * 1.7 + y) * 0.18;
+      context.save();
+      context.globalAlpha = pulse;
+      context.strokeStyle = "#ffd84d";
+      context.lineWidth = Math.max(1.5, markerSize * 0.075);
+      context.shadowColor = "#ffcf33";
+      context.shadowBlur = markerSize * 0.28;
+      context.strokeRect(markerX + 1.5, markerY + 1.5, cw - 3, ch - 3);
+      context.fillStyle = "#fff2a8";
+      const sparkle = (sx, sy, radius) => {
+        context.beginPath();
+        context.moveTo(sx, sy - radius);
+        context.lineTo(sx + radius * 0.32, sy - radius * 0.32);
+        context.lineTo(sx + radius, sy);
+        context.lineTo(sx + radius * 0.32, sy + radius * 0.32);
+        context.lineTo(sx, sy + radius);
+        context.lineTo(sx - radius * 0.32, sy + radius * 0.32);
+        context.lineTo(sx - radius, sy);
+        context.lineTo(sx - radius * 0.32, sy - radius * 0.32);
+        context.closePath();
+        context.fill();
+      };
+      sparkle(markerX + cw * 0.78, markerY + ch * 0.22, markerSize * 0.16);
+      sparkle(markerX + cw * 0.22, markerY + ch * 0.76, markerSize * 0.1);
+      context.restore();
+    }
     if (boardPowerup) {
       const powerId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
       const oldY = powerId == null ? null : previousMinY.get(powerId);
@@ -978,7 +1007,7 @@ let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
   "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
-  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,"Mini Popcorn":10000,"Nuke":11000,
+  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,"Mini Popcorn":10000,"Nuke":11000,"Jubilee Flair":12000,
   "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
   "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777,"Elevate":17000
 };
@@ -1046,7 +1075,8 @@ const POWERUP_ICON_FILES = {
   "Amplifier":"OriginalPowerupAmplifier.png",
   "Repeater":"OriginalPowerupRepeater.png",
   "Mini Popcorn":"NewPowerupMiniPopcorn.png",
-  "Nuke":"OriginalPowerupAmplifier.png"
+  "Nuke":"OriginalPowerupAmplifier.png",
+  "Jubilee Flair":"OriginalPowerupAmplifier.png"
 };
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
@@ -1987,6 +2017,7 @@ async function preloadInitialAssets() {
     "assets/lineclear/triple.mp3",
     "assets/powerups/OriginalPowerupAmplifier.png",
     "assets/powerups/OriginalPowerupRepeater.png",
+    "assets/powerups/OriginalPowerupAmplifier.png",
     "assets/powerups/NewPowerupMiniPopcorn.png",
     "assets/minos/popped-popcorn-mino.png",
     "assets/powerups/OriginalPowerupLazers.png",
