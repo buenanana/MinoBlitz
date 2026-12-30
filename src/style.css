@@ -1122,3 +1122,85 @@ body.reduced-flashing .game-score-text {
   .tournament-field-wide { grid-column:auto; }
   .leaderboard-head,.leaderboard-row { grid-template-columns:42px minmax(0,1fr) 76px; gap:7px; }
 }
+
+
+/* Tournament creation controls */
+.tournament-field-label {
+  display: block;
+  color: var(--tournament-muted, #9aa7c7);
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.tournament-checkbox-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .55rem;
+  margin-top: .55rem;
+}
+.tournament-checkbox {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  min-height: 40px;
+  padding: .55rem .7rem;
+  border: 1px solid rgba(132, 157, 220, .25);
+  border-radius: 7px;
+  background: rgba(10, 18, 43, .7);
+  color: #e7edff;
+  font-size: .82rem;
+  cursor: pointer;
+}
+.tournament-checkbox:has(input:checked) {
+  border-color: #67a9ff;
+  background: rgba(43, 108, 190, .2);
+}
+.tournament-checkbox input {
+  width: 16px;
+  height: 16px;
+  accent-color: #68aaff;
+}
+.tournament-checkbox-empty {
+  color: #9aa7c7;
+  padding: .4rem 0;
+}
+.tournament-reward-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .7rem;
+  margin-top: .8rem;
+}
+.tournament-reward-card {
+  min-width: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: .55rem;
+  margin: 0;
+  padding: .7rem;
+  border: 1px solid rgba(132, 157, 220, .22);
+  border-radius: 8px;
+  background: rgba(10, 18, 43, .55);
+}
+.tournament-reward-card legend {
+  grid-column: 1 / -1;
+  padding: 0 .25rem;
+  color: #e7edff;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .06em;
+}
+.tournament-reward-card label {
+  display: grid;
+  gap: .35rem;
+  color: #9aa7c7;
+  font-size: .66rem;
+  font-weight: 800;
+}
+.tournament-reward-card input {
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+@media (max-width: 520px) {
+  .tournament-reward-grid { grid-template-columns: 1fr; }
+}
