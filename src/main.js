@@ -1183,7 +1183,7 @@ function renderLoadout(){
     levelUp.disabled=personalLevel>=5 || !shopInventoryReady;
     levelUp.setAttribute("aria-label","Upgrade "+name+" level");
     levelUp.addEventListener("click",event=>{event.stopPropagation();openPowerupUpgradeDialog(name);});
-    const help=document.createElement("button"); help.type="button"; help.className="powerup-help"; help.textContent="?";
+    const help=document.createElement("button"); help.type="button"; help.className="powerup-help";
     help.setAttribute("aria-label","About "+name);
     help.addEventListener("click",event=>{event.stopPropagation();openPowerupPopup(name);});
     actions.append(levelUp,help);
