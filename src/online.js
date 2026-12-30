@@ -32,7 +32,7 @@ function setConnectedUI(profile) {
     : "Connected. Choose a display name to appear on tournament leaderboards.";
   setHidden("online-connect-button", true);
   setHidden("online-captcha", true);
-  const profileFields = $online("online-profile-fields");
+  const profileFields = $online("online-profile-form");
   if (profileFields) {
     profileFields.hidden = false;
     profileFields.removeAttribute("hidden");
