@@ -927,7 +927,7 @@ const FINISHERS = [
   ["none","No Finisher","Finish the round without a finisher."],
   ["Mino Rain","Mino Rain","Drop 12–18 rows of colored minos, each with one random gap."],
   ["Inversion","Inversion","Turn every occupied cell into air and every empty cell into an independent colored mino."],
-  ["Popcorn","Popcorn","Drop 5–8 white popcorn minos. They pop, disappear, and trigger falling cascades."],
+  ["Popcorn","Popcorn","Four rows of popcorn minos pop one by one, creating new minos and falling cascades."],
   ["Starfall","Starfall","Drop a meteor-like mino formation."],
   ["Gifting Tree","Gifting Tree","Reveal a tree-shaped mino map with hidden powerups."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
@@ -1377,6 +1377,7 @@ async function completeLastHurrahMinoFall() {
       // Give the finisher title a moment before the new formation appears.
       await new Promise(resolve => setTimeout(resolve, 900));
       game.applyFinisher(game.selectedFinisher);
+      if (game.selectedFinisher === "Popcorn") audio.playEffect("popcornPopping");
       cascadeAnimationActive = false;
       cascadeFrames = [];
       cascadeFrameIndex = 0;
@@ -1909,6 +1910,7 @@ async function preloadInitialAssets() {
     "assets/finishers/Starfall.png",
     "assets/finishers/Elevate.png",
     "assets/hold.wav",
+    "assets/popcorn-popping.wav",
     "assets/loading_curtain.png",
     "assets/loadingscreen.wav",
     "assets/logo.png",
