@@ -229,24 +229,6 @@ function drawCoinMino(ctx, x, y, size, inset = 2) {
 
 function drawPowerupMino(ctx, name, x, y, size, inset = 2) {
   if (!name) return;
-  if (name === "Repeater") {
-    const center = size / 2, radius = (size - inset * 2) * 0.31;
-    ctx.save();
-    ctx.translate(x + center, y + center);
-    ctx.strokeStyle = "#ffffff";
-    ctx.lineWidth = Math.max(1.5, size * 0.085);
-    ctx.lineCap = "round";
-    ctx.beginPath();
-    ctx.arc(0, 0, radius, -Math.PI * 0.78, Math.PI * 0.82);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(radius * 0.45, -radius * 0.95);
-    ctx.lineTo(radius * 1.05, -radius * 0.85);
-    ctx.lineTo(radius * 0.86, -radius * 0.28);
-    ctx.stroke();
-    ctx.restore();
-    return;
-  }
   const image = powerupMinoPatterns.get(name);
   if (image) {
     ctx.drawImage(image, x + inset, y + inset, size - inset * 2, size - inset * 2);
@@ -425,7 +407,12 @@ function drawBoard() {
     const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
     if (visual.repeaterBoard?.[BUFFER_ROWS+y]?.[x] && repeaterEffectImage.complete && repeaterEffectImage.naturalWidth) {
       const markerSize = Math.min(cw, ch);
-      context.drawImage(repeaterEffectImage, x * cw, y * ch, markerSize, markerSize);
+      const markerX = x * cw, markerY = y * ch;
+      context.save();
+      context.translate(markerX + markerSize / 2, markerY + markerSize / 2);
+      context.rotate(performance.now() * 0.0025);
+      context.drawImage(repeaterEffectImage, -markerSize / 2, -markerSize / 2, markerSize, markerSize);
+      context.restore();
     }
     if (boardPowerup) {
       const powerId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
@@ -1964,12 +1951,14 @@ async function preloadInitialAssets() {
     "assets/minos/mino-yellow.png",
     "assets/minos/unpopped-popcorn-mino.png",
     "assets/minos/popped-popcorn-mino.png",
+    "assets/minos/repeater-effect.png",
     "assets/lineclear/double.mp3",
     "assets/lineclear/quad.mp3",
     "assets/lineclear/quadplus.mp3",
     "assets/lineclear/single.mp3",
     "assets/lineclear/triple.mp3",
     "assets/powerups/OriginalPowerupAmplifier.png",
+    "assets/powerups/OriginalPowerupRepeater.png",
     "assets/powerups/OriginalPowerupLazers.png",
     "assets/powerups/OriginalPowerupLucky7.png",
     "assets/powerups/OriginalPowerupMagnet.png",
