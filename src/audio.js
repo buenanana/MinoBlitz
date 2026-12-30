@@ -8,6 +8,16 @@ const TRACKS = {
 
 const EFFECTS = {
   hold: new URL("../assets/hold.wav", import.meta.url).href,
+  buttonPress: new URL("../assets/button press.wav", import.meta.url).href,
+  equipPowerup: new URL("../assets/equip powerup.wav", import.meta.url).href,
+  unequipPowerup: new URL("../assets/unequip powerup.wav", import.meta.url).href,
+  selectFinisher: new URL("../assets/select finisher.wav", import.meta.url).href,
+  purchaseFinisher: new URL("../assets/purchase finisher.wav", import.meta.url).href,
+  powerupActivate: new URL("../assets/powerup_activate.wav", import.meta.url).href,
+  lasers: new URL("../assets/lazers.wav", import.meta.url).href,
+  magnet: new URL("../assets/magnet.wav", import.meta.url).href,
+  timeShift: new URL("../assets/time_shift.wav", import.meta.url).href,
+  allLineClears: new URL("../assets/all_lineclears.wav", import.meta.url).href,
   popcornPopping: new URL("../assets/popcorn-popping.wav", import.meta.url).href,
   pieceLock: new URL("../assets/Piece-Lock.mp3", import.meta.url).href,
   cycle: new URL("../assets/cycle.wav", import.meta.url).href,
@@ -154,6 +164,7 @@ class AudioManager {
       : count === 2 ? "lineDouble"
       : count === 3 ? "lineTriple"
       : count === 4 ? "lineQuad" : "lineQuadPlus";
+    this.playEffect("allLineClears");
     this.playEffect(name);
   }
 
