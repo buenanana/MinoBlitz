@@ -1735,6 +1735,7 @@ export class GameEngine {
           pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
           coinBoard: this.coinBoard.map(row => [...row]),
           powerupBoard: this.powerupBoard.map(row => [...row]),
+          repeaterBoard: this.repeaterBoard.map(row => [...row]),
           frenzyRowIds: new Set(this.frenzyRowIds),
           clearedRows: [],
           popcornPopCells: [{ x: source.x, y: insertY }],
