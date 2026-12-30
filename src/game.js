@@ -829,14 +829,12 @@ export class GameEngine {
             }
           }
         }
-        let markedInRow = 0;
-        const powerupsInRow = [];
         for (let x = 0; x < BOARD_WIDTH; x++) {
           const pieceId = this.pieceIdBoard[y][x];
           const powerup = this.powerupBoard[y][x];
-          if (this.repeaterBoard[y][x]) { markedInRow++; repeaterBonusCount++; }
-          if (powerup) powerupsInRow.push(powerup);
+          if (this.repeaterBoard[y][x]) repeaterBonusCount++;
           if (powerup) {
+            repeaterPowerupsToDuplicate.push(powerup);
             if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
             else this.pendingTriggeredPowerups.push(powerup);
           }
@@ -846,15 +844,19 @@ export class GameEngine {
           }
           if (powerup && pieceId != null) consumedSpecialPieceIds.add(pieceId);
         }
-        if (markedInRow && powerupsInRow.length) {
-          for (const powerup of powerupsInRow) for (let duplicate = 0; duplicate < markedInRow; duplicate++) repeaterPowerupsToDuplicate.push(powerup);
-        }
       } else {
         nextBoard.push(this.board[y]);
         nextIds.push(this.pieceIdBoard[y]);
         nextCoins.push(this.coinBoard[y]);
         nextPowerups.push(this.powerupBoard[y]);
         nextRepeaters.push(this.repeaterBoard[y]);
+      }
+    }
+    if (repeaterBonusCount > 0 && repeaterPowerupsToDuplicate.length) {
+      for (const powerup of repeaterPowerupsToDuplicate) {
+        for (let duplicate = 0; duplicate < repeaterBonusCount; duplicate++) {
+          this.pendingTriggeredPowerups.push(powerup);
+        }
       }
     }
     if (cleared > 0 && clearedCoinMinos > 0) {
