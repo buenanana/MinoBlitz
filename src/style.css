@@ -800,6 +800,7 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .results-dialog .result-best { margin: 3px 0 10px; }
 .results-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; }
 .results-actions .button { min-width: 0; margin: 0; padding-inline: 8px; }
+.results-actions .button[hidden], .tournament-submit-retry[hidden] { display: none !important; }
 @media (max-height: 700px) {
   .results-dialog { padding: 14px 16px; }
   .results-dialog h2 { margin-bottom: 10px; }
