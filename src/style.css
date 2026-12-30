@@ -1243,3 +1243,13 @@ body.reduced-flashing .game-score-text {
   border-color: rgba(255, 112, 112, .45);
   background: rgba(130, 28, 48, .18);
 }
+
+
+/* Live coin + gem balances in the power-up loadout header. */
+.loadout-wallet { gap: 10px; white-space: nowrap; }
+.wallet-currency { display: inline-flex; align-items: center; gap: 5px; }
+.wallet-currency strong { color: #fff; font-size: 14px; font-variant-numeric: tabular-nums; }
+.wallet-currency .coin-icon { width: 20px; height: 20px; object-fit: contain; }
+.wallet-gems { color: #76d8ff; font-size: 17px; }
+.wallet-gems strong { color: #9be5ff; }
+#score-coin-reward-status { min-height: 0; }
