@@ -750,21 +750,17 @@ export class GameEngine {
   }
 
   applyScore(cleared, spin) {
-    // Tetris Blitz scoring. The 22-26 line values are undocumented on the
-    // reference table, so retain a clearly isolated fallback for that gap.
-    const lineScores = {
-      0: 0,
-      1: 200, 2: 600, 3: 1000, 4: 1600,
-      5: 1750, 6: 2520, 7: 3430, 8: 4480, 9: 5670, 10: 7000,
-      11: 8470, 12: 10080, 13: 11830, 14: 13720, 15: 15750,
-      16: 17920, 17: 20230, 18: 22680, 19: 25270, 20: 28000,
-      21: 30870, 27: 40320
-    };
+    // Tetris Blitz line-clear scoring. The documented values are retained
+    // for 1-4 lines; 5+ follows the quadratic 70*n^2 pattern, including
+    // the previously undocumented 22-28 range and any larger clear.
+    const lineScores = [0, 200, 600, 1000, 1600];
     const tSpinScores = [800, 1600, 2400, 3200];
     const miniSpinScores = [200, 400, 800];
     const isTSpin = spin === "t-spin" || spin === "all-spin";
     const isMiniSpin = spin === "t-spin-mini" || spin === "all-spin-mini";
-    let points = lineScores[cleared] ?? (cleared >= 5 ? cleared * 250 : 0);
+    const points = cleared <= 4
+      ? (lineScores[cleared] ?? 0)
+      : 70 * cleared * cleared;
 
     if (isTSpin) points = tSpinScores[cleared] ?? points;
     else if (isMiniSpin) points = miniSpinScores[cleared] ?? points;
