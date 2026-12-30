@@ -4,6 +4,7 @@
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
+import { initOnlineProfile } from "./online.js";
 
 // Preload the curtain texture while the menu is starting up. The transition
 // overlay is hidden initially, so its CSS background may otherwise load late.
@@ -1384,6 +1385,7 @@ ui.board.addEventListener("pointerdown", event => {
 });
 
 renderSettings();
+initOnlineProfile();
 updateBestScore();
 showScreen("home");
 audio.playTrack("menu");
