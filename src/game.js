@@ -1610,38 +1610,71 @@ export class GameEngine {
       return;
     }
     if (name === "Popcorn") {
-      const count = 5 + Math.floor(Math.random() * 4);
-      const spawnCells = [];
-      for (let y = 0; y < BUFFER_ROWS; y++) {
-        for (let x = 0; x < BOARD_WIDTH; x++) {
-          if (!this.board[y][x]) spawnCells.push({ x, y });
-        }
-      }
-      for (let i = spawnCells.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [spawnCells[i], spawnCells[j]] = [spawnCells[j], spawnCells[i]];
-      }
+      const popcornRows = 4;
       const popcornIds = new Set();
-      const popcornCells = [];
-      spawnCells.slice(0, count).forEach(({ x, y }) => {
-        const id = this.nextPieceId++;
-        this.board[y][x] = "#f5f5f5";
-        this.pieceIdBoard[y][x] = id;
-        this.coinBoard[y][x] = null;
-        this.powerupBoard[y][x] = null;
-        popcornIds.add(id);
-      });
+      const poppedIds = new Set();
+      const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
+
+      // Slide four completely filled popcorn rows into the bottom, just like
+      // Frenzy rows, but give every popcorn mino its own identity.
+      for (let row = 0; row < popcornRows; row++) {
+        this.board.shift();
+        this.pieceIdBoard.shift();
+        this.coinBoard.shift();
+        this.powerupBoard.shift();
+        const newRow = Array(BOARD_WIDTH).fill("#f5f5f5");
+        const newIds = newRow.map(() => {
+          const id = this.nextPieceId++;
+          popcornIds.add(id);
+          return id;
+        });
+        this.board.push(newRow);
+        this.pieceIdBoard.push(newIds);
+        this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
+        this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
+      }
+
       this.actionEvents.push("POPCORN!");
-      this.cascadeGravity();
-      // Hold a dedicated burst frame after the popcorn minos have landed.
-      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
-        for (let x = 0; x < BOARD_WIDTH; x++) {
-          if (popcornIds.has(this.pieceIdBoard[y][x]) && this.board[y][x]) {
-            popcornCells.push({ x, y });
+      const findPopcornCells = () => {
+        const cells = [];
+        for (let y = 0; y < BOARD_HEIGHT; y++) {
+          for (let x = 0; x < BOARD_WIDTH; x++) {
+            const id = this.pieceIdBoard[y][x];
+            if (popcornIds.has(id) && this.board[y][x]) cells.push({ x, y, id });
           }
         }
-      }
-      if (popcornCells.length) {
+        return cells;
+      };
+
+      // Each pop inserts one new mino immediately above or below its source.
+      // The column segment above the insertion point moves up one cell, making
+      // room while preserving the popcorn mino and the rest of the stack.
+      let safety = 0;
+      while (poppedIds.size < popcornIds.size && safety++ < popcornIds.size * 12) {
+        const active = findPopcornCells();
+        if (!active.length) break;
+        const source = active[Math.floor(Math.random() * active.length)];
+        const insertAbove = Math.random() < 0.5;
+        const insertY = insertAbove ? source.y - 1 : source.y;
+        if (insertY < 0 || insertY >= BOARD_HEIGHT) {
+          poppedIds.add(source.id);
+          continue;
+        }
+
+        for (let y = 0; y <= insertY; y++) {
+          this.board[y][source.x] = this.board[y + 1]?.[source.x] ?? null;
+          this.pieceIdBoard[y][source.x] = this.pieceIdBoard[y + 1]?.[source.x] ?? null;
+          this.coinBoard[y][source.x] = this.coinBoard[y + 1]?.[source.x] ?? null;
+          this.powerupBoard[y][source.x] = this.powerupBoard[y + 1]?.[source.x] ?? null;
+        }
+        const poppedColor = colors[Math.floor(Math.random() * colors.length)];
+        const poppedId = this.nextPieceId++;
+        this.board[insertY][source.x] = poppedColor;
+        this.pieceIdBoard[insertY][source.x] = poppedId;
+        this.coinBoard[insertY][source.x] = null;
+        this.powerupBoard[insertY][source.x] = null;
+        poppedIds.add(source.id);
+
         this.cascadeFrames.push({
           board: this.board.map(row => [...row]),
           pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
@@ -1649,25 +1682,26 @@ export class GameEngine {
           powerupBoard: this.powerupBoard.map(row => [...row]),
           frenzyRowIds: new Set(this.frenzyRowIds),
           clearedRows: [],
-          popcornPopCells: popcornCells,
-          holdDuration: 0.48
+          popcornPopCells: [{ x: source.x, y: insertY }],
+          holdDuration: 0.16
         });
-        for (let y = 0; y < BOARD_HEIGHT; y++) {
-          for (let x = 0; x < BOARD_WIDTH; x++) {
-            if (!popcornIds.has(this.pieceIdBoard[y][x])) continue;
-            this.board[y][x] = null;
-            this.pieceIdBoard[y][x] = null;
-            this.coinBoard[y][x] = null;
-            this.powerupBoard[y][x] = null;
-          }
-        }
-        this.score += popcornIds.size * 250;
-        // Continue the existing animation sequence rather than replacing
-        // the falling frames captured above.
-        this.cascadeResolving = true;
-        this.cascadeGravity();
-        this.cascadeResolving = false;
       }
+
+      // Once every original popcorn mino has popped at least once, clear all
+      // remaining popcorn and let the newly created minos cascade normally.
+      for (let y = 0; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (!popcornIds.has(this.pieceIdBoard[y][x])) continue;
+          this.board[y][x] = null;
+          this.pieceIdBoard[y][x] = null;
+          this.coinBoard[y][x] = null;
+          this.powerupBoard[y][x] = null;
+        }
+      }
+      this.score += poppedIds.size * 250;
+      this.cascadeResolving = true;
+      this.cascadeGravity();
+      this.cascadeResolving = false;
       recordFinisherPoints();
       return;
     }
