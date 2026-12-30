@@ -1,0 +1,37 @@
+{
+  "name": "corolla",
+  "grid": [
+    ".....RRRRR",
+    "RRRRR.....",
+    ".....WWWWW",
+    "#WWWW.....",
+    ".....RRRRR",
+    "RRRRR.....",
+    ".....WW#WW",
+    "WWWWW.....",
+    ".....RRRRR",
+    "RRRRR.....",
+    ".....WWWWW",
+    "WW#WW.....",
+    ".....RRRRR",
+    "RRRRR.....",
+    ".....WW#WW",
+    "WWWWW.....",
+    ".....RRRRR",
+    "RRRRR.....",
+    ".....WWWWW",
+    "WWWW#....."
+  ],
+  "legend": {
+    ".": "air",
+    "C": "cyan",
+    "Y": "yellow",
+    "B": "blue",
+    "G": "green",
+    "O": "orange",
+    "R": "red",
+    "W": "white",
+    "P": "purple",
+    "#": "power-up marker"
+  }
+}
