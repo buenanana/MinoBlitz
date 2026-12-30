@@ -459,7 +459,7 @@ function drawBoard() {
       const firstCol = option.shape[firstRow].findIndex(Boolean);
       const lx = option.x + firstCol, ly = option.y + firstRow - BUFFER_ROWS;
       if (ly >= 0 && ly < BOARD_VISIBLE_HEIGHT) {
-        context.fillStyle = selected ? "#ffe17a" : "#fff";
+        context.fillStyle = "#ffffff";
         context.font = "bold 12px Arial";
         context.textAlign = "center";
         context.textBaseline = "middle";
