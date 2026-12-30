@@ -28,6 +28,7 @@ function formatDate(value) {
 
 function statusLabel(tournament) {
   const now = Date.now();
+  if (tournament.status === "cancelled") return "CANCELLED";
   if (tournament.status === "finalized") return "COMPLETED";
   if (tournament.status === "ended" || Date.parse(tournament.ends_at) <= now) return "ENDED";
   if (Date.parse(tournament.starts_at) > now) return "UPCOMING";
@@ -82,6 +83,18 @@ function renderTournaments() {
     leaderboardButton.type = "button";
     leaderboardButton.addEventListener("click", () => loadLeaderboard(tournament));
     actions.append(leaderboardButton);
+    if (isAdmin && tournament.status === "scheduled") {
+      const cancelButton = makeElement("button", "button button-danger tournament-small-button tournament-admin-action", "CANCEL TOURNAMENT");
+      cancelButton.type = "button";
+      cancelButton.addEventListener("click", () => manageTournament(tournament, "cancel_tournament"));
+      actions.append(cancelButton);
+    } else if (isAdmin && tournament.status === "active") {
+      const finishButton = makeElement("button", "button button-danger tournament-small-button tournament-admin-action", "FINISH TOURNAMENT");
+      finishButton.type = "button";
+      finishButton.addEventListener("click", () => manageTournament(tournament, "finish_tournament"));
+      actions.append(finishButton);
+    }
+
     if (statusLabel(tournament) === "LIVE") {
       const enterButton = makeElement("button", "button button-primary tournament-small-button tournament-enter-button", "ENTER TOURNAMENT");
       enterButton.type = "button";
@@ -93,6 +106,26 @@ function renderTournaments() {
 
     card.append(top, title, description, settings, prizes, actions);
     listNode.append(card);
+  }
+}
+
+async function manageTournament(tournament, action) {
+  const finishing = action === "finish_tournament";
+  const verb = finishing ? "finish" : "cancel";
+  const detail = finishing
+    ? "This will stop the tournament immediately, void any attempts still in progress, and finalize placements from submitted scores. This cannot be undone."
+    : "This will cancel the scheduled tournament. It will not start and no prizes will be awarded. This cannot be undone.";
+  if (!window.confirm("Are you sure you want to " + verb + ' "' + tournament.title + '"?\\n\\n' + detail)) return;
+  message(finishing ? "Finishing tournament..." : "Cancelling tournament...");
+  try {
+    const result = await tournamentRequest(action, { tournament_id: tournament.id });
+    message(finishing
+      ? "Tournament finished and placements finalized."
+      : "Tournament cancelled.");
+    leaderboardPanel.hidden = true;
+    await loadTournaments();
+  } catch (error) {
+    message(error.message || "Could not " + verb + " the tournament.", true);
   }
 }
 
