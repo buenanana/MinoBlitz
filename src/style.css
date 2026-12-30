@@ -1033,3 +1033,8 @@ body.reduced-flashing .game-score-text {
 }
 .online-message:empty { display: none; }
 .online-message.is-error { color: #ff9a9a; }
+
+.online-captcha[hidden],
+.online-profile-fields[hidden] {
+  display: none !important;
+}
