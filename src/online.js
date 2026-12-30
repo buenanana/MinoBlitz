@@ -4,6 +4,15 @@ const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4w8Yd2DPG8WI4wN-HnAUHQ_f2ySr82L
 const HCAPTCHA_SITE_KEY = "3fc8d780-dab4-468a-91f0-454a75f2a8ee";
 
 const $online = id => document.getElementById(id);
+function setHidden(id, hidden) {
+  const node = $online(id);
+  if (!node) {
+    console.warn(`Stack Blitz: expected online UI element #${id} was not found.`);
+    return false;
+  }
+  node.hidden = hidden;
+  return true;
+}
 let client = null;
 let captchaApiPromise = null;
 let captchaWidgetId = null;
@@ -21,10 +30,11 @@ function setConnectedUI(profile) {
   $online("online-status").textContent = name
     ? `Connected as ${name}`
     : "Connected. Choose a display name to appear on tournament leaderboards.";
-  $online("online-connect-button").hidden = true;
-  $online("online-captcha").hidden = true;
-  $online("online-profile-fields").hidden = false;
-  $online("online-display-name").value = name;
+  setHidden("online-connect-button", true);
+  setHidden("online-captcha", true);
+  setHidden("online-profile-fields", false);
+  const nameInput = $online("online-display-name");
+  if (nameInput) nameInput.value = name;
 }
 
 async function loadProfile(user) {
@@ -86,7 +96,7 @@ async function finishAnonymousSignIn(captchaToken) {
   } catch (error) {
     console.error("Stack Blitz: anonymous sign-in failed", error);
     setOnlineMessage(error.message || "Online sign-in failed. Please try again.", true);
-    button.hidden = false;
+    setHidden("online-connect-button", false);
     button.disabled = false;
     button.textContent = "TRY AGAIN";
     if (captchaWidgetId !== null && window.hcaptcha) {
@@ -110,7 +120,8 @@ async function connectOnline() {
   try {
     const hcaptcha = await loadHCaptcha();
     const container = $online("online-captcha");
-    container.hidden = false;
+    if (!container) throw new Error("The CAPTCHA container is missing from the page. Reload Stack Blitz and try again.");
+    setHidden("online-captcha", false);
     $online("online-connect-button").textContent = "COMPLETE THE CHECK ABOVE";
 
     if (captchaWidgetId !== null) {
@@ -180,7 +191,8 @@ export async function initOnlineProfile() {
   if (!connectButton) return;
 
   connectButton.addEventListener("click", connectOnline);
-  $online("online-profile-form").addEventListener("submit", saveDisplayName);
+  const profileForm = $online("online-profile-form");
+  if (profileForm) profileForm.addEventListener("submit", saveDisplayName);
 
   try {
     if (!window.supabase?.createClient) {
