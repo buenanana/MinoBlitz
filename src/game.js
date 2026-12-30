@@ -758,7 +758,7 @@ export class GameEngine {
     const miniSpinScores = [200, 400, 800];
     const isTSpin = spin === "t-spin" || spin === "all-spin";
     const isMiniSpin = spin === "t-spin-mini" || spin === "all-spin-mini";
-    const points = cleared <= 4
+    let points = cleared <= 4
       ? (lineScores[cleared] ?? 0)
       : 70 * cleared * cleared;
 
