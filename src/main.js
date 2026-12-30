@@ -4,7 +4,7 @@
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
-import { initOnlineProfile, tournamentRequest, refreshWallet } from "./online.js?v=wallet-sync-1";
+import { initOnlineProfile, tournamentRequest, refreshWallet, shopRequest } from "./online.js?v=shop-inventory-1";
 import { initTournamentUI } from "./tournaments.js?v=hub-2";
 
 // Preload the curtain texture while the menu is starting up. The transition
@@ -785,6 +785,63 @@ const FINISHERS = [
   ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."]
 ];
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
+let shopCatalog = new Map();
+let playerInventory = new Map();
+let shopInventoryReady = false;
+let shopBusy = new Set();
+const FALLBACK_SHOP_PRICES = {
+  "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
+  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,
+  "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
+  "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777
+};
+function inventoryCount(itemId) { return Number(playerInventory.get(itemId) || 0); }
+function shopPrice(itemId) { return Number(shopCatalog.get(itemId)?.price_coins ?? FALLBACK_SHOP_PRICES[itemId] ?? 0); }
+async function loadShopInventory() {
+  try {
+    const result = await shopRequest("inventory");
+    shopCatalog = new Map((result.items || []).map(item => [item.item_id,item]));
+    playerInventory = new Map((result.inventory || []).map(item => [item.item_id,Number(item.quantity || 0)]));
+    shopInventoryReady = true;
+    const coins = $("wallet-coins");
+    const gems = $("wallet-gems");
+    if (coins && result.wallet) coins.textContent = Number(result.wallet.coins || 0).toLocaleString();
+    if (gems && result.wallet) gems.textContent = Number(result.wallet.gems || 0).toLocaleString();
+    renderLoadout();
+  } catch (error) {
+    console.warn("Stack Blitz: shop inventory unavailable", error);
+    shopInventoryReady = false;
+    renderLoadout();
+  }
+}
+async function purchaseLoadoutItem(itemId, button) {
+  if (shopBusy.has(itemId)) return;
+  shopBusy.add(itemId);
+  if (button) { button.disabled = true; button.textContent = "BUYING..."; }
+  try {
+    const result = await shopRequest("purchase_item", {
+      purchase_id: crypto.randomUUID(),
+      item_id: itemId,
+      quantity: 1
+    });
+    playerInventory.set(itemId,Number(result.purchase?.quantity || (inventoryCount(itemId)+1)));
+    if (result.purchase?.wallet) {
+      const coins = $("wallet-coins");
+      const gems = $("wallet-gems");
+      if (coins) coins.textContent = Number(result.purchase.wallet.coins || 0).toLocaleString();
+      if (gems) gems.textContent = Number(result.purchase.wallet.gems || 0).toLocaleString();
+    } else {
+      await refreshWallet();
+    }
+    renderLoadout();
+    if ($("finisher-picker") && !$("finisher-picker").hidden) openFinisherPicker();
+  } catch (error) {
+    alert(error.message || "Could not purchase this item.");
+    if (button) { button.disabled = false; button.textContent = "BUY"; }
+  } finally {
+    shopBusy.delete(itemId);
+  }
+}
 const POWERUP_ICON_FILES = {
   "Lasers":"OriginalPowerupLazers.png",
   "Time Shift":"OriginalPowerupTimeShift.png",
@@ -874,10 +931,23 @@ function renderLoadout(){
     const copy=document.createElement("div"); copy.className="powerup-copy";
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description; copy.append(title,desc);
+    const supplied = tournamentMode && required.has(name);
+    const quantity = inventoryCount(name);
+    const available = supplied || quantity > 0;
+    const active=selectedPowerups.includes(name), locked=required.has(name);
     const choose=document.createElement("button"); choose.type="button";
-    const active=selectedPowerups.includes(name), locked=required.has(name); choose.className="loadout-orange"+(active?" chosen":"")+(locked?" required":""); choose.textContent=locked?"REQUIRED":active?"SELECTED":"LV 1"; choose.disabled=locked;
-    choose.addEventListener("click",()=>{if(locked)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
-    const count=document.createElement("span"); count.className="powerup-count"; count.textContent="READY";
+    choose.className="loadout-orange"+(active?" chosen":"")+(locked?" required":"");
+    if (!available) {
+      choose.textContent = "BUY " + shopPrice(name).toLocaleString();
+      choose.disabled = !shopInventoryReady || shopBusy.has(name);
+      choose.addEventListener("click",()=>purchaseLoadoutItem(name,choose));
+    } else {
+      choose.textContent=locked?"REQUIRED":active?"SELECTED":"SELECT";
+      choose.disabled=locked;
+      choose.addEventListener("click",()=>{if(locked)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
+    }
+    const count=document.createElement("span"); count.className="powerup-count";
+    count.textContent = supplied ? "FREE" : (shopInventoryReady ? "×"+quantity : "…");
     row.append(icon,copy,choose,count); list.append(row);
   });
 }
@@ -915,13 +985,29 @@ function openFinisherPicker(){
   const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_finishers || ["none"]) : null;
   const required = tournamentMode ? pendingTournamentLoadout.required_finisher : null;
   FINISHERS.filter(([id]) => !tournamentMode || (allowed.has(id) && (!required || required === id))).forEach(([id,name,description])=>{
+    const wrapper=document.createElement("div"); wrapper.className="finisher-shop-option";
+    const supplied = tournamentMode && required === id;
+    const quantity = id === "none" ? Infinity : inventoryCount(id);
+    const available = id === "none" || supplied || quantity > 0;
     const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
-    card.disabled = Boolean(required);
+    card.disabled = Boolean(required) || !available;
     const art=document.createElement("span"); art.className="finisher-placeholder";
     art.append(makeFinisherIcon(id,"finisher-option-icon"));
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description;
-    card.append(art,title,desc); card.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();}); list.append(card);
+    const stock=document.createElement("small"); stock.className="finisher-stock";
+    stock.textContent = supplied ? "FREE FOR THIS TOURNAMENT" : (id === "none" ? "ALWAYS AVAILABLE" : (shopInventoryReady ? "AVAILABLE: "+quantity : "LOADING INVENTORY"));
+    card.append(art,title,desc,stock);
+    card.addEventListener("click",()=>{if(!available)return;selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
+    wrapper.append(card);
+    if (id !== "none" && !available) {
+      const buy=document.createElement("button"); buy.type="button"; buy.className="loadout-orange finisher-buy";
+      buy.textContent="BUY · "+shopPrice(id).toLocaleString()+" COINS";
+      buy.disabled=!shopInventoryReady || shopBusy.has(id);
+      buy.addEventListener("click",()=>purchaseLoadoutItem(id,buy));
+      wrapper.append(buy);
+    }
+    list.append(wrapper);
   });
   $("finisher-picker").hidden=false;
 }
@@ -1563,7 +1649,7 @@ ui.board.addEventListener("pointerdown", event => {
 });
 
 renderSettings();
-initOnlineProfile();
+void initOnlineProfile().then(loadShopInventory);
 initTournamentUI(openTournamentLoadout);
 updateBestScore();
 showScreen("home");
