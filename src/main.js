@@ -1749,7 +1749,10 @@ async function preloadInitialAssets() {
   };
   await Promise.all(assets.map(path => new Promise(resolve => {
     const image = new Image();
+    let settled = false;
     const finish = () => {
+      if (settled) return;
+      settled = true;
       loaded++;
       update();
       resolve();
