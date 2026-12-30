@@ -292,7 +292,12 @@ async function loadTournaments() {
   listNode.replaceChildren(makeElement("div", "tournament-empty", "Connecting to tournament servers..."));
   try {
     const result = await tournamentRequest("list");
-    tournaments = result.tournaments || [];
+    const hideBefore = Date.now() - 2 * 24 * 60 * 60 * 1000;
+    tournaments = (result.tournaments || []).filter(tournament => {
+      if (tournament.status === "cancelled") return true;
+      const endTime = Date.parse(tournament.ends_at);
+      return !Number.isFinite(endTime) || endTime > hideBefore;
+    });
     isAdmin = Boolean(result.is_admin);
     hasDisplayName = Boolean(result.display_name);
     createPanel.hidden = !isAdmin;
