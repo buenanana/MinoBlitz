@@ -15,7 +15,7 @@ loadingCurtainPreload.decode?.().catch(() => {});
 
 const $ = id => document.getElementById(id);
 const ui = {
-  home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"), pause: $("pause-overlay"),
+  home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"), bonus: $("bonus-spin-screen"), pause: $("pause-overlay"),
   results: $("results-overlay"), help: $("help-overlay"), settings: $("settings-overlay"),
   play: $("play-button"), howTo: $("how-to-button"), closeHelp: $("close-help-button"),
   settingsButton: $("settings-button"), closeSettings: $("close-settings-button"),
@@ -108,6 +108,7 @@ function showScreen(name) {
   ui.home.hidden = name !== "home";
   ui.game.hidden = name !== "game";
   ui.loadout.hidden = name !== "loadout";
+  if (ui.bonus) ui.bonus.hidden = name !== "bonus";
 }
 function updateBestScore() {
   if (game.score > bestScore) {
@@ -596,7 +597,7 @@ function consumeGameTextEvents() {
 async function awardCompletedGame(gameRunId, score) {
   const amountNode = $("score-coin-reward");
   const statusNode = $("score-coin-reward-status");
-  if (!gameRunId || !Number.isSafeInteger(score) || score <= 0) {
+  if (!gameRunId || !Number.isSafeInteger(score) || score < 0) {
     if (amountNode) amountNode.textContent = "0";
     if (statusNode) statusNode.textContent = "No score reward this round.";
     return;
@@ -607,14 +608,98 @@ async function awardCompletedGame(gameRunId, score) {
       score
     });
     const awarded = Number(result.coins_awarded) || 0;
+    const tickets = Number(result.tickets_awarded) || 0;
     if (amountNode) amountNode.textContent = awarded.toLocaleString();
-    if (statusNode) statusNode.textContent = awarded
-      ? `+${awarded.toLocaleString()} coins added to your wallet.`
-      : "This score did not earn any coins.";
+    if (statusNode) statusNode.textContent = `+${awarded.toLocaleString()} coins and +${tickets} Blitz Spin ticket${tickets === 1 ? "" : "s"} earned.`;
     await refreshWallet();
   } catch (error) {
     if (amountNode) amountNode.textContent = "—";
     if (statusNode) statusNode.textContent = "Wallet reward failed: " + (error.message || "Reconnect and try again.");
+  }
+}
+
+
+const BONUS_TILES = [
+  ...Array.from({length:15},(_,i)=>({type:"coins",icon:"◉",label:["1K","1.5K","2.5K","3.5K","4.5K","5K","10K"][i%7]})),
+  ...Array.from({length:5},(_,i)=>({type:"gems",icon:"◆",label:["5","8","10","12","15"][i]})),
+  ...Array.from({length:3},(_,i)=>({type:"powerup",icon:"✦",label:"POWERUP"})),
+  ...Array.from({length:2},(_,i)=>({type:"finisher",icon:"★",label:"FINISHER"}))
+];
+let bonusTickets = 0;
+let bonusSpinBusy = false;
+function renderBonusBoard() {
+  const board = $("bonus-prize-board");
+  if (!board || board.children.length) return;
+  BONUS_TILES.forEach((prize,index)=>{
+    const tile=document.createElement("div");
+    tile.className="bonus-prize-tile "+prize.type;
+    tile.dataset.index=String(index);
+    const icon=document.createElement("span");icon.className="bonus-tile-icon";icon.textContent=prize.icon;
+    const label=document.createElement("span");label.textContent=prize.label;
+    tile.append(icon,label);board.append(tile);
+  });
+}
+async function loadBlitzSpinStatus() {
+  try {
+    const result=await tournamentRequest("blitz_spin_status");
+    bonusTickets=Number(result.tickets)||0;
+    $("bonus-ticket-count").textContent=bonusTickets.toLocaleString();
+    const coins=$("bonus-coins"),gems=$("bonus-gems");
+    if(coins) coins.textContent=($("wallet-coins")?.textContent||"0");
+    if(gems) gems.textContent=($("wallet-gems")?.textContent||"0");
+    $("bonus-spin-button").disabled=bonusTickets<1;
+    $("bonus-spin-status").textContent=bonusTickets ? "A ticket is ready. Let it rip!" : "Complete a game to earn your next ticket.";
+  } catch(error) {
+    $("bonus-spin-status").textContent=error.message||"Connect online to load your tickets.";
+    $("bonus-spin-button").disabled=true;
+  }
+}
+function openBlitzSpin() {
+  renderBonusBoard();
+  showScreen("bonus");
+  $("tournament-screen").hidden=true;
+  void refreshWallet().then(()=>{ $("bonus-coins").textContent=$("wallet-coins")?.textContent||"0"; $("bonus-gems").textContent=$("wallet-gems")?.textContent||"0"; });
+  void loadBlitzSpinStatus();
+}
+async function spinBlitzWheel() {
+  if(bonusSpinBusy||bonusTickets<1)return;
+  bonusSpinBusy=true;
+  const button=$("bonus-spin-button"),status=$("bonus-spin-status"),resultNode=$("bonus-result"),tiles=[...document.querySelectorAll(".bonus-prize-tile")];
+  button.disabled=true;button.textContent="SPINNING...";
+  resultNode.hidden=true;
+  status.textContent="The board is rolling...";
+  let cursor=0,steps=0;
+  const timer=window.setInterval(()=>{tiles.forEach(tile=>tile.classList.remove("active"));tiles[cursor%tiles.length].classList.add("active");cursor++;steps++;},65);
+  try {
+    const response=await tournamentRequest("blitz_spin",{spin_id:crypto.randomUUID()});
+    const prize=response.spin;
+    const category=prize.category;
+    const targetIndex=BONUS_TILES.findIndex((tile,index)=>tile.type===category && !tiles[index].dataset.winner);
+    const finalIndex=targetIndex<0?BONUS_TILES.findIndex(tile=>tile.type===category):targetIndex;
+    const extra=Math.max(0,Math.ceil((28-steps)/1));
+    await new Promise(resolve=>{let remaining=extra;const finish=()=>{window.clearInterval(timer);tiles.forEach(tile=>tile.classList.remove("active"));if(tiles[finalIndex])tiles[finalIndex].classList.add("active");resolve();};if(!remaining){finish();return;}const slow=setInterval(()=>{tiles.forEach(tile=>tile.classList.remove("active"));tiles[cursor%tiles.length].classList.add("active");cursor++;remaining--;if(!remaining){clearInterval(slow);finish();}},105);});
+    let headline="",detail="";
+    if(category==="coins"){headline=prize.reward_value.toLocaleString()+" COINS";detail="Added to your wallet.";}
+    else if(category==="gems"){headline=prize.reward_value+" GEMS";detail="Added to your wallet.";}
+    else {headline=(prize.item_id||"").toUpperCase();detail="+"+prize.quantity+" uses added to your inventory.";}
+    resultNode.innerHTML="";
+    const strong=document.createElement("strong");strong.textContent="YOU WON "+headline;
+    const small=document.createElement("small");small.textContent=detail;
+    resultNode.append(strong,small);resultNode.hidden=false;
+    status.textContent="Ticket used. Enjoy your reward!";
+    bonusTickets=Number(prize.tickets)||Math.max(0,bonusTickets-1);
+    $("bonus-ticket-count").textContent=bonusTickets.toLocaleString();
+    await Promise.all([refreshWallet(),loadShopInventory()]);
+    $("bonus-coins").textContent=$("wallet-coins")?.textContent||"0";
+    $("bonus-gems").textContent=$("wallet-gems")?.textContent||"0";
+  } catch(error) {
+    window.clearInterval(timer);
+    tiles.forEach(tile=>tile.classList.remove("active"));
+    status.textContent=error.message||"Spin failed. Your ticket has not been spent.";
+  } finally {
+    bonusSpinBusy=false;
+    button.disabled=bonusTickets<1;
+    button.textContent="SPIN ↻";
   }
 }
 
@@ -1600,6 +1685,10 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
+$("bonus-spin-button-home").addEventListener("click",openBlitzSpin);
+$("bonus-back").addEventListener("click",()=>showScreen("home"));
+$("bonus-spin-button").addEventListener("click",spinBlitzWheel);
+renderBonusBoard();
 ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();void loadShopInventory();showScreen("loadout");});
 $("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
