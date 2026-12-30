@@ -209,7 +209,6 @@ export class GameEngine {
         coinBoard: emptyBoard(),
         powerupBoard: emptyBoard(),
         repeaterBoard: emptyBoard(), shinyBoard: emptyBoard(),
-        shinyBoard: emptyBoard(),
         frenzyRowIds: new Set(),
         clearedRows: []
       });
@@ -1721,7 +1720,7 @@ export class GameEngine {
       const startY = isStarfall ? 0 : landingY;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
-        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn", "Nuke"];
+        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn", "Nuke", "Jubilee Flair"];
       const colors = isStarfall
         ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
         : isElevate
