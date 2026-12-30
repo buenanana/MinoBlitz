@@ -471,6 +471,8 @@ async function createTournament(event) {
       }
     });
     form.reset();
+    const overrideLevel = form.elements["powerup-level-override"];
+    if (overrideLevel) overrideLevel.disabled = true;
     message("Tournament created: " + result.tournament.title);
     await loadTournaments();
   } catch (error) {
