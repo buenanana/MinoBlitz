@@ -1064,7 +1064,7 @@ export class GameEngine {
         if (this.board[y][x] && !this.repeaterBoard[y][x]) candidates.push([y, x]);
       }
       for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
-      const markCount = Math.min(candidates.length, 3 + level - 1);
+      const markCount = Math.min(candidates.length, 2 + level - 1);
       for (let i = 0; i < markCount; i++) { const [y, x] = candidates[i]; this.repeaterBoard[y][x] = true; }
     }
     else if (name === "Super Seven") this.dropOptimizedSeven(7 + level - 1);
