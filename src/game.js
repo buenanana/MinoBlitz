@@ -139,7 +139,10 @@ export class GameEngine {
     this.powerupSpawnMultiplier = Number.isFinite(Number(this.powerupSpawnMultiplier)) ? Number(this.powerupSpawnMultiplier) : 1;
     this.finisherPoints = 0;
     this.pendingTriggeredPowerups = [];
+    this.pendingNukeOrigins = [];
     this.powerupQueue = [];
+    this.powerupQueueOrigins = [];
+    this.lastNukeOrigin = null;
     this.starfallImpactPending = false;
     this.powerupQueueDelay = 0;
     this.powerupBusy = false;
@@ -818,9 +821,12 @@ export class GameEngine {
     const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
     let repeaterBonusCount = 0;
     const repeaterPowerupsToDuplicate = new Map();
+    const collectedNukeOrigins = new Map();
+    const clearedRowYs = [];
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
+        clearedRowYs.push(y);
         clearedRowsForAnimation.push({
           y,
           cells: [...this.board[y]],
@@ -845,6 +851,10 @@ export class GameEngine {
             repeaterPowerupsToDuplicate.set(pieceId ?? Symbol(), powerup);
             if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
             else this.pendingTriggeredPowerups.push(powerup);
+            if (powerup === "Nuke") {
+              const nukeKey = pieceId ?? Symbol();
+              if (!collectedNukeOrigins.has(nukeKey)) collectedNukeOrigins.set(nukeKey, { x, y });
+            }
           }
           if (this.coinBoard[y][x]) {
             clearedCoinMinos++;
@@ -859,6 +869,12 @@ export class GameEngine {
         nextPowerups.push(this.powerupBoard[y]);
         nextRepeaters.push(this.repeaterBoard[y]);
       }
+    }
+    for (const origin of collectedNukeOrigins.values()) {
+      this.pendingNukeOrigins.push({
+        x: origin.x,
+        y: origin.y + clearedRowYs.filter(clearedY => clearedY > origin.y).length
+      });
     }
     if (repeaterBonusCount > 0 && repeaterPowerupsToDuplicate.size) {
       for (const powerup of repeaterPowerupsToDuplicate.values()) {
@@ -999,7 +1015,20 @@ export class GameEngine {
   queueTriggeredPowerups(names) {
     if (!names?.length) return;
     if (names.includes("Amplifier")) this.amplifierNext = true;
-    this.powerupQueue.push(...names.filter(name => name && name !== "Amplifier"));
+    for (const name of names) {
+      if (!name || name === "Amplifier") continue;
+      this.powerupQueue.push(name);
+      if (name === "Nuke") {
+        const origin = this.pendingNukeOrigins.shift() || this.lastNukeOrigin || {
+          x: Math.floor(BOARD_WIDTH / 2),
+          y: BUFFER_ROWS + Math.floor(BOARD_VISIBLE_HEIGHT / 2)
+        };
+        this.lastNukeOrigin = origin;
+        this.powerupQueueOrigins.push(origin);
+      } else {
+        this.powerupQueueOrigins.push(null);
+      }
+    }
   }
 
   updatePowerupQueue(deltaSeconds) {
@@ -1009,8 +1038,9 @@ export class GameEngine {
       if (this.powerupQueueDelay > 0) return null;
     }
     const nextPowerup = this.powerupQueue.shift();
+    const nextOrigin = this.powerupQueueOrigins.shift() || null;
     this.powerupBusy = true;
-    this.activatePowerup(nextPowerup);
+    this.activatePowerup(nextPowerup, nextOrigin);
     // Animated power-ups keep the active piece locked until their sequence ends.
     if (!this.cascadeFrames.length) this.powerupBusy = false;
     this.powerupQueueDelay = this.powerupQueue.length ? 0.45 : 0;
@@ -1022,7 +1052,7 @@ export class GameEngine {
     return Number.isInteger(level) ? Math.max(1, Math.min(5, level)) : 1;
   }
 
-  activatePowerup(name) {
+  activatePowerup(name, origin = null) {
     if (!name) return;
     this.powerupsUsed.push(name);
     const level = this.getPowerupLevel(name);
@@ -1066,7 +1096,21 @@ export class GameEngine {
       this.multiplier += multiplierBonus;
     } else if (name === "Three Strikes") this.threeStrikes = 3 + level - 1;
     else if (name === "Amplifier") this.amplifierNext = true;
-    else if (name === "Repeater") {
+    else if (name === "Nuke") {
+      const radius = 5 + level - 1;
+      const centerX = Math.max(0, Math.min(BOARD_WIDTH - 1, Number(origin?.x ?? Math.floor(BOARD_WIDTH / 2))));
+      const centerY = Math.max(0, Math.min(BOARD_HEIGHT - 1, Number(origin?.y ?? (BUFFER_ROWS + Math.floor(BOARD_VISIBLE_HEIGHT / 2)))));
+      let loosened = 0;
+      for (let y = Math.max(0, centerY - radius); y <= Math.min(BOARD_HEIGHT - 1, centerY + radius); y++) {
+        for (let x = Math.max(0, centerX - radius); x <= Math.min(BOARD_WIDTH - 1, centerX + radius); x++) {
+          if (!this.board[y][x]) continue;
+          this.pieceIdBoard[y][x] = this.nextPieceId++;
+          loosened++;
+        }
+      }
+      this.actionEvents.push("NUKE!");
+      if (loosened) this.cascadeGravity();
+    } else if (name === "Repeater") {
       const candidates = [];
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
         if (this.board[y][x] && !this.repeaterBoard[y][x]) candidates.push([y, x]);
@@ -1634,7 +1678,7 @@ export class GameEngine {
       const startY = isStarfall ? 0 : landingY;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
-        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn"];
+        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn", "Nuke"];
       const colors = isStarfall
         ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
         : isElevate
