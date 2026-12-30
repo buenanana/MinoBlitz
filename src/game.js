@@ -970,10 +970,10 @@ export class GameEngine {
   }
 
   updatePowerupQueue(deltaSeconds) {
-    if (!this.powerupQueue.length || this.paused || this.gameOver || this.powerupBusy) return;
+    if (!this.powerupQueue.length || this.paused || this.gameOver || this.powerupBusy) return null;
     if (this.powerupQueueDelay > 0) {
       this.powerupQueueDelay = Math.max(0, this.powerupQueueDelay - deltaSeconds);
-      if (this.powerupQueueDelay > 0) return;
+      if (this.powerupQueueDelay > 0) return null;
     }
     const nextPowerup = this.powerupQueue.shift();
     this.powerupBusy = true;
@@ -981,6 +981,7 @@ export class GameEngine {
     // Animated power-ups keep the active piece locked until their sequence ends.
     if (!this.cascadeFrames.length) this.powerupBusy = false;
     this.powerupQueueDelay = this.powerupQueue.length ? 0.45 : 0;
+    return nextPowerup;
   }
 
   getPowerupLevel(name) {
