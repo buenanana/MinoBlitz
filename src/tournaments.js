@@ -96,8 +96,8 @@ async function loadTournaments() {
     createPanel.hidden = !isAdmin;
     renderTournaments();
     message(result.display_name
-      ? "Connected as " + result.display_name + "."
-      : "Connect an online profile and choose a display name to participate.");
+      ? "Connected as " + result.display_name + ". Tournament entry will unlock when tournament gameplay is connected."
+      : "Connect an online profile and choose a display name. Tournament entry will unlock when gameplay integration is ready.");
   } catch (error) {
     tournaments = [];
     renderTournaments();
