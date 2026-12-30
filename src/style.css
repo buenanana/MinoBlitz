@@ -1081,6 +1081,18 @@ body.reduced-flashing .game-score-text {
 .tournament-card-actions { display:flex; flex-wrap:wrap; gap:8px; }
 .tournament-small-button { min-height:36px; padding:7px 10px; font-size:11px; }
 .tournament-enter-button { border-color:#e9b94f; }
+.tournament-loadout { margin:22px 0; padding:16px; background:rgba(7,13,31,.9); border:1px solid #6388bb; box-shadow:0 0 24px #4d8cc522; }
+.tournament-loadout .tournament-section-heading { margin-top:0; }
+.tournament-loadout-description,.tournament-loadout-note { color:#9fb4d8; font-size:11px; line-height:1.6; }
+.tournament-loadout-choices { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; margin:14px 0; }
+.tournament-loadout-choice { display:flex; align-items:center; gap:9px; min-height:44px; padding:9px 10px; color:#e6efff; background:#101e3c; border:1px solid #354f7d; font-size:11px; }
+.tournament-loadout-choice input { width:17px; height:17px; accent-color:#f4c44f; }
+.tournament-loadout-choice input:disabled { opacity:1; }
+.tournament-required-tag { margin-left:auto; color:#f4c44f; font-size:8px; font-weight:900; letter-spacing:.7px; }
+.tournament-loadout-empty { grid-column:1/-1; color:#a9bad8; font-size:11px; }
+.tournament-loadout-actions { display:grid; grid-template-columns:1fr 1fr; gap:9px; margin-top:16px; }
+.tournament-loadout-actions .button { min-width:0; font-size:12px; }
+.tournament-loadout-actions button:disabled { opacity:.6; cursor:wait; }
 .tournament-result-status { margin:10px 0; padding:10px; color:#bce8ff; background:#10294a; border:1px solid #37638e; font-size:10px; line-height:1.5; text-align:center; }
 .tournament-submit-retry { width:100%; margin:0 0 10px; font-size:10px; }
 .tournament-empty { grid-column:1/-1; padding:22px 14px; color:#9eafd0; background:#0b1430bb; border:1px dashed #3d5682; text-align:center; font-size:11px; line-height:1.6; }
