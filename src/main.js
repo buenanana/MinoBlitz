@@ -743,30 +743,51 @@ async function spinBlitzWheel() {
 }
 
 async function consumeRoundInventory() {
-  if (!activeGameRunId || !shopInventoryReady) return;
+  // Snapshot this round before awaiting anything. The player may start another
+  // round while the inventory request is still in flight.
+  const gameRunId = activeGameRunId;
+  if (!gameRunId) return;
   const used = new Map();
   for (const name of game.powerupsUsed || []) used.set(name,(used.get(name) || 0) + 1);
-  if (activeTournamentAttempt) {
-    for (const name of game.requiredPowerups || []) used.delete(name);
-  }
-  const powerupsUsed = Object.fromEntries([...used].filter(([,quantity])=>quantity>0));
-  const requiredFinisher = activeTournamentAttempt?.required_finisher;
-  const finisherUsed = game.finisherUsed && game.selectedFinisher !== "none"
-    && game.selectedFinisher !== requiredFinisher ? game.selectedFinisher : null;
-  if (!Object.keys(powerupsUsed).length && !finisherUsed) return;
+  const requiredPowerups = new Set(game.requiredPowerups || []);
+  for (const name of requiredPowerups) used.delete(name);
+  const finisherName = game.finisherUsed && game.selectedFinisher !== "none"
+    && game.selectedFinisher !== activeTournamentAttempt?.required_finisher
+    ? game.selectedFinisher : null;
+
   try {
+    if (!shopInventoryReady) await loadShopInventory();
+    if (!shopInventoryReady) throw new Error("Player inventory could not be loaded.");
+
+    // Repeater can legitimately queue extra activations. Only charge stock
+    // that actually exists, otherwise one overdraw would roll back every item
+    // in the server's atomic inventory transaction.
+    const powerupsUsed = Object.fromEntries(
+      [...used].map(([name,quantity]) => [name,Math.min(quantity,inventoryCount(name))])
+        .filter(([,quantity]) => quantity > 0)
+    );
+    const finisherUsed = finisherName && inventoryCount(finisherName) > 0 ? finisherName : null;
+    if (!Object.keys(powerupsUsed).length && !finisherUsed) {
+      selectedPowerups = selectedPowerups.filter(name => inventoryCount(name) > 0);
+      if (selectedFinisher !== "none" && inventoryCount(selectedFinisher) <= 0) selectedFinisher = "none";
+      renderLoadout();
+      return;
+    }
+
     await shopRequest("consume_inventory", {
-      game_run_id: activeGameRunId,
+      game_run_id: gameRunId,
       powerups_used: powerupsUsed,
       finisher_used: finisherUsed
     });
-    for (const [name,quantity] of Object.entries(powerupsUsed)) {
-      playerInventory.set(name,Math.max(0,inventoryCount(name)-quantity));
-    }
-    if (finisherUsed) playerInventory.set(finisherUsed,Math.max(0,inventoryCount(finisherUsed)-1));
-    selectedPowerups = selectedPowerups.filter(name => inventoryCount(name) > 0 || (activeTournamentAttempt && (game.requiredPowerups || []).includes(name)));
+
+    // Re-read the server's authoritative quantities instead of subtracting
+    // from a potentially stale client snapshot.
+    await loadShopInventory();
+    selectedPowerups = selectedPowerups.filter(name =>
+      inventoryCount(name) > 0 || requiredPowerups.has(name)
+    );
     if (selectedFinisher !== "none" && inventoryCount(selectedFinisher) <= 0
-      && !(activeTournamentAttempt && activeTournamentAttempt.required_finisher === selectedFinisher)) {
+      && selectedFinisher !== activeTournamentAttempt?.required_finisher) {
       selectedFinisher = "none";
     }
     renderLoadout();
