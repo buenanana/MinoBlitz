@@ -834,8 +834,8 @@ function renderLoadout(){
     const title=document.createElement("strong"); title.textContent=name;
     const desc=document.createElement("small"); desc.textContent=description; copy.append(title,desc);
     const choose=document.createElement("button"); choose.type="button";
-    const active=selectedPowerups.includes(name); choose.className="loadout-orange"+(active?" chosen":""); choose.textContent=active?"SELECTED":"LV 1";
-    choose.addEventListener("click",()=>{if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
+    const active=selectedPowerups.includes(name), locked=required.has(name); choose.className="loadout-orange"+(active?" chosen":"")+(locked?" required":""); choose.textContent=locked?"REQUIRED":active?"SELECTED":"LV 1"; choose.disabled=locked;
+    choose.addEventListener("click",()=>{if(locked)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
     const count=document.createElement("span"); count.className="powerup-count"; count.textContent="READY";
     row.append(icon,copy,choose,count); list.append(row);
   });
