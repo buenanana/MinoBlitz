@@ -1693,6 +1693,16 @@ function displayKey(key) {
 }
 
 $("bonus-spin-button-home").addEventListener("click",openBlitzSpin);
+$("shop-button-home").addEventListener("click",()=>{
+  pendingTournamentLoadout=null;
+  tournamentRequiredPowerups=new Set();
+  $("loadout-play").disabled=false;
+  $("loadout-play").textContent="PLAY ▶";
+  renderLoadout();
+  void refreshWallet();
+  void loadShopInventory();
+  showScreen("loadout");
+});
 $("bonus-back").addEventListener("click",()=>showScreen("home"));
 $("bonus-spin-button").addEventListener("click",spinBlitzWheel);
 renderBonusBoard();
