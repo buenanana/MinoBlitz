@@ -121,6 +121,7 @@ export class GameEngine {
     this.frenzyNoClear = 0;
     this.frenzyPieceCounter = 0;
     this.frenzyRowIds = new Set();
+    this.frenzyPlacedPieceIds = new Set();
     this.clearedLineAnimations = [];
     this.preClearPieceIdBoardForAnimation = null;
     this.cascadeFrames = [];
@@ -515,9 +516,11 @@ export class GameEngine {
     this.queueTriggeredPowerups(triggeredPowerups.filter(name => name !== "Amplifier"));
     this.pendingTriggeredPowerups = [];
 
+    // Track only player-placed tetrominoes that lock while Frenzy is active.
+    // Frenzy rows and every piece already on the board are deliberately excluded.
+    if (this.frenzy) this.frenzyPlacedPieceIds.add(lockedPieceId);
     this.updateFrenzyMeter(cleared);
-    // Resolve whole-piece cascade gravity after every lock, even without a clear.
-    // Do not split the newly locked tetromino into individual minos here.
+    // Resolve gravity after every lock, splitting only the tracked Frenzy pieces.
     this.cascadeGravity({ initialCascadeClears: cleared });
 
     this.lastLockEvent = {
@@ -904,6 +907,7 @@ export class GameEngine {
       this.frenzyPieceCounter = 0;
       this.frenzyNoClear = 0;
       this.frenzyRowIds = new Set();
+      this.frenzyPlacedPieceIds = new Set();
       this.addFrenzyRows(5);
     }
   }
@@ -1339,7 +1343,9 @@ export class GameEngine {
     if (rootCascade) {
       // Frenzy only breaks apart tetrominoes placed by the action that
       // triggered this cascade. Older board pieces remain connected.
-      if (this.frenzy) this.breakPiecesIntoMinos(independentPieceIds);
+      const frenzyPiecesToSplit = independentPieceIds || this.frenzyPlacedPieceIds;
+      if (frenzyPiecesToSplit?.size) this.breakPiecesIntoMinos(frenzyPiecesToSplit);
+      this.frenzyPlacedPieceIds.clear();
       captureFrame();
       if (initialCascadeClears > 0) {
         this.cascadeSoundEvents.push({
@@ -1412,7 +1418,8 @@ export class GameEngine {
         else if (this.cascadeCombos === 21) this.actionEvents.push("ULTRA CASCADE");
         if (this.frenzy) {
           // Re-break only the newly placed pieces after each cascade clear.
-          this.breakPiecesIntoMinos(independentPieceIds);
+          const frenzyPiecesToSplit = independentPieceIds || this.frenzyPlacedPieceIds;
+          if (frenzyPiecesToSplit?.size) this.breakPiecesIntoMinos(frenzyPiecesToSplit);
           if (this.cascadeCombos % 7 === 0) this.multiplier++;
         }
         this.applyScore(cleared, null);
