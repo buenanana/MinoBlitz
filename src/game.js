@@ -2,6 +2,7 @@
 import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
 import giftingTreeMap from "../assets/finisher-maps/giftingtree.json";
 import starfallMap from "../assets/finisher-maps/starfall.json";
+import corollaMap from "../assets/finisher-maps/corolla.json";
 // Game rules live here. Visual styling belongs in style.css and index.html.
 
 export const BOARD_WIDTH = 10;
@@ -1462,14 +1463,15 @@ export class GameEngine {
       recordFinisherPoints();
       return;
     }
-    if (name === "Gifting Tree" || name === "Birthday Cake" || name === "Starfall") {
+    if (name === "Gifting Tree" || name === "Birthday Cake" || name === "Starfall" || name === "Elevate") {
       // All authored map finishers share one loader. Birthday Cake and Gifting
       // Tree appear at the bottom of the visible board; Starfall begins at the
       // very top of the hidden 20-row buffer and falls into the same landing area.
       const isStarfall = name === "Starfall";
-      // Cake and Tree are full-board displays. Starfall must retain the
-      // current stack so the authored formation can land on top of it.
-      if (!isStarfall) {
+      const isElevate = name === "Elevate";
+      // Cake and Tree replace the board. Starfall lands over the current stack;
+      // Elevate writes only its colored/marker cells over the visible board.
+      if (!isStarfall && !isElevate) {
         for (let y = 0; y < BOARD_HEIGHT; y++) {
           this.board[y].fill(null);
           this.pieceIdBoard[y].fill(null);
@@ -1477,7 +1479,7 @@ export class GameEngine {
           this.powerupBoard[y].fill(null);
         }
       }
-      const map = isStarfall ? starfallMap : name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
+      const map = isElevate ? corollaMap : isStarfall ? starfallMap : name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
       const grid = map.grid;
       const landingY = BOARD_HEIGHT - grid.length;
       const startY = isStarfall ? 0 : landingY;
@@ -1486,7 +1488,9 @@ export class GameEngine {
         : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
       const colors = isStarfall
         ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
-        : name === "Gifting Tree"
+        : isElevate
+          ? { R: "#ff647c", W: "#f5f5f5", "#": "#35d7ed" }
+          : name === "Gifting Tree"
           ? { G: "#64df83", Y: "#ffd34e", O: "#ff9b45", "#": "#64df83" }
           : { O: "#ff9b45", W: "#f5f5f5", R: "#ff647c", "#": "#b36bff" };
       const powerupsByCell = new Map();
@@ -1522,7 +1526,19 @@ export class GameEngine {
           frenzyRowIds: new Set(), clearedRows: [] };
       };
 
-      if (isStarfall) {
+      if (isElevate) {
+        // Elevate overlays its authored formation on the bottom 20 visible rows.
+        // Air cells are transparent: existing minos beneath them stay untouched.
+        grid.forEach((row, mapY) => [...row].forEach((cell, x) => {
+          if (cell === "." || !cell) return;
+          const y = startY + mapY;
+          if (y < BUFFER_ROWS || y >= BOARD_HEIGHT) return;
+          this.board[y][x] = colors[cell] || null;
+          this.pieceIdBoard[y][x] = cell === "#" ? this.nextPieceId++ : 0;
+          this.coinBoard[y][x] = null;
+          this.powerupBoard[y][x] = cell === "#" ? (powerupsByCell.get(`${mapY},${x}`) || null) : null;
+        }));
+      } else if (isStarfall) {
         // Insert Starfall at the highest collision-free position, then let
         // ordinary cascade gravity settle every independently identified mino.
         const canPlaceAt = offsetY => grid.every((row, mapY) =>
