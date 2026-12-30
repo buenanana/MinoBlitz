@@ -295,7 +295,7 @@ function drawBoard() {
   // Interpolate each connected piece between cascade snapshots. The engine
   // still resolves gravity one row at a time; this only smooths its rendering.
   const previous = cascadeAnimationActive ? cascadeFrames[cascadeFrameIndex - 1] : null;
-  const visualFrameDuration = visual.clearedRows?.length ? 0.5 : game.superSevenAnimation ? 0.018 : 0.065;
+  const visualFrameDuration = visual.holdDuration || (visual.clearedRows?.length ? 0.5 : game.superSevenAnimation ? 0.018 : 0.065);
   const progress = cascadeAnimationActive ? Math.min(1, cascadeFrameElapsed / visualFrameDuration) : 1;
   const previousMinY = new Map();
   const previousIds = visual.preClearPieceIdBoard || previous?.pieceIdBoard;
@@ -405,6 +405,32 @@ function drawBoard() {
       drawPowerupMino(context, boardPowerup, x * cw, (y - offsetRows) * ch, Math.min(cw, ch), 1);
     }
   }));
+
+  if (visual.popcornPopCells?.length && cascadeAnimationActive) {
+    const burstProgress = Math.min(1, cascadeFrameElapsed / (visual.holdDuration || 0.48));
+    context.save();
+    context.globalAlpha = 1 - burstProgress * 0.75;
+    visual.popcornPopCells.forEach(({ x, y }) => {
+      const px = (x + 0.5) * cw;
+      const py = (y - BUFFER_ROWS + 0.5) * ch;
+      if (py < -ch || py > h + ch) return;
+      const radius = Math.min(cw, ch) * (0.12 + burstProgress * 0.42);
+      context.strokeStyle = "#fff4c7";
+      context.lineWidth = Math.max(1.5, Math.min(cw, ch) * 0.07);
+      context.beginPath();
+      context.arc(px, py, radius, 0, Math.PI * 2);
+      context.stroke();
+      for (let particle = 0; particle < 4; particle++) {
+        const angle = particle * Math.PI / 2 + Math.PI / 4;
+        const distance = radius * (1.15 + burstProgress * 0.65);
+        context.fillStyle = particle % 2 ? "#ffd34e" : "#ffffff";
+        context.beginPath();
+        context.arc(px + Math.cos(angle) * distance, py + Math.sin(angle) * distance, Math.max(1.5, radius * 0.16), 0, Math.PI * 2);
+        context.fill();
+      }
+    });
+    context.restore();
+  }
 
   if (!cascadeAnimationActive && !game.inLastHurrah) {
     const piece = game.currentPiece;
@@ -897,9 +923,9 @@ const POWERUPS = [
 ];
 const FINISHERS = [
   ["none","No Finisher","Finish the round without a finisher."],
-  ["Mino Rain","Mino Rain","A shower of minos for bonus points."],
-  ["Inversion","Inversion","Invert occupied and empty board cells."],
-  ["Popcorn","Popcorn","Add four special rows and trigger cascades."],
+  ["Mino Rain","Mino Rain","Drop 12–18 rows of colored minos, each with one random gap."],
+  ["Inversion","Inversion","Turn every occupied cell into air and every empty cell into an independent colored mino."],
+  ["Popcorn","Popcorn","Drop 5–8 white popcorn minos. They pop, disappear, and trigger falling cascades."],
   ["Starfall","Starfall","Drop a meteor-like mino formation."],
   ["Gifting Tree","Gifting Tree","Reveal a tree-shaped mino map with hidden powerups."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
@@ -1327,6 +1353,12 @@ function animateFinisherMapPowerups() {
 }
 
 async function completeLastHurrahMinoFall() {
+  if (lastHurrahPhase === "finisher") {
+    // Mino Rain, Popcorn and Inversion have completed their own finale.
+    lastHurrahFinishPending = false;
+    setTimeout(finishLastHurrah, 950);
+    return;
+  }
   if (lastHurrahPhase === "starfall") {
     // Starfall's fall and impact are complete. Its cleared map powerups now
     // resolve through the regular queue before Last Hurrah finishes.
@@ -1351,6 +1383,12 @@ async function completeLastHurrahMinoFall() {
         // The map's authored fall and its impact cascade are already queued
         // by applyFinisher. Let them play before draining collected powerups.
         lastHurrahPhase = "starfall";
+        lastHurrahFinishPending = true;
+      } else if (["Mino Rain", "Popcorn", "Inversion"].includes(game.selectedFinisher)
+          && game.cascadeFrames.length > 1) {
+        // These redesigned finishers have their own falling/pop/clear sequence.
+        // Play it before the round finale instead of discarding the frames.
+        lastHurrahPhase = "finisher";
         lastHurrahFinishPending = true;
       } else {
         game.cascadeFrames = [];
@@ -1416,9 +1454,9 @@ function gameLoop(timestamp) {
     game.updateTimer(delta);
     cascadeFrameElapsed += delta;
     const activeCascadeFrame = cascadeFrames[cascadeFrameIndex];
-    const frameDuration = activeCascadeFrame?.clearedRows?.length
+    const frameDuration = activeCascadeFrame?.holdDuration || (activeCascadeFrame?.clearedRows?.length
       ? 0.5
-      : game.superSevenAnimation ? 0.018 : 0.065;
+      : game.superSevenAnimation ? 0.018 : 0.065);
     while (cascadeFrameElapsed >= frameDuration && cascadeAnimationActive) {
       cascadeFrameElapsed -= frameDuration;
       cascadeFrameIndex++;
