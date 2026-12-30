@@ -1,0 +1,210 @@
+// Stack Blitz online identity: optional anonymous Supabase account + hCaptcha.
+const SUPABASE_URL = "https://pgoscwwiggvepboyzavo.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4w8Yd2DPG8WI4wN-HnAUHQ_f2ySr82L";
+const HCAPTCHA_SITE_KEY = "3fc8d780-dab4-468a-91f0-454a75f2a8ee";
+
+const $online = id => document.getElementById(id);
+let client = null;
+let captchaApiPromise = null;
+let captchaWidgetId = null;
+let signingIn = false;
+
+function setOnlineMessage(message, isError = false) {
+  const node = $online("online-message");
+  if (!node) return;
+  node.textContent = message;
+  node.classList.toggle("is-error", isError);
+}
+
+function setConnectedUI(profile) {
+  const name = profile?.display_name || "";
+  $online("online-status").textContent = name
+    ? `Connected as ${name}`
+    : "Connected. Choose a display name to appear on tournament leaderboards.";
+  $online("online-connect-button").hidden = true;
+  $online("online-captcha").hidden = true;
+  $online("online-profile-fields").hidden = false;
+  $online("online-display-name").value = name;
+}
+
+async function loadProfile(user) {
+  const { data, error } = await client
+    .from("profiles")
+    .select("display_name")
+    .eq("id", user.id)
+    .single();
+
+  if (error) {
+    console.error("Stack Blitz: could not load online profile", error);
+    $online("online-status").textContent = "Connected, but your profile could not be loaded.";
+    setOnlineMessage(error.message || "Profile loading failed.", true);
+    return;
+  }
+  setConnectedUI(data);
+  setOnlineMessage("");
+}
+
+function loadHCaptcha() {
+  if (window.hcaptcha) return Promise.resolve(window.hcaptcha);
+  if (captchaApiPromise) return captchaApiPromise;
+
+  captchaApiPromise = new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = "https://js.hcaptcha.com/1/api.js?render=explicit";
+    script.async = true;
+    script.defer = true;
+    script.onload = () => window.hcaptcha
+      ? resolve(window.hcaptcha)
+      : reject(new Error("hCaptcha loaded without its API."));
+    script.onerror = () => reject(new Error("Could not load hCaptcha. Check your connection and try again."));
+    document.head.append(script);
+  });
+  return captchaApiPromise;
+}
+
+async function finishAnonymousSignIn(captchaToken) {
+  if (signingIn) return;
+  signingIn = true;
+  const button = $online("online-connect-button");
+  button.disabled = true;
+  button.textContent = "CONNECTING...";
+
+  try {
+    const { data, error } = await client.auth.signInAnonymously({
+      options: { captchaToken }
+    });
+    if (error) throw error;
+    if (!data.user) throw new Error("Supabase did not return a player identity.");
+
+    if (captchaWidgetId !== null && window.hcaptcha) {
+      window.hcaptcha.reset(captchaWidgetId);
+      window.hcaptcha.remove(captchaWidgetId);
+      captchaWidgetId = null;
+    }
+    $online("online-captcha").hidden = true;
+    await loadProfile(data.user);
+  } catch (error) {
+    console.error("Stack Blitz: anonymous sign-in failed", error);
+    setOnlineMessage(error.message || "Online sign-in failed. Please try again.", true);
+    button.hidden = false;
+    button.disabled = false;
+    button.textContent = "TRY AGAIN";
+    if (captchaWidgetId !== null && window.hcaptcha) {
+      window.hcaptcha.reset(captchaWidgetId);
+    }
+  } finally {
+    signingIn = false;
+  }
+}
+
+async function connectOnline() {
+  if (!client) {
+    setOnlineMessage("The online service could not load. The game still works offline.", true);
+    return;
+  }
+
+  $online("online-connect-button").disabled = true;
+  $online("online-connect-button").textContent = "LOADING CAPTCHA...";
+  setOnlineMessage("Complete the hCaptcha check to create your online player identity.");
+
+  try {
+    const hcaptcha = await loadHCaptcha();
+    const container = $online("online-captcha");
+    container.hidden = false;
+    $online("online-connect-button").textContent = "COMPLETE THE CHECK ABOVE";
+
+    if (captchaWidgetId !== null) {
+      hcaptcha.reset(captchaWidgetId);
+      return;
+    }
+
+    captchaWidgetId = hcaptcha.render(container, {
+      sitekey: HCAPTCHA_SITE_KEY,
+      callback: token => finishAnonymousSignIn(token),
+      "expired-callback": () => setOnlineMessage("The CAPTCHA expired. Complete it again."),
+      "error-callback": () => setOnlineMessage("hCaptcha reported an error. Please retry.", true)
+    });
+  } catch (error) {
+    console.error("Stack Blitz: hCaptcha initialization failed", error);
+    setOnlineMessage(error.message || "Could not start hCaptcha.", true);
+    $online("online-connect-button").disabled = false;
+    $online("online-connect-button").textContent = "CONNECT ONLINE";
+  }
+}
+
+async function saveDisplayName(event) {
+  event.preventDefault();
+  const input = $online("online-display-name");
+  const displayName = input.value.trim();
+
+  if (displayName.length < 3 || displayName.length > 20) {
+    setOnlineMessage("Display names must be 3 to 20 characters.", true);
+    return;
+  }
+
+  const { data: { user }, error: userError } = await client.auth.getUser();
+  if (userError || !user) {
+    setOnlineMessage("Your online session expired. Reconnect to continue.", true);
+    return;
+  }
+
+  const button = $online("online-save-name");
+  button.disabled = true;
+  button.textContent = "SAVING...";
+  try {
+    const { data, error } = await client
+      .from("profiles")
+      .update({ display_name: displayName })
+      .eq("id", user.id)
+      .select("display_name")
+      .single();
+
+    if (error) {
+      if (error.code === "23505") {
+        throw new Error("That display name is already taken. Try another one.");
+      }
+      throw error;
+    }
+    setConnectedUI(data);
+    setOnlineMessage("Display name saved.");
+  } catch (error) {
+    setOnlineMessage(error.message || "Could not save your display name.", true);
+  } finally {
+    button.disabled = false;
+    button.textContent = "SAVE DISPLAY NAME";
+  }
+}
+
+export async function initOnlineProfile() {
+  const connectButton = $online("online-connect-button");
+  if (!connectButton) return;
+
+  connectButton.addEventListener("click", connectOnline);
+  $online("online-profile-form").addEventListener("submit", saveDisplayName);
+
+  try {
+    if (!window.supabase?.createClient) {
+      throw new Error("Supabase client library did not load.");
+    }
+    client = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+      auth: {
+        autoRefreshToken: true,
+        persistSession: true,
+        detectSessionInUrl: false
+      }
+    });
+
+    const { data, error } = await client.auth.getSession();
+    if (error) throw error;
+    if (data.session?.user) {
+      await loadProfile(data.session.user);
+    } else {
+      $online("online-status").textContent = "Not connected. Your game and local records work without an online account.";
+    }
+  } catch (error) {
+    console.error("Stack Blitz: online services unavailable", error);
+    $online("online-status").textContent = "Online services are unavailable. You can still play offline.";
+    setOnlineMessage(error.message || "Could not initialize online services.", true);
+    connectButton.disabled = true;
+  }
+}
