@@ -1095,7 +1095,7 @@ export class GameEngine {
     } else if (name === "Three Strikes") this.threeStrikes = 3 + level - 1;
     else if (name === "Amplifier") this.amplifierNext = true;
     else if (name === "Nuke") {
-      const radius = 5 + level - 1;
+      const radius = 3 + level - 1;
       const centerX = Math.max(0, Math.min(BOARD_WIDTH - 1, Number(origin?.x ?? Math.floor(BOARD_WIDTH / 2))));
       const centerY = Math.max(0, Math.min(BOARD_HEIGHT - 1, Number(origin?.y ?? (BUFFER_ROWS + Math.floor(BOARD_VISIBLE_HEIGHT / 2)))));
       let loosened = 0;
@@ -1121,7 +1121,7 @@ export class GameEngine {
         if (this.board[y][x] && !this.repeaterBoard[y][x]) candidates.push([y, x]);
       }
       for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
-      const markCount = Math.min(candidates.length, 2 + level - 1);
+      const markCount = Math.min(candidates.length, 1 + level - 1);
       for (let i = 0; i < markCount; i++) { const [y, x] = candidates[i]; this.repeaterBoard[y][x] = true; }
     } else if (name === "Mini Popcorn") {
       const targets = [];
