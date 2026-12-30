@@ -1640,3 +1640,14 @@ body.reduced-flashing .game-score-text {
   padding: 0;
   font-size: 0;
 }
+
+
+/* Keep powerup stock/price separate from upgrade controls on narrow screens. */
+@media(max-width:560px) {
+  .powerup-row { grid-template-columns:50px minmax(0,1fr); align-items:start; row-gap:7px; }
+  .powerup-row > .powerup-placeholder { grid-column:1; grid-row:1/4; align-self:center; }
+  .powerup-row > .powerup-copy { grid-column:2; grid-row:1; }
+  .powerup-row > .powerup-count { grid-column:2; grid-row:2; justify-self:start; }
+  .powerup-row > .powerup-row-actions { grid-column:2; grid-row:3; justify-self:start; flex-wrap:nowrap; }
+  .powerup-row .powerup-level-up { min-width:82px; }
+}
