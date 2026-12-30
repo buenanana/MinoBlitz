@@ -1628,3 +1628,15 @@ body.reduced-flashing .game-score-text {
   opacity: .55;
   filter: grayscale(.5);
 }
+
+
+/* Give the textured help button enough room to read clearly. */
+.powerup-help {
+  flex: 0 0 48px;
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  padding: 0;
+  font-size: 0;
+}
