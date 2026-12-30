@@ -1476,7 +1476,8 @@ function gameLoop(timestamp) {
       const specificPowerupSounds = {
         "Lasers": "lasers",
         "Magnet": "magnet",
-        "Time Shift": "timeShift"
+        "Time Shift": "timeShift",
+        "Mini Popcorn": "popcornPopping"
       };
       const specificSound = specificPowerupSounds[activatedPowerup];
       if (specificSound) audio.playEffect(specificSound);
