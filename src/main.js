@@ -903,7 +903,8 @@ const FINISHERS = [
   ["Starfall","Starfall","Drop a meteor-like mino formation."],
   ["Gifting Tree","Gifting Tree","Reveal a tree-shaped mino map with hidden powerups."],
   ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
-  ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."]
+  ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."],
+  ["Elevate","Elevate","Overlay a red-and-white formation while preserving the minos beneath its gaps."]
 ];
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 let shopCatalog = new Map();
@@ -914,7 +915,7 @@ const FALLBACK_SHOP_PRICES = {
   "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
   "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,
   "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
-  "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777
+  "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777,"Elevate":17000
 };
 function inventoryCount(itemId) { return Number(playerInventory.get(itemId) || 0); }
 function shopPrice(itemId) { return Number(shopCatalog.get(itemId)?.price_coins ?? FALLBACK_SHOP_PRICES[itemId] ?? 0); }
@@ -1078,7 +1079,7 @@ function renderLoadout(){
   });
 }
 function finisherIconPath(name) {
-  const explicitFiles = { none: "None.png", "No Finisher": "None.png", "Birthday Cake": "Birthday Cake.png", "Gifting Tree": "Gifting Tree.png" };
+  const explicitFiles = { none: "None.png", "No Finisher": "None.png", "Birthday Cake": "Birthday Cake.png", "Gifting Tree": "Gifting Tree.png", "Elevate": "Starfall.png" };
   const file = explicitFiles[name] || `${name}.png`;
   const encoded = encodeURIComponent(file);
   return [
@@ -1242,7 +1243,7 @@ async function completeLastHurrahMinoFall() {
         lastHurrahFinishPending = true;
       } else {
         game.cascadeFrames = [];
-        if (game.selectedFinisher === "Birthday Cake" || game.selectedFinisher === "Gifting Tree") {
+        if (game.selectedFinisher === "Birthday Cake" || game.selectedFinisher === "Gifting Tree" || game.selectedFinisher === "Elevate") {
           const randomizedPowerups = await animateFinisherMapPowerups();
           game.queueTriggeredPowerups(randomizedPowerups);
         }
@@ -1739,6 +1740,7 @@ async function preloadInitialAssets() {
     "assets/finisher-maps/birthdaycake.json",
     "assets/finisher-maps/giftingtree.json",
     "assets/finisher-maps/starfall.json",
+    "assets/finisher-maps/corolla.json",
     "assets/finishers/Birthday Cake.png",
     "assets/finishers/Gifting Tree.png",
     "assets/finishers/Inversion.png",
