@@ -108,7 +108,7 @@
               <select name="round-time"><option value="60">1 minute</option><option value="120" selected>2 minutes</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select>
             </label>
             <label class="tournament-field">ATTEMPTS PER PLAYER
-              <input name="attempts" type="number" min="1" max="20" value="3" required />
+              <select name="attempts" required><option value="1">1 attempt</option><option value="2">2 attempts</option><option value="3" selected>3 attempts</option><option value="4">4 attempts</option><option value="5">5 attempts</option><option value="6">6 attempts</option><option value="7">7 attempts</option><option value="8">8 attempts</option><option value="9">9 attempts</option><option value="10">10 attempts</option><option value="11">11 attempts</option><option value="12">12 attempts</option><option value="13">13 attempts</option><option value="14">14 attempts</option><option value="15">15 attempts</option><option value="16">16 attempts</option><option value="17">17 attempts</option><option value="18">18 attempts</option><option value="19">19 attempts</option><option value="20">20 attempts</option></select>
             </label>
             <label class="tournament-field">SCORING MODE
               <select name="scoring-mode"><option value="classic">Classic score</option><option value="lines">Lines cleared</option><option value="tspins">T-spins</option></select>
@@ -116,25 +116,27 @@
             <label class="tournament-field">POWER-UP SPAWN RATE
               <select name="powerup-multiplier"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1× Default</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select>
             </label>
-            <label class="tournament-field tournament-field-wide">ALLOWED POWER-UPS
-              <input name="allowed-powerups" placeholder="Lasers, Magnet, Multiplier" />
-              <small>Comma-separated power-up names. Leave blank to allow none.</small>
-            </label>
-            <label class="tournament-field tournament-field-wide">REQUIRED POWER-UPS
-              <input name="required-powerups" placeholder="Magnet" />
-              <small>These must also appear in the allowed list.</small>
-            </label>
+            <div class="tournament-field tournament-field-wide">
+              <span class="tournament-field-label">ALLOWED POWER-UPS</span>
+              <div id="allowed-powerups-list" class="tournament-checkbox-list" aria-label="Allowed power-ups"></div>
+              <small>Choose every power-up players may receive.</small>
+            </div>
+            <div class="tournament-field tournament-field-wide">
+              <span class="tournament-field-label">REQUIRED POWER-UPS</span>
+              <div id="required-powerups-list" class="tournament-checkbox-list" aria-label="Required power-ups"></div>
+              <small>Only power-ups selected above can be required.</small>
+            </div>
           </div>
           <div class="tournament-prize-editor">
-            <h3>PRIZE ITEMS</h3>
-            <p>Enter the in-game item IDs to award. Leave a placement blank if it has no prize.</p>
-            <div class="tournament-form-grid">
-              <label class="tournament-field">1ST PLACE<input name="prize-first" maxlength="80" placeholder="gold_crown" /></label>
-              <label class="tournament-field">2ND PLACE<input name="prize-second" maxlength="80" placeholder="silver_crown" /></label>
-              <label class="tournament-field">3RD PLACE<input name="prize-third" maxlength="80" placeholder="bronze_crown" /></label>
-              <label class="tournament-field">4TH PLACE<input name="prize-fourth" maxlength="80" /></label>
-              <label class="tournament-field">5TH PLACE<input name="prize-fifth" maxlength="80" /></label>
-              <label class="tournament-field">PARTICIPATION<input name="prize-participation" maxlength="80" placeholder="tournament_badge" /></label>
+            <h3>COIN &amp; GEM REWARDS</h3>
+            <p>Set the coin and gem rewards for each placement. Use zero for no reward.</p>
+            <div class="tournament-reward-grid">
+              <fieldset class="tournament-reward-card"><legend>1ST PLACE</legend><label>COINS<input name="reward-1-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-1-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
+              <fieldset class="tournament-reward-card"><legend>2ND PLACE</legend><label>COINS<input name="reward-2-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-2-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
+              <fieldset class="tournament-reward-card"><legend>3RD PLACE</legend><label>COINS<input name="reward-3-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-3-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
+              <fieldset class="tournament-reward-card"><legend>4TH PLACE</legend><label>COINS<input name="reward-4-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-4-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
+              <fieldset class="tournament-reward-card"><legend>5TH PLACE</legend><label>COINS<input name="reward-5-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-5-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
+              <fieldset class="tournament-reward-card"><legend>PARTICIPATION</legend><label>COINS<input name="reward-participation-coins" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label><label>GEMS<input name="reward-participation-gems" type="number" min="0" max="1000000" step="1" value="0" inputmode="numeric"></label></fieldset>
             </div>
           </div>
           <button id="tournament-create-submit" class="button button-primary" type="submit">CREATE TOURNAMENT</button>
