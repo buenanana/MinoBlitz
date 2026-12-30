@@ -1076,48 +1076,27 @@ export class GameEngine {
         [targets[i], targets[j]] = [targets[j], targets[i]];
       }
       const targetCount = Math.min(targets.length, 9 + (level - 1) * 2);
-      const targetMarkers = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(false));
-      const spawnedMarkers = Array.from({ length: BOARD_HEIGHT }, () => Array(BOARD_WIDTH).fill(false));
-      for (const target of targets.slice(0, targetCount)) targetMarkers[target.y][target.x] = true;
-      const shiftColumnUpForInsert = (x, insertY) => {
-        for (let y = 0; y < insertY; y++) {
-          this.board[y][x] = this.board[y + 1]?.[x] ?? null;
-          this.pieceIdBoard[y][x] = this.pieceIdBoard[y + 1]?.[x] ?? null;
-          this.coinBoard[y][x] = this.coinBoard[y + 1]?.[x] ?? null;
-          this.powerupBoard[y][x] = this.powerupBoard[y + 1]?.[x] ?? null;
-          this.repeaterBoard[y][x] = this.repeaterBoard[y + 1]?.[x] ?? false;
-          targetMarkers[y][x] = targetMarkers[y + 1]?.[x] ?? false;
-          spawnedMarkers[y][x] = spawnedMarkers[y + 1]?.[x] ?? false;
-        }
-      };
-      const offsets = [[-1,-1],[0,-1],[1,-1],[-1,0],[1,0],[-1,1],[0,1],[1,1]];
-      for (let targetIndex = 0; targetIndex < targetCount; targetIndex++) {
-        let target = null;
-        for (let y = BUFFER_ROWS; y < BOARD_HEIGHT && !target; y++) {
+      const selectedTargets = targets.slice(0, targetCount);
+      const targetKeys = new Set(selectedTargets.map(cell => cell.x + "," + cell.y));
+      const spawned = new Set();
+      for (const target of selectedTargets) {
+        const candidates = [];
+        for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
           for (let x = 0; x < BOARD_WIDTH; x++) {
-            if (targetMarkers[y][x]) { target = { x, y }; break; }
+            const key = x + "," + y;
+            if (this.board[y][x] || targetKeys.has(key) || spawned.has(key)) continue;
+            const distance = Math.max(Math.abs(x - target.x), Math.abs(y - target.y));
+            candidates.push({ x, y, key, distance, tie: Math.random() });
           }
         }
-        if (!target) break;
-        targetMarkers[target.y][target.x] = false;
-        const neighbors = offsets
-          .map(([dx, dy]) => ({ x: target.x + dx, y: target.y + dy }))
-          .filter(cell => cell.x >= 0 && cell.x < BOARD_WIDTH
-            && cell.y >= BUFFER_ROWS && cell.y < BOARD_HEIGHT
-            && !targetMarkers[cell.y][cell.x]
-            && !spawnedMarkers[cell.y][cell.x]);
-        for (let i = neighbors.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [neighbors[i], neighbors[j]] = [neighbors[j], neighbors[i]];
-        }
-        for (const cell of neighbors.slice(0, 3)) {
-          shiftColumnUpForInsert(cell.x, cell.y);
+        candidates.sort((a, b) => a.distance - b.distance || a.tie - b.tie);
+        for (const cell of candidates.slice(0, 3)) {
           this.board[cell.y][cell.x] = "#popcorn-popped";
           this.pieceIdBoard[cell.y][cell.x] = this.nextPieceId++;
           this.coinBoard[cell.y][cell.x] = null;
           this.powerupBoard[cell.y][cell.x] = null;
           this.repeaterBoard[cell.y][cell.x] = false;
-          spawnedMarkers[cell.y][cell.x] = true;
+          spawned.add(cell.key);
           this.cascadeFrames.push({
             board: this.board.map(row => [...row]),
             pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
