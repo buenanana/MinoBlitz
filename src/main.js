@@ -910,6 +910,7 @@ let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", 
 let shopCatalog = new Map();
 let playerInventory = new Map();
 let playerPowerupLevels = new Map(POWERUPS.map(([name]) => [name, 1]));
+let playerGems = 0;
 let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
@@ -927,6 +928,7 @@ async function loadShopInventory() {
     playerInventory = new Map((result.inventory || []).map(item => [item.item_id,Number(item.quantity || 0)]));
     playerPowerupLevels = new Map(POWERUPS.map(([name]) => [name, 1]));
     for (const item of result.powerup_upgrades || []) playerPowerupLevels.set(item.powerup_id, Math.max(1, Math.min(5, Number(item.level) || 1)));
+    playerGems = Number(result.wallet?.gems || 0);
     shopInventoryReady = true;
     const coins = $("wallet-coins");
     const gems = $("wallet-gems");
@@ -1019,6 +1021,63 @@ function renderPowerupQueue(){
     ui.powerupQueue.append(overflow);
   }
 }
+function powerupUpgradeCost(nextLevel) {
+  return ({2:2,3:4,4:7,5:10})[nextLevel] || null;
+}
+function openPowerupPopup(name) {
+  document.getElementById("powerup-info-popup")?.remove();
+  const definition=POWERUPS.find(([item])=>item===name);
+  if(!definition)return;
+  const level=playerPowerupLevels.get(name)||1;
+  const overlay=document.createElement("div"); overlay.id="powerup-info-popup"; overlay.className="picker-overlay";
+  const panel=document.createElement("section"); panel.className="picker-panel powerup-info-panel";
+  const close=document.createElement("button"); close.type="button"; close.className="picker-close"; close.textContent="×";
+  close.addEventListener("click",()=>overlay.remove());
+  const title=document.createElement("h2"); title.textContent=name;
+  const description=document.createElement("p"); description.className="powerup-info-description"; description.textContent=definition[1];
+  const levelLabel=document.createElement("strong"); levelLabel.className="powerup-info-level"; levelLabel.textContent="CURRENT LEVEL · "+level;
+  const nextLevel=level+1, cost=powerupUpgradeCost(nextLevel);
+  const effect=document.createElement("p"); effect.className="powerup-info-effect";
+  effect.textContent=({
+    "Lasers":"Each level clears one additional row.",
+    "Time Shift":"Each level adds one additional second.",
+    "Magnet":"Each level adds 100 bonus points when it finishes.",
+    "Multiplier":"Level 1: +1×. Level 2: +2×. Level 3: +2× or +3× (50% chance). Level 4: +3×. Level 5: +3× or +4× (50% chance).",
+    "Three Strikes":"Each level adds one additional I piece.",
+    "Super Seven":"Each level places one additional piece.",
+    "Amplifier":"Each level adds 250 points to every amplified score burst."
+  })[name];
+  const upgrade=document.createElement("button"); upgrade.type="button"; upgrade.className="loadout-play powerup-upgrade-button";
+  upgrade.textContent=level>=5?"MAX LEVEL REACHED":"UPGRADE TO LEVEL "+nextLevel+" · "+cost+" GEMS";
+  upgrade.disabled=level>=5 || !shopInventoryReady || playerGems<cost || shopBusy.has("upgrade:"+name);
+  upgrade.addEventListener("click",()=>void upgradePowerup(name,upgrade,overlay));
+  panel.append(close,title,description,levelLabel,effect,upgrade);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+  panel.addEventListener("click",event=>event.stopPropagation());
+  overlay.append(panel); document.body.append(overlay);
+}
+async function upgradePowerup(name,button,overlay) {
+  const key="upgrade:"+name;
+  if(shopBusy.has(key))return;
+  shopBusy.add(key); button.disabled=true; button.textContent="UPGRADING...";
+  try {
+    const result=await shopRequest("upgrade_powerup",{purchase_id:crypto.randomUUID(),powerup_id:name});
+    const upgrade=result.upgrade||{};
+    playerPowerupLevels.set(name,Math.max(1,Math.min(5,Number(upgrade.level)||1)));
+    if(upgrade.wallet) {
+      playerGems=Number(upgrade.wallet.gems||0);
+      const gems=$("wallet-gems"); if(gems)gems.textContent=playerGems.toLocaleString();
+    } else await refreshWallet();
+    renderLoadout();
+    openPowerupPopup(name);
+  } catch(error) {
+    alert(error.message||"Could not upgrade this power-up.");
+    button.disabled=false;
+    button.textContent="UPGRADE";
+  } finally {
+    shopBusy.delete(key);
+  }
+}
 function renderLoadout(){
   const tournamentMode = Boolean(pendingTournamentLoadout);
   const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_powerups || []) : null;
@@ -1052,33 +1111,41 @@ function renderLoadout(){
   $("selected-finisher-name").textContent=FINISHERS.find(item=>item[0]===selectedFinisher)?.[1].toUpperCase()||"NO FINISHER";
   const list=$("powerup-list"); list.innerHTML="";
   POWERUPS.filter(([name]) => !tournamentMode || allowed.has(name)).forEach(([name,description])=>{
-    const row=document.createElement("div"); row.className="powerup-row";
+    const row=document.createElement("div"); row.className="powerup-row"+(selectedPowerups.includes(name)?" selected":"");
+    row.tabIndex=0; row.setAttribute("role","button");
     const icon=document.createElement("div"); icon.className="powerup-placeholder"; icon.append(makePowerupIcon(name));
     const copy=document.createElement("div"); copy.className="powerup-copy";
     const title=document.createElement("strong"); title.textContent=name;
-    const desc=document.createElement("small"); desc.textContent=description; copy.append(title,desc);
+    const level=document.createElement("small"); level.className="powerup-level-label";
+    const personalLevel=playerPowerupLevels.get(name)||1;
+    const effectiveLevel=tournamentMode && pendingTournamentLoadout.override_powerup_levels
+      ? Number(pendingTournamentLoadout.powerup_level_override)||1 : personalLevel;
+    level.textContent="LEVEL "+personalLevel+(effectiveLevel!==personalLevel?" · TOURNAMENT LEVEL "+effectiveLevel:"");
+    const desc=document.createElement("small"); desc.textContent=description; copy.append(title,level,desc);
     const supplied = tournamentMode && required.has(name);
     const quantity = inventoryCount(name);
-    const available = supplied || quantity > 0;
+    const owned = supplied || quantity > 0;
     const active=selectedPowerups.includes(name), locked=required.has(name);
-    const choose=document.createElement("button"); choose.type="button";
-    choose.className="loadout-orange"+(active?" chosen":"")+(locked?" required":"");
-    choose.textContent=locked?"REQUIRED":active?"SELECTED":available?"SELECT":"OUT OF STOCK";
-    choose.disabled=locked || !available;
-    choose.addEventListener("click",()=>{if(locked || !available)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
     const count=document.createElement("span"); count.className="powerup-count";
-    count.textContent = supplied ? "FREE" : (shopInventoryReady ? "×"+quantity : "…");
-    row.append(icon,copy,count);
-    if (!supplied) {
-      const quantityPicker=document.createElement("select"); quantityPicker.className="shop-quantity"; quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
-      [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="×"+amount;quantityPicker.append(option);});
-      const buy=document.createElement("button");buy.type="button";buy.className="loadout-orange shop-buy";
-      buy.textContent="BUY · "+shopPrice(name).toLocaleString();
-      buy.disabled=!shopInventoryReady || shopBusy.has(name);
-      buy.addEventListener("click",()=>purchaseLoadoutItem(name,buy,quantityPicker.value));
-      row.append(quantityPicker,buy);
-    }
-    row.append(choose); list.append(row);
+    count.textContent = supplied ? "FREE" : !shopInventoryReady ? "…" : quantity > 0 ? "×"+quantity : shopPrice(name).toLocaleString()+" COINS";
+    const help=document.createElement("button"); help.type="button"; help.className="powerup-help"; help.textContent="?";
+    help.setAttribute("aria-label","About "+name);
+    help.addEventListener("click",event=>{event.stopPropagation();openPowerupPopup(name);});
+    row.append(icon,copy,count,help);
+    const activate=()=>{
+      if(locked || shopBusy.has(name)) return;
+      if(owned) {
+        if(active) selectedPowerups=selectedPowerups.filter(item=>item!==name);
+        else if(selectedPowerups.length<3) selectedPowerups.push(name);
+        else return;
+        renderLoadout();
+      } else if(shopInventoryReady) {
+        void purchaseLoadoutItem(name,null,1);
+      }
+    };
+    row.addEventListener("click",activate);
+    row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate();}});
+    list.append(row);
   });
 }
 function finisherIconPath(name) {
