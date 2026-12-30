@@ -4,7 +4,7 @@
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
-import { initOnlineProfile } from "./online.js";
+import { initOnlineProfile } from "./online.js?v=profile-form-fix-2";
 
 // Preload the curtain texture while the menu is starting up. The transition
 // overlay is hidden initially, so its CSS background may otherwise load late.
