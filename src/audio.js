@@ -42,10 +42,6 @@ const EFFECTS = {
   lucky7_5: new URL("../assets/superseven/SFX_Lucky7_Mino_land_5.mp3", import.meta.url).href,
   lucky7_6: new URL("../assets/superseven/SFX_Lucky7_Mino_land_6.mp3", import.meta.url).href,
   lucky7_7: new URL("../assets/superseven/SFX_Lucky7_Mino_land_7.mp3", import.meta.url).href,
-  ...Object.fromEntries(Array.from({ length: 9 }, (_, index) => {
-    const chain = index + 1;
-    return [`cascadeChain${chain}`, new URL(`../assets/cascade_chain/cascade_chain${chain}.mp3`, import.meta.url).href];
-  }))
 };
 
 // Only a T-spin recording currently exists. Keep the other spin categories
@@ -158,27 +154,19 @@ class AudioManager {
     return voice;
   }
 
-  playLineClear(count) {
+  playLineClear(count, includeShared = true) {
     if (count <= 0) return;
     const name = count === 1 ? "lineSingle"
       : count === 2 ? "lineDouble"
       : count === 3 ? "lineTriple"
       : count === 4 ? "lineQuad" : "lineQuadPlus";
-    this.playEffect("allLineClears");
+    if (includeShared) this.playEffect("allLineClears");
     this.playEffect(name);
   }
 
   playLuckySevenLanding(index) {
     const safeIndex = Math.max(1, Math.min(7, index));
     this.playEffect(`lucky7_${safeIndex}`);
-  }
-
-  playCascadeChain(chain) {
-    const safeChain = Math.max(1, Math.floor(chain));
-    const soundChain = safeChain > 9
-      ? 7 + Math.floor(Math.random() * 3)
-      : safeChain;
-    this.playEffect(`cascadeChain${soundChain}`);
   }
 
   playSpin(spin) {
