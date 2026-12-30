@@ -1656,6 +1656,7 @@ function openTournamentLoadout(tournament) {
   selectedFinisher = tournament.required_finisher || (allowedFinishers.includes(selectedFinisher) ? selectedFinisher : allowedFinishers[0]);
   $("loadout-play").textContent = "START TOURNAMENT ▶";
   renderLoadout();
+  void loadShopInventory();
   void refreshWallet();
   showScreen("loadout");
 }
