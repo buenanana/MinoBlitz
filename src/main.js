@@ -175,6 +175,7 @@ const POWERUP_MINO_TEXTURES = {
   "Three Strikes": "OriginalPowerupThreeStrikes.png",
   "Super Seven": "OriginalPowerupLucky7.png",
   "Amplifier": "OriginalPowerupAmplifier.png",
+  "Repeater": "OriginalPowerupRepeater.png",
 };
 const powerupMinoPatterns = new Map();
 
@@ -200,6 +201,11 @@ function loadPowerupMinoTexture(name, filename) {
 for (const [name, filename] of Object.entries(POWERUP_MINO_TEXTURES)) {
   loadPowerupMinoTexture(name, filename);
 }
+
+const repeaterEffectImage = new Image();
+repeaterEffectImage.onload = () => render();
+repeaterEffectImage.onerror = () => console.error("Stack Blitz: failed to load Repeater effect texture");
+repeaterEffectImage.src = new URL("../assets/minos/repeater-effect.png", import.meta.url).href;
 
 const coinMinoImage = new Image();
 coinMinoImage.onload = () => render();
@@ -417,14 +423,9 @@ function drawBoard() {
       drawCoinMino(context, x * cw, (y - offsetRows) * ch, Math.min(cw, ch), 1);
     }
     const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
-    if (visual.repeaterBoard?.[BUFFER_ROWS+y]?.[x]) {
-      const markerX = (x + 0.5) * cw, markerY = (y + 0.5) * ch;
-      const markerSize = Math.min(cw, ch) * 0.31;
-      context.save(); context.translate(markerX, markerY); context.rotate(performance.now() * 0.0035);
-      context.strokeStyle = "#ffffff"; context.lineWidth = Math.max(1.5, markerSize * 0.2); context.lineCap = "round";
-      context.beginPath(); context.arc(0, 0, markerSize, -Math.PI * 0.78, Math.PI * 0.82); context.stroke();
-      context.beginPath(); context.moveTo(markerSize * 0.45, -markerSize * 0.95); context.lineTo(markerSize * 1.05, -markerSize * 0.85); context.lineTo(markerSize * 0.86, -markerSize * 0.28); context.stroke();
-      context.restore();
+    if (visual.repeaterBoard?.[BUFFER_ROWS+y]?.[x] && repeaterEffectImage.complete && repeaterEffectImage.naturalWidth) {
+      const markerSize = Math.min(cw, ch);
+      context.drawImage(repeaterEffectImage, x * cw, y * ch, markerSize, markerSize);
     }
     if (boardPowerup) {
       const powerId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
@@ -1030,7 +1031,8 @@ const POWERUP_ICON_FILES = {
   "Multiplier":"OriginalPowerupMultiplier.png",
   "Three Strikes":"OriginalPowerupThreeStrikes.png",
   "Super Seven":"OriginalPowerupLucky7.png",
-  "Amplifier":"OriginalPowerupAmplifier.png"
+  "Amplifier":"OriginalPowerupAmplifier.png",
+  "Repeater":"OriginalPowerupRepeater.png"
 };
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
