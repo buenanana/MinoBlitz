@@ -195,6 +195,8 @@ function renderFinisherChoices() {
   const requiredSelect = $("required-finisher-select");
   if (!allowedNode || !requiredSelect) return;
   const selectedAllowed = new Set([...allowedNode.querySelectorAll("input:checked")].map(input => input.value));
+  if (!allowedNode.dataset.initialized) selectedAllowed.add("none");
+  allowedNode.dataset.initialized = "true";
   const previousRequired = requiredSelect.value;
   allowedNode.replaceChildren();
   for (const [value, labelText] of FINISHER_OPTIONS) {
