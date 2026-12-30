@@ -935,15 +935,16 @@ async function loadShopInventory() {
     renderLoadout();
   }
 }
-async function purchaseLoadoutItem(itemId, button) {
+async function purchaseLoadoutItem(itemId, button, quantity = 1) {
   if (shopBusy.has(itemId)) return;
   shopBusy.add(itemId);
   if (button) { button.disabled = true; button.textContent = "BUYING..."; }
   try {
+    const amount = Math.max(1, Math.min(100, Math.floor(Number(quantity) || 1)));
     const result = await shopRequest("purchase_item", {
       purchase_id: crypto.randomUUID(),
       item_id: itemId,
-      quantity: 1
+      quantity: amount
     });
     playerInventory.set(itemId,Number(result.purchase?.quantity || (inventoryCount(itemId)+1)));
     if (result.purchase?.wallet) {
@@ -1058,18 +1059,18 @@ function renderLoadout(){
     const active=selectedPowerups.includes(name), locked=required.has(name);
     const choose=document.createElement("button"); choose.type="button";
     choose.className="loadout-orange"+(active?" chosen":"")+(locked?" required":"");
-    if (!available) {
-      choose.textContent = "BUY " + shopPrice(name).toLocaleString();
-      choose.disabled = !shopInventoryReady || shopBusy.has(name);
-      choose.addEventListener("click",()=>purchaseLoadoutItem(name,choose));
-    } else {
-      choose.textContent=locked?"REQUIRED":active?"SELECTED":"SELECT";
-      choose.disabled=locked;
-      choose.addEventListener("click",()=>{if(locked)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
-    }
+    choose.textContent=locked?"REQUIRED":active?"SELECTED":available?"SELECT":"OUT OF STOCK";
+    choose.disabled=locked || !available;
+    choose.addEventListener("click",()=>{if(locked || !available)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
     const count=document.createElement("span"); count.className="powerup-count";
     count.textContent = supplied ? "FREE" : (shopInventoryReady ? "×"+quantity : "…");
-    row.append(icon,copy,choose,count); list.append(row);
+    const quantityPicker=document.createElement("select"); quantityPicker.className="shop-quantity"; quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
+    [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="×"+amount;quantityPicker.append(option);});
+    const buy=document.createElement("button");buy.type="button";buy.className="loadout-orange shop-buy";
+    buy.textContent="BUY · "+shopPrice(name).toLocaleString();
+    buy.disabled=!shopInventoryReady || shopBusy.has(name);
+    buy.addEventListener("click",()=>purchaseLoadoutItem(name,buy,quantityPicker.value));
+    row.append(icon,copy,count,quantityPicker,buy,choose); list.append(row);
   });
 }
 function finisherIconPath(name) {
@@ -1121,12 +1122,14 @@ function openFinisherPicker(){
     card.append(art,title,desc,stock);
     card.addEventListener("click",()=>{if(!available)return;selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
     wrapper.append(card);
-    if (id !== "none" && !available) {
+    if (id !== "none") {
+      const quantityPicker=document.createElement("select");quantityPicker.className="shop-quantity";quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
+      [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="BUY ×"+amount;quantityPicker.append(option);});
       const buy=document.createElement("button"); buy.type="button"; buy.className="loadout-orange finisher-buy";
-      buy.textContent="BUY · "+shopPrice(id).toLocaleString()+" COINS";
+      buy.textContent=shopPrice(id).toLocaleString()+" COINS";
       buy.disabled=!shopInventoryReady || shopBusy.has(id);
-      buy.addEventListener("click",()=>purchaseLoadoutItem(id,buy));
-      wrapper.append(buy);
+      buy.addEventListener("click",()=>purchaseLoadoutItem(id,buy,quantityPicker.value));
+      wrapper.append(quantityPicker,buy);
     }
     list.append(wrapper);
   });
