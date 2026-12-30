@@ -1538,5 +1538,5 @@ body.reduced-flashing .game-score-text {
 /* Shared logo artwork sizing across the game's screens. */
 .logo-placeholder { display:block; width:clamp(112px,18vw,190px); height:auto; object-fit:contain; }
 .home-logo-placeholder { display:block; width:min( min(78vw, 560px), 100%); max-height:190px; object-fit:contain; margin:auto; }
-.loading-logo-placeholder { display:block; width:min(90vw, 600px); max-height:250px; object-fit:contain; margin:0 auto; filter:drop-shadow(0 10px 30px #0009); }
-.transition-center-mark img { display:block; width:min(52vw, 260px); max-height:100px; object-fit:contain; }
+.loading-logo-placeholder { display:block; width:min(78vw, 430px); max-height:180px; object-fit:contain; margin:0 auto; filter:drop-shadow(0 10px 30px #0009); }
+.transition-center-mark img { display:block; width:min(82vw, 520px); max-height:190px; object-fit:contain; }
