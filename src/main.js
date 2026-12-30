@@ -1875,7 +1875,8 @@ $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
 renderLoadout();
 document.addEventListener("click", event => {
-  if (event.target.closest("button")) audio.playEffect("buttonPress");
+  const button = event.target.closest("button");
+  if (button && !button.classList.contains("selected-slot")) audio.playEffect("buttonPress");
 });
 document.addEventListener("pointerdown", () => {
   audio.unlock();
