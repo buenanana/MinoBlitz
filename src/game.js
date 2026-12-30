@@ -1565,7 +1565,7 @@ export class GameEngine {
       const startY = isStarfall ? 0 : landingY;
       const availablePowerups = this.equippedPowerups?.length
         ? this.equippedPowerups
-        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+        : ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater"];
       const colors = isStarfall
         ? { C: "#35d7ed", Y: "#ffd34e", B: "#568bff", "#": "#ff647c" }
         : isElevate
