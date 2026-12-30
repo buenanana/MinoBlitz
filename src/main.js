@@ -640,6 +640,11 @@ async function consumeRoundInventory() {
       playerInventory.set(name,Math.max(0,inventoryCount(name)-quantity));
     }
     if (finisherUsed) playerInventory.set(finisherUsed,Math.max(0,inventoryCount(finisherUsed)-1));
+    selectedPowerups = selectedPowerups.filter(name => inventoryCount(name) > 0 || (activeTournamentAttempt && (game.requiredPowerups || []).includes(name)));
+    if (selectedFinisher !== "none" && inventoryCount(selectedFinisher) <= 0
+      && !(activeTournamentAttempt && activeTournamentAttempt.required_finisher === selectedFinisher)) {
+      selectedFinisher = "none";
+    }
     renderLoadout();
   } catch (error) {
     console.error("Stack Blitz: inventory usage could not be recorded",error);
