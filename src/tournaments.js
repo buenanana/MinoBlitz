@@ -139,6 +139,8 @@ function renderPowerupChoices() {
   if (!allowedNode || !requiredNode) return;
   const selectedAllowed = new Set([...allowedNode.querySelectorAll('input:checked')].map(input => input.value));
   const selectedRequired = new Set([...requiredNode.querySelectorAll('input:checked')].map(input => input.value));
+  $("allowed-powerups-summary").textContent = selectedAllowed.size ? selectedAllowed.size + " selected" : "Choose allowed power-ups";
+  $("required-powerups-summary").textContent = selectedRequired.size ? selectedRequired.size + " selected" : "Choose required power-ups";
   allowedNode.replaceChildren();
   for (const name of POWERUP_OPTIONS) {
     const label = makeElement("label", "tournament-checkbox");
