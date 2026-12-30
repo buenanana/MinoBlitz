@@ -9,6 +9,7 @@ const leaderboardTitle = $("tournament-leaderboard-title");
 const leaderboardRows = $("tournament-leaderboard-rows");
 const createPanel = $("tournament-create-panel");
 const createForm = $("tournament-create-form");
+const prizeRows = $("tournament-prize-rows");
 
 let tournaments = [];
 let isAdmin = false;
@@ -138,6 +139,53 @@ function chooseTournament(tournament) {
   screen.hidden = true;
 }
 
+async function loadMyPrizes() {
+  if (!prizeRows) return;
+  prizeRows.replaceChildren(makeElement("div", "tournament-empty", "Loading your prizes..."));
+  try {
+    const result = await tournamentRequest("my_prizes");
+    prizeRows.replaceChildren();
+    const prizes = result.prizes || [];
+    if (!prizes.length) {
+      prizeRows.append(makeElement("div", "tournament-empty", "No tournament prizes yet. Finalized prizes will appear here."));
+      return;
+    }
+    for (const prize of prizes) {
+      const card = makeElement("article", "tournament-card tournament-prize-card");
+      const top = makeElement("div", "tournament-card-top");
+      top.append(
+        makeElement("span", "tournament-status " + (prize.claimed_at ? "status-completed" : "status-live"), prize.claimed_at ? "CLAIMED" : "READY TO CLAIM"),
+        makeElement("span", "tournament-date", "PLACE #" + prize.placement)
+      );
+      const title = makeElement("h3", "tournament-card-title", prize.tournament?.title || "Tournament");
+      const reward = makeElement("p", "tournament-prizes",
+        Number(prize.coins || 0).toLocaleString() + " coins · " + Number(prize.gems || 0).toLocaleString() + " gems");
+      card.append(top, title, reward);
+      if (!prize.claimed_at) {
+        const claim = makeElement("button", "button button-primary tournament-small-button", "CLAIM REWARD");
+        claim.type = "button";
+        claim.addEventListener("click", async () => {
+          claim.disabled = true;
+          claim.textContent = "CLAIMING...";
+          try {
+            await tournamentRequest("claim_prize", { result_id: prize.id });
+            await loadMyPrizes();
+            message("Tournament prize claimed and added to your wallet.");
+          } catch (error) {
+            claim.disabled = false;
+            claim.textContent = "CLAIM REWARD";
+            message(error.message || "Could not claim this prize.", true);
+          }
+        });
+        card.append(claim);
+      }
+      prizeRows.append(card);
+    }
+  } catch (error) {
+    prizeRows.replaceChildren(makeElement("div", "tournament-empty", error.message || "Could not load your prizes."));
+  }
+}
+
 async function loadTournaments() {
   message("Loading tournaments...");
   listNode.replaceChildren(makeElement("div", "tournament-empty", "Connecting to tournament servers..."));
@@ -148,6 +196,7 @@ async function loadTournaments() {
     hasDisplayName = Boolean(result.display_name);
     createPanel.hidden = !isAdmin;
     renderTournaments();
+    await loadMyPrizes();
     message(result.display_name
       ? "Connected as " + result.display_name + ". Enter a live tournament to start an attempt."
       : "Connect an online profile and choose a display name to enter tournaments.");
@@ -342,6 +391,7 @@ export function initTournamentUI(startTournamentHandler) {
     $("home-screen").hidden = false;
   });
   $("tournament-refresh").addEventListener("click", loadTournaments);
+  $("tournament-prizes-refresh")?.addEventListener("click", loadMyPrizes);
   $("tournament-leaderboard-close").addEventListener("click", () => {
     leaderboardPanel.hidden = true;
   });
