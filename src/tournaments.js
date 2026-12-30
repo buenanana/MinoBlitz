@@ -12,6 +12,8 @@ const createForm = $("tournament-create-form");
 
 let tournaments = [];
 let isAdmin = false;
+let hasDisplayName = false;
+let onStartTournament = null;
 
 function message(text, isError = false) {
   messageNode.textContent = text;
@@ -80,9 +82,37 @@ function renderTournaments() {
     leaderboardButton.type = "button";
     leaderboardButton.addEventListener("click", () => loadLeaderboard(tournament));
     actions.append(leaderboardButton);
+    if (statusLabel(tournament) === "LIVE") {
+      const enterButton = makeElement("button", "button button-primary tournament-small-button tournament-enter-button", "ENTER TOURNAMENT");
+      enterButton.type = "button";
+      enterButton.disabled = !hasDisplayName;
+      enterButton.title = hasDisplayName ? "Start a tracked tournament attempt" : "Connect an online profile and choose a display name first";
+      enterButton.addEventListener("click", () => enterTournament(tournament, enterButton));
+      actions.append(enterButton);
+    }
 
     card.append(top, title, description, settings, prizes, actions);
     listNode.append(card);
+  }
+}
+
+async function enterTournament(tournament, button) {
+  if (!onStartTournament) {
+    message("Tournament gameplay is not ready yet. Refresh the page and try again.", true);
+    return;
+  }
+  button.disabled = true;
+  button.textContent = "STARTING...";
+  message("Starting your tournament attempt...");
+  try {
+    const result = await tournamentRequest("start_attempt", { tournament_id: tournament.id });
+    if (!result.attempt?.attempt_id) throw new Error("The server did not return a valid tournament attempt.");
+    message("Attempt started. Good luck!");
+    onStartTournament(tournament, result.attempt);
+  } catch (error) {
+    message(error.message || "Could not enter this tournament.", true);
+    button.disabled = false;
+    button.textContent = "ENTER TOURNAMENT";
   }
 }
 
@@ -93,11 +123,12 @@ async function loadTournaments() {
     const result = await tournamentRequest("list");
     tournaments = result.tournaments || [];
     isAdmin = Boolean(result.is_admin);
+    hasDisplayName = Boolean(result.display_name);
     createPanel.hidden = !isAdmin;
     renderTournaments();
     message(result.display_name
-      ? "Connected as " + result.display_name + ". Tournament entry will unlock when tournament gameplay is connected."
-      : "Connect an online profile and choose a display name. Tournament entry will unlock when gameplay integration is ready.");
+      ? "Connected as " + result.display_name + ". Enter a live tournament to start an attempt."
+      : "Connect an online profile and choose a display name to enter tournaments.");
   } catch (error) {
     tournaments = [];
     renderTournaments();
@@ -227,8 +258,9 @@ async function createTournament(event) {
   }
 }
 
-export function initTournamentUI() {
+export function initTournamentUI(startTournamentHandler) {
   if (!screen || !listNode || !createForm) return;
+  onStartTournament = startTournamentHandler;
 
   $("tournaments-button").addEventListener("click", () => {
     screen.hidden = false;
