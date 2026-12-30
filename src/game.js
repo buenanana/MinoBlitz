@@ -144,6 +144,7 @@ export class GameEngine {
     this.amplifierNext = false;
     this.threeStrikes = 0;
     this.equippedPowerups = this.equippedPowerups || [];
+    this.powerupLevels = this.powerupLevels || {};
     this.selectedFinisher = this.selectedFinisher || "none";
     this.finisherUsed = false;
     this.lastHurrahCount = 0;
@@ -785,7 +786,8 @@ export class GameEngine {
     if (cleared >= 4) this.multiplier++;
     const frenzyFactor = this.frenzy ? 2 : 1;
     const amplifierFactor = this.amplifierNext ? 2 : 1;
-    const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor);
+    const amplifierBonus = this.amplifierNext ? (this.getPowerupLevel("Amplifier") - 1) * 250 : 0;
+    const awarded = Math.floor(points * this.multiplier * frenzyFactor * amplifierFactor) + amplifierBonus;
     this.score += awarded;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
     if (awarded > 0) this.scoreEvents.push({ amount: awarded, amplified: amplifierFactor > 1, rowY: this.lastClearedLineY });
@@ -981,11 +983,18 @@ export class GameEngine {
     this.powerupQueueDelay = this.powerupQueue.length ? 0.45 : 0;
   }
 
+  getPowerupLevel(name) {
+    const level = Number(this.powerupLevels?.[name] ?? 1);
+    return Number.isInteger(level) ? Math.max(1, Math.min(5, level)) : 1;
+  }
+
   activatePowerup(name) {
     if (!name) return;
     this.powerupsUsed.push(name);
+    const level = this.getPowerupLevel(name);
     if (name === "Lasers") {
-      for (let i = 0; i < 3; i++) {
+      const rowsToLaser = 3 + level - 1;
+      for (let i = 0; i < rowsToLaser; i++) {
         const y = BUFFER_ROWS + Math.floor(Math.random() * BOARD_VISIBLE_HEIGHT);
         this.board.splice(y, 1); this.pieceIdBoard.splice(y, 1); this.coinBoard.splice(y, 1); this.powerupBoard.splice(y, 1);
         this.board.unshift(Array(BOARD_WIDTH).fill(null));
@@ -993,13 +1002,14 @@ export class GameEngine {
         this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
         this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
       }
-      this.applyScore(3, null);
+      this.applyScore(rowsToLaser, null);
     } else if (name === "Time Shift") {
-      this.timeLeft += 5; this.timeExpired = false;
+      this.timeLeft += 5 + level - 1; this.timeExpired = false;
     } else if (name === "Magnet") {
       if (this.inLastHurrah) {
-        const awarded = 1000 * this.multiplier;
+        const awarded = 1000 * this.multiplier + (level - 1) * 100;
         this.score += awarded;
+        if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
         this.scoreEvents.push({ amount: awarded, amplified: false });
         return;
       }
@@ -1010,10 +1020,18 @@ export class GameEngine {
         this.coinBoard[y] = [...cells.map(cell=>cell.coin), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.powerupBoard[y] = [...cells.map(cell=>cell.powerup), ...Array(BOARD_WIDTH-cells.length).fill(null)];
       }
-    } else if (name === "Multiplier") this.multiplier++;
-    else if (name === "Three Strikes") this.threeStrikes = 3;
+      const magnetBonus = (level - 1) * 100;
+      if (magnetBonus > 0) {
+        this.score += magnetBonus;
+        if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += magnetBonus;
+        this.scoreEvents.push({ amount: magnetBonus, amplified: false });
+      }
+    } else if (name === "Multiplier") {
+      const multiplierBonus = level === 1 ? 1 : level === 2 ? 2 : level === 3 ? (Math.random() < 0.5 ? 2 : 3) : level === 4 ? 3 : (Math.random() < 0.5 ? 3 : 4);
+      this.multiplier += multiplierBonus;
+    } else if (name === "Three Strikes") this.threeStrikes = 3 + level - 1;
     else if (name === "Amplifier") this.amplifierNext = true;
-    else if (name === "Super Seven") this.dropOptimizedSeven();
+    else if (name === "Super Seven") this.dropOptimizedSeven(7 + level - 1);
   }
 
   scoreSuperSevenBoard(source) {
@@ -1048,7 +1066,7 @@ export class GameEngine {
       - aggregateHeight * 10 - bumpiness * 5 - maxHeight * 20;
   }
 
-  findBestSuperSevenSequence() {
+  findBestSuperSevenSequence(pieceCount = 7) {
     // Bounded hard-drop lookahead. It checks every piece, unique rotation and
     // horizontal landing, but deliberately avoids the expensive movement BFS.
     const originalBoard = this.board;
@@ -1062,7 +1080,7 @@ export class GameEngine {
     }];
 
     try {
-      for (let depth = 0; depth < 7; depth++) {
+      for (let depth = 0; depth < pieceCount; depth++) {
         const nextBeam = [];
         const seenBoards = new Set();
         let examined = 0;
@@ -1152,7 +1170,7 @@ export class GameEngine {
     }
   }
 
-  dropOptimizedSeven() {
+  dropOptimizedSeven(pieceCount = 7) {
     // Repeatedly choose the best-fitting tetromino for the live board.
     // These placements never draw from or modify the upcoming queue.
     const activePiece = this.currentPiece;
@@ -1181,7 +1199,7 @@ export class GameEngine {
     let lineClearPoints = 0;
     this.cascadeFrames.push(snapshot());
 
-    const plannedSequence = this.findBestSuperSevenSequence();
+    const plannedSequence = this.findBestSuperSevenSequence(pieceCount);
     for (let i = 0; i < plannedSequence.length; i++) {
       const planned = plannedSequence[i];
       const piece = {
