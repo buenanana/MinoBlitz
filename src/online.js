@@ -244,6 +244,10 @@ export async function tournamentRequest(action, payload = {}) {
   return data;
 }
 
+export async function shopRequest(action, payload = {}) {
+  return tournamentRequest(action, payload);
+}
+
 export async function initOnlineProfile() {
   if (initializationPromise) return initializationPromise;
   initializationPromise = (async () => {
