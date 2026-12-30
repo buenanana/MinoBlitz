@@ -1600,7 +1600,7 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();showScreen("loadout");});
+ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();void loadShopInventory();showScreen("loadout");});
 $("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
