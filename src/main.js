@@ -174,7 +174,8 @@ const POWERUP_MINO_TEXTURES = {
   "Multiplier": "OriginalPowerupMultiplier.png",
   "Three Strikes": "OriginalPowerupThreeStrikes.png",
   "Super Seven": "OriginalPowerupLucky7.png",
-  "Amplifier": "OriginalPowerupAmplifier.png"
+  "Amplifier": "OriginalPowerupAmplifier.png",
+  "Repeater": "OriginalPowerupAmplifier.png"
 };
 const powerupMinoPatterns = new Map();
 
@@ -399,6 +400,15 @@ function drawBoard() {
       drawCoinMino(context, x * cw, (y - offsetRows) * ch, Math.min(cw, ch), 1);
     }
     const boardPowerup = visual.powerupBoard[BUFFER_ROWS+y]?.[x];
+    if (visual.repeaterBoard?.[BUFFER_ROWS+y]?.[x]) {
+      const markerX = (x + 0.5) * cw, markerY = (y + 0.5) * ch;
+      const markerSize = Math.min(cw, ch) * 0.31;
+      context.save(); context.translate(markerX, markerY); context.rotate(performance.now() * 0.0035);
+      context.strokeStyle = "#ffffff"; context.lineWidth = Math.max(1.5, markerSize * 0.2); context.lineCap = "round";
+      context.beginPath(); context.arc(0, 0, markerSize, -Math.PI * 0.78, Math.PI * 0.82); context.stroke();
+      context.beginPath(); context.moveTo(markerSize * 0.45, -markerSize * 0.95); context.lineTo(markerSize * 1.05, -markerSize * 0.85); context.lineTo(markerSize * 0.86, -markerSize * 0.28); context.stroke();
+      context.restore();
+    }
     if (boardPowerup) {
       const powerId = visual.pieceIdBoard?.[BUFFER_ROWS+y]?.[x];
       const oldY = powerId == null ? null : previousMinY.get(powerId);
@@ -916,7 +926,7 @@ const POWERUPS = [
   ["Magnet","Pulls blocks toward the left."],["Multiplier","Raises the score multiplier."],
   ["Three Strikes","Turns the next three pieces into I pieces."],
   ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
-  ["Amplifier","Doubles the next line-clear award."]
+  ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks random minos. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it."]
 ];
 const FINISHERS = [
   ["none","No Finisher","Finish the round without a finisher."],
@@ -938,7 +948,7 @@ let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
   "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
-  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,
+  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,
   "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
   "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777,"Elevate":17000
 };
