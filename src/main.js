@@ -621,7 +621,7 @@ async function awardCompletedGame(gameRunId, score) {
 async function consumeRoundInventory() {
   if (!activeGameRunId || !shopInventoryReady) return;
   const used = new Map();
-  for (const name of game.powerupsUsed || []) used.set(name,(used.get(name)||0)+1);
+  for (const name of game.powerupsUsed || []) used.set(name,1);
   if (activeTournamentAttempt) {
     for (const name of game.requiredPowerups || []) used.delete(name);
   }
