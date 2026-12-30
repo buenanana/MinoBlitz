@@ -1,4 +1,4 @@
-import { tournamentRequest } from "./online.js";
+import { tournamentRequest } from "./online.js?v=profile-form-fix-2";
 
 const $ = id => document.getElementById(id);
 const screen = $("tournament-screen");
