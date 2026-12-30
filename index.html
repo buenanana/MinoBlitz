@@ -148,6 +148,12 @@
             <label class="tournament-field">POWER-UP SPAWN RATE
               <select name="powerup-multiplier"><option value="0.5">0.5×</option><option value="0.75">0.75×</option><option value="1" selected>1× Default</option><option value="1.5">1.5×</option><option value="2">2×</option><option value="3">3×</option></select>
             </label>
+            <label class="tournament-field tournament-field-wide tournament-level-override">
+              <span>POWER-UP LEVEL OVERRIDE</span>
+              <span class="tournament-inline-control"><input type="checkbox" name="override-powerup-levels" /><strong>Override every player's power-up levels</strong></span>
+              <select name="powerup-level-override" disabled><option value="1">Level 1</option><option value="2">Level 2</option><option value="3">Level 3</option><option value="4">Level 4</option><option value="5">Level 5</option></select>
+              <small>When enabled, every allowed power-up uses this level for the tournament. Players' permanent upgrades are unchanged.</small>
+            </label>
             <div class="tournament-field tournament-field-wide">
               <span class="tournament-field-label">ALLOWED POWER-UPS</span>
               <details class="tournament-multiselect"><summary id="allowed-powerups-summary">Choose allowed power-ups</summary><div id="allowed-powerups-list" class="tournament-checkbox-list" aria-label="Allowed power-ups"></div></details>
