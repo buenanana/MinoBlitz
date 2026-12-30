@@ -109,6 +109,7 @@ export class GameEngine {
     this.coinBoard = emptyBoard();
     this.powerupBoard = emptyBoard();
     this.repeaterBoard = emptyBoard();
+    this.shinyBoard = emptyBoard();
     this.pieceIdBoard = emptyBoard();
     this.nextPieceId = 1;
     this.score = 0;
@@ -207,7 +208,8 @@ export class GameEngine {
         pieceIdBoard,
         coinBoard: emptyBoard(),
         powerupBoard: emptyBoard(),
-        repeaterBoard: emptyBoard(),
+        repeaterBoard: emptyBoard(), shinyBoard: emptyBoard(),
+        shinyBoard: emptyBoard(),
         frenzyRowIds: new Set(),
         clearedRows: []
       });
@@ -219,6 +221,7 @@ export class GameEngine {
     this.coinBoard = emptyBoard();
     this.powerupBoard = emptyBoard();
     this.repeaterBoard = emptyBoard();
+    this.shinyBoard = emptyBoard();
     this.cascadeFrames = frames;
     return frames;
   }
@@ -571,6 +574,7 @@ export class GameEngine {
       this.coinBoard[y].fill(null);
       this.powerupBoard[y].fill(null);
       this.repeaterBoard[y].fill(null);
+      this.shinyBoard[y].fill(false);
     }
 
     // Do not shift rows or change board height. Reset timers for a clean
@@ -817,9 +821,10 @@ export class GameEngine {
     const collectedPowerupPieces = new Map();
     const consumedSpecialPieceIds = new Set();
     const clearedFrenzyRowIds = new Set();
-    const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [], nextRepeaters = [];
+    const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [], nextRepeaters = [], nextShinies = [];
     const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
     let repeaterBonusCount = 0;
+    let shinyBonusCount = 0;
     const repeaterPowerupsToDuplicate = new Map();
     const collectedNukeOrigins = new Map();
     const clearedRowYs = [];
@@ -845,6 +850,7 @@ export class GameEngine {
           const pieceId = this.pieceIdBoard[y][x];
           const powerup = this.powerupBoard[y][x];
           if (this.repeaterBoard[y][x]) repeaterBonusCount++;
+          if (this.shinyBoard[y][x]) shinyBonusCount++;
           if (powerup) {
             repeaterPowerupsToDuplicate.set(pieceId ?? Symbol(), powerup);
             if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
@@ -866,6 +872,7 @@ export class GameEngine {
         nextCoins.push(this.coinBoard[y]);
         nextPowerups.push(this.powerupBoard[y]);
         nextRepeaters.push(this.repeaterBoard[y]);
+        nextShinies.push(this.shinyBoard[y]);
       }
     }
     for (const origin of collectedNukeOrigins.values()) {
@@ -897,13 +904,14 @@ export class GameEngine {
       if (visibleRows.length) this.lastClearedLineY = visibleRows.reduce((sum, y) => sum + y, 0) / visibleRows.length;
     }
     this.clearedLineAnimations.push(...clearedRowsForAnimation);
-    this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups; this.repeaterBoard = nextRepeaters;
+    this.board = nextBoard; this.pieceIdBoard = nextIds; this.coinBoard = nextCoins; this.powerupBoard = nextPowerups; this.repeaterBoard = nextRepeaters; this.shinyBoard = nextShinies;
     while (this.board.length < BOARD_HEIGHT) {
       this.board.unshift(Array(BOARD_WIDTH).fill(null));
       this.pieceIdBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null));
       this.repeaterBoard.unshift(Array(BOARD_WIDTH).fill(false));
+      this.shinyBoard.unshift(Array(BOARD_WIDTH).fill(false));
     }
     // Collecting any part of a special piece consumes its special status.
     // Its surviving cells remain on the board as ordinary minos.
@@ -919,6 +927,12 @@ export class GameEngine {
     }
     if (repeaterBonusCount > 0) {
       const awarded = repeaterBonusCount * 1000;
+      this.score += awarded;
+      if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
+      this.scoreEvents.push({ amount: awarded, amplified: false });
+    }
+    if (shinyBonusCount > 0) {
+      const awarded = shinyBonusCount * 1000;
       this.score += awarded;
       if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += awarded;
       this.scoreEvents.push({ amount: awarded, amplified: false });
@@ -999,7 +1013,7 @@ export class GameEngine {
     for (let i = 0; i < count; i++) {
       const gap = Math.floor(Math.random() * BOARD_WIDTH);
       const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
-      this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift(); this.repeaterBoard.shift();
+      this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift(); this.repeaterBoard.shift(); this.shinyBoard.shift();
       this.board.push(row);
       const rowPieceId = this.nextPieceId++;
       this.frenzyRowIds.add(rowPieceId);
@@ -1007,6 +1021,7 @@ export class GameEngine {
       this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
       this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
       this.repeaterBoard.push(Array(BOARD_WIDTH).fill(false));
+      this.shinyBoard.push(Array(BOARD_WIDTH).fill(false));
     }
   }
 
@@ -1058,11 +1073,12 @@ export class GameEngine {
       const rowsToLaser = 3 + level - 1;
       for (let i = 0; i < rowsToLaser; i++) {
         const y = BUFFER_ROWS + Math.floor(Math.random() * BOARD_VISIBLE_HEIGHT);
-        this.board.splice(y, 1); this.pieceIdBoard.splice(y, 1); this.coinBoard.splice(y, 1); this.powerupBoard.splice(y, 1); this.repeaterBoard.splice(y, 1);
+        this.board.splice(y, 1); this.pieceIdBoard.splice(y, 1); this.coinBoard.splice(y, 1); this.powerupBoard.splice(y, 1); this.repeaterBoard.splice(y, 1); this.shinyBoard.splice(y, 1);
         this.board.unshift(Array(BOARD_WIDTH).fill(null));
         this.pieceIdBoard.unshift(Array(BOARD_WIDTH).fill(null));
         this.coinBoard.unshift(Array(BOARD_WIDTH).fill(null));
-        this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null)); this.repeaterBoard.unshift(Array(BOARD_WIDTH).fill(false));
+        this.powerupBoard.unshift(Array(BOARD_WIDTH).fill(null)); this.repeaterBoard.unshift(Array(BOARD_WIDTH).fill(false)); this.shinyBoard.unshift(Array(BOARD_WIDTH).fill(false));
+      this.shinyBoard.unshift(Array(BOARD_WIDTH).fill(false));
       }
       this.applyScore(rowsToLaser, null);
     } else if (name === "Time Shift") {
@@ -1076,12 +1092,13 @@ export class GameEngine {
         return;
       }
       for (let y = 0; y < BOARD_HEIGHT; y++) {
-        const cells = this.board[y].map((block,x)=>({block,id:this.pieceIdBoard[y][x],coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x],repeater:this.repeaterBoard[y][x]})).filter(cell=>cell.block);
+        const cells = this.board[y].map((block,x)=>({block,id:this.pieceIdBoard[y][x],coin:this.coinBoard[y][x],powerup:this.powerupBoard[y][x],repeater:this.repeaterBoard[y][x],shiny:this.shinyBoard[y][x]})).filter(cell=>cell.block);
         this.board[y] = [...cells.map(cell=>cell.block), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.pieceIdBoard[y] = [...cells.map(cell=>cell.id), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.coinBoard[y] = [...cells.map(cell=>cell.coin), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.powerupBoard[y] = [...cells.map(cell=>cell.powerup), ...Array(BOARD_WIDTH-cells.length).fill(null)];
         this.repeaterBoard[y] = [...cells.map(cell=>cell.repeater), ...Array(BOARD_WIDTH-cells.length).fill(false)];
+        this.shinyBoard[y] = [...cells.map(cell=>cell.shiny), ...Array(BOARD_WIDTH-cells.length).fill(false)];
       }
       const magnetBonus = (level - 1) * 100;
       if (magnetBonus > 0) {
@@ -1123,6 +1140,15 @@ export class GameEngine {
       for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
       const markCount = Math.min(candidates.length, 1 + level - 1);
       for (let i = 0; i < markCount; i++) { const [y, x] = candidates[i]; this.repeaterBoard[y][x] = true; }
+    } else if (name === "Jubilee Flair") {
+      const candidates = [];
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) if (this.board[y][x] && !this.shinyBoard[y][x]) candidates.push([y, x]);
+      }
+      for (let i = candidates.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [candidates[i], candidates[j]] = [candidates[j], candidates[i]]; }
+      const shinyCount = Math.min(candidates.length, 1 + level);
+      for (let i = 0; i < shinyCount; i++) { const [y, x] = candidates[i]; this.shinyBoard[y][x] = true; }
+      this.actionEvents.push("JUBILEE FLAIR!");
     } else if (name === "Mini Popcorn") {
       const targets = [];
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
@@ -1153,6 +1179,8 @@ export class GameEngine {
           this.coinBoard[cell.y][cell.x] = null;
           this.powerupBoard[cell.y][cell.x] = null;
           this.repeaterBoard[cell.y][cell.x] = false;
+            this.shinyBoard[cell.y][cell.x] = false;
+          this.shinyBoard[cell.y][cell.x] = false;
           spawned.add(cell.key);
           this.cascadeFrames.push({
             board: this.board.map(row => [...row]),
@@ -1160,6 +1188,7 @@ export class GameEngine {
             coinBoard: this.coinBoard.map(row => [...row]),
             powerupBoard: this.powerupBoard.map(row => [...row]),
             repeaterBoard: this.repeaterBoard.map(row => [...row]),
+            shinyBoard: this.shinyBoard.map(row => [...row]),
             frenzyRowIds: new Set(this.frenzyRowIds),
             clearedRows: [],
             popcornPopCells: [{ x: target.x, y: target.y }, { x: cell.x, y: cell.y }],
@@ -1340,6 +1369,7 @@ export class GameEngine {
         coinBoard: this.coinBoard.map(row => [...row]),
         powerupBoard: this.powerupBoard.map(row => [...row]),
         repeaterBoard: this.repeaterBoard.map(row => [...row]),
+            shinyBoard: this.shinyBoard.map(row => [...row]),
         frenzyRowIds: new Set(this.frenzyRowIds),
         clearedRows: this.clearedLineAnimations.splice(0),
         preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
@@ -1482,6 +1512,7 @@ export class GameEngine {
         coinBoard: this.coinBoard.map(row => [...row]),
         powerupBoard: this.powerupBoard.map(row => [...row]),
         repeaterBoard: this.repeaterBoard.map(row => [...row]),
+            shinyBoard: this.shinyBoard.map(row => [...row]),
         frenzyRowIds: new Set(this.frenzyRowIds),
         clearedRows: this.clearedLineAnimations.splice(0),
         preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
@@ -1537,7 +1568,7 @@ export class GameEngine {
 
           const snapshot = piece.cells.map(([y, x]) => ({
             y, x, block: this.board[y][x], coin: this.coinBoard[y][x],
-            powerup: this.powerupBoard[y][x], repeater: this.repeaterBoard[y][x], id: this.pieceIdBoard[y][x]
+            powerup: this.powerupBoard[y][x], repeater: this.repeaterBoard[y][x], shiny: this.shinyBoard[y][x], id: this.pieceIdBoard[y][x]
           }));
           for (const cell of snapshot) {
             this.board[cell.y][cell.x] = null;
@@ -1545,6 +1576,8 @@ export class GameEngine {
             this.coinBoard[cell.y][cell.x] = null;
             this.powerupBoard[cell.y][cell.x] = null;
             this.repeaterBoard[cell.y][cell.x] = false;
+            this.shinyBoard[cell.y][cell.x] = false;
+          this.shinyBoard[cell.y][cell.x] = false;
           }
           for (const cell of snapshot) {
             this.board[cell.y + 1][cell.x] = cell.block;
@@ -1552,6 +1585,7 @@ export class GameEngine {
             this.coinBoard[cell.y + 1][cell.x] = cell.coin;
             this.powerupBoard[cell.y + 1][cell.x] = cell.powerup;
             this.repeaterBoard[cell.y + 1][cell.x] = cell.repeater;
+            this.shinyBoard[cell.y + 1][cell.x] = cell.shiny;
           }
           piece.cells = piece.cells.map(([y, x]) => [y + 1, x]);
           piece.bottom++;
@@ -1609,6 +1643,7 @@ export class GameEngine {
         else powersByPiece.set(Symbol(), this.powerupBoard[y][x]);
         this.powerupBoard[y][x] = null;
         this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
       }
     }
     this.coins += coinMinos * 10;
@@ -1640,6 +1675,7 @@ export class GameEngine {
             this.coinBoard[y][x] = null;
             this.powerupBoard[y][x] = null;
             this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
           } else {
             this.board[y][x] = colors[Math.floor(Math.random() * colors.length)];
             // Every inverted mino is an independent piece, so the entire
@@ -1648,6 +1684,7 @@ export class GameEngine {
             this.coinBoard[y][x] = null;
             this.powerupBoard[y][x] = null;
             this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
             created++;
           }
         }
@@ -1675,6 +1712,7 @@ export class GameEngine {
           this.coinBoard[y].fill(null);
           this.powerupBoard[y].fill(null);
           this.repeaterBoard[y].fill(false);
+          this.shinyBoard[y].fill(false);
         }
       }
       const map = isElevate ? corollaMap : isStarfall ? starfallMap : name === "Gifting Tree" ? giftingTreeMap : birthdayCakeMap;
@@ -1720,7 +1758,8 @@ export class GameEngine {
             ids[y][x] = 0;
           }
         }));
-        return { board, pieceIdBoard: ids, coinBoard: coins, powerupBoard: powers, repeaterBoard: emptyBoard(),
+        return { board, pieceIdBoard: ids, coinBoard: coins, powerupBoard: powers, repeaterBoard: emptyBoard(), shinyBoard: emptyBoard(),
+        shinyBoard: emptyBoard(),
           frenzyRowIds: new Set(), clearedRows: [] };
       };
 
@@ -1736,6 +1775,7 @@ export class GameEngine {
           this.coinBoard[y][x] = null;
           this.powerupBoard[y][x] = cell === "#" ? (powerupsByCell.get(`${mapY},${x}`) || null) : null;
           this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
         }));
       } else if (isStarfall) {
         // Insert Starfall at the highest collision-free position, then let
@@ -1761,6 +1801,7 @@ export class GameEngine {
           this.coinBoard[y][x] = null;
           this.powerupBoard[y][x] = cell === "#" ? (powerupsByCell.get(mapY + "," + x) || null) : null;
           this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
         }));
         this.score += filledCells * 20;
         this.cascadeGravity();
@@ -1771,6 +1812,7 @@ export class GameEngine {
         this.coinBoard = landed.coinBoard;
         this.powerupBoard = landed.powerupBoard;
         this.repeaterBoard = landed.repeaterBoard;
+        this.shinyBoard = landed.shinyBoard || emptyBoard();
       }
       recordFinisherPoints();
       return;
@@ -1786,7 +1828,7 @@ export class GameEngine {
         this.pieceIdBoard.shift();
         this.coinBoard.shift();
         this.powerupBoard.shift();
-        this.repeaterBoard.shift();
+        this.repeaterBoard.shift(); this.shinyBoard.shift();
         const newRow = Array(BOARD_WIDTH).fill("#popcorn-unpopped");
         const newIds = newRow.map(() => {
           const id = this.nextPieceId++;
@@ -1798,6 +1840,7 @@ export class GameEngine {
         this.coinBoard.push(Array(BOARD_WIDTH).fill(null));
         this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
         this.repeaterBoard.push(Array(BOARD_WIDTH).fill(false));
+      this.shinyBoard.push(Array(BOARD_WIDTH).fill(false));
       }
 
       this.actionEvents.push("POPCORN!");
@@ -1833,6 +1876,7 @@ export class GameEngine {
           this.coinBoard[y][source.x] = this.coinBoard[y + 1]?.[source.x] ?? null;
           this.powerupBoard[y][source.x] = this.powerupBoard[y + 1]?.[source.x] ?? null;
           this.repeaterBoard[y][source.x] = this.repeaterBoard[y + 1]?.[source.x] ?? false;
+          this.shinyBoard[y][source.x] = this.shinyBoard[y + 1]?.[source.x] ?? false;
         }
         // Both the source and the mino it creates use the popped popcorn texture.
         const sourceCell = findPopcornCells().find(cell => cell.id === source.id);
@@ -1844,6 +1888,7 @@ export class GameEngine {
         this.coinBoard[insertY][source.x] = null;
         this.powerupBoard[insertY][source.x] = null;
         this.repeaterBoard[insertY][source.x] = false;
+        this.shinyBoard[insertY][source.x] = false;
         poppedIds.add(source.id);
 
         this.cascadeFrames.push({
@@ -1852,6 +1897,7 @@ export class GameEngine {
           coinBoard: this.coinBoard.map(row => [...row]),
           powerupBoard: this.powerupBoard.map(row => [...row]),
           repeaterBoard: this.repeaterBoard.map(row => [...row]),
+            shinyBoard: this.shinyBoard.map(row => [...row]),
           frenzyRowIds: new Set(this.frenzyRowIds),
           clearedRows: [],
           popcornPopCells: [{ x: source.x, y: insertY }],
@@ -1869,6 +1915,7 @@ export class GameEngine {
           this.coinBoard[y][x] = null;
           this.powerupBoard[y][x] = null;
           this.repeaterBoard[y][x] = false;
+        this.shinyBoard[y][x] = false;
         }
       }
       this.score += poppedIds.size * 250;
