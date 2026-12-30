@@ -909,6 +909,7 @@ const FINISHERS = [
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 let shopCatalog = new Map();
 let playerInventory = new Map();
+let playerPowerupLevels = new Map(POWERUPS.map(([name]) => [name, 1]));
 let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
@@ -924,6 +925,8 @@ async function loadShopInventory() {
     const result = await shopRequest("inventory");
     shopCatalog = new Map((result.items || []).map(item => [item.item_id,item]));
     playerInventory = new Map((result.inventory || []).map(item => [item.item_id,Number(item.quantity || 0)]));
+    playerPowerupLevels = new Map(POWERUPS.map(([name]) => [name, 1]));
+    for (const item of result.powerup_upgrades || []) playerPowerupLevels.set(item.powerup_id, Math.max(1, Math.min(5, Number(item.level) || 1)));
     shopInventoryReady = true;
     const coins = $("wallet-coins");
     const gems = $("wallet-gems");
@@ -1379,6 +1382,11 @@ function initializeRound() {
   cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false; lastHurrahPhase = "idle";
   const tournamentAttempt = activeTournamentAttempt;
   game.equippedPowerups = tournamentAttempt ? [...(tournamentAttempt.selected_powerups || [])] : [...selectedPowerups];
+  game.powerupLevels = Object.fromEntries(POWERUPS.map(([name]) => [name,
+    tournamentAttempt?.override_powerup_levels
+      ? Math.max(1, Math.min(5, Number(tournamentAttempt.powerup_level_override) || 1))
+      : (playerPowerupLevels.get(name) || 1)
+  ]));
   game.requiredPowerups = tournamentAttempt ? [...(tournamentAttempt.required_powerups || [])] : [];
   game.powerupSpawnMultiplier = tournamentAttempt ? Number(tournamentAttempt.powerup_spawn_multiplier) || 1 : 1;
   game.selectedFinisher = tournamentAttempt ? (tournamentAttempt.selected_finisher || "none") : selectedFinisher;
