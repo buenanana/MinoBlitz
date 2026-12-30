@@ -442,17 +442,12 @@ function drawBoard() {
     // Draw each placement as one connected silhouette. Shared cell edges
     // are not outlined, so every tetromino reads as a single ghost piece.
     placementOptions.forEach((option, index) => {
-      const selected = index === selectedPlacement;
-      const fill = selected ? "rgba(255,210,90,.28)" : "rgba(100,220,255,.2)";
-      const edge = selected ? "#ffe17a" : "rgba(120,235,255,.98)";
       option.shape.forEach((row,y) => row.forEach((filled,x) => {
         const sy = option.y + y - BUFFER_ROWS;
         if (!filled || sy < 0 || sy >= BOARD_VISIBLE_HEIGHT) return;
         const gx = option.x + x, left = gx * cw, top = sy * ch;
-        context.fillStyle = fill;
-        context.fillRect(left + 1, top + 1, cw - 2, ch - 2);
-        context.strokeStyle = edge;
-        context.lineWidth = selected ? 2.5 : 2;
+        context.strokeStyle = "#ffffff";
+        context.lineWidth = 2;
         context.beginPath();
         if (!option.shape[y][x-1]) { context.moveTo(left+1,top+1); context.lineTo(left+1,top+ch-1); }
         if (!option.shape[y][x+1]) { context.moveTo(left+cw-1,top+1); context.lineTo(left+cw-1,top+ch-1); }
