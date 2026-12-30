@@ -79,27 +79,6 @@ function renderTournaments() {
     detailsButton.type = "button";
     detailsButton.addEventListener("click", () => openTournamentDetails(tournament));
     actions.append(detailsButton);
-    if (isAdmin && tournament.status === "scheduled") {
-      const cancelButton = makeElement("button", "button button-danger tournament-small-button tournament-admin-action", "CANCEL TOURNAMENT");
-      cancelButton.type = "button";
-      cancelButton.addEventListener("click", () => manageTournament(tournament, "cancel_tournament"));
-      actions.append(cancelButton);
-    } else if (isAdmin && tournament.status === "active") {
-      const finishButton = makeElement("button", "button button-danger tournament-small-button tournament-admin-action", "FINISH TOURNAMENT");
-      finishButton.type = "button";
-      finishButton.addEventListener("click", () => manageTournament(tournament, "finish_tournament"));
-      actions.append(finishButton);
-    }
-
-    if (statusLabel(tournament) === "LIVE") {
-      const enterButton = makeElement("button", "button button-primary tournament-small-button tournament-enter-button", "ENTER TOURNAMENT");
-      enterButton.type = "button";
-      enterButton.disabled = !hasDisplayName;
-      enterButton.title = hasDisplayName ? "Start a tracked tournament attempt" : "Connect an online profile and choose a display name first";
-      enterButton.addEventListener("click", () => chooseTournament(tournament));
-      actions.append(enterButton);
-    }
-
     card.append(emblem, copy, actions);
     listNode.append(card);
   }
@@ -133,9 +112,9 @@ function openTournamentDetails(tournament) {
   const rules = makeElement("div", "tournament-detail-rules");
   const scoring = tournament.scoring_mode === "tspins" ? "T-SPINS" : tournament.scoring_mode.toUpperCase();
   rules.append(
-    makeElement("div", "tournament-detail-rule", tournament.round_time_seconds + " SEC<br>ROUNDS"),
-    makeElement("div", "tournament-detail-rule", tournament.attempts_per_player + "<br>ATTEMPTS"),
-    makeElement("div", "tournament-detail-rule", scoring + "<br>SCORING")
+    makeElement("div", "tournament-detail-rule", tournament.round_time_seconds + " SEC ROUNDS"),
+    makeElement("div", "tournament-detail-rule", tournament.attempts_per_player + " ATTEMPTS"),
+    makeElement("div", "tournament-detail-rule", scoring + " SCORING")
   );
   const prizeSection = makeElement("section", "tournament-detail-prizes");
   prizeSection.append(makeElement("h2", "", "PLACEMENT PRIZES"));
