@@ -1038,22 +1038,38 @@ function openPowerupPopup(name) {
   const title=document.createElement("h2"); title.textContent=name;
   const description=document.createElement("p"); description.className="powerup-info-description"; description.textContent=definition[1];
   const levelLabel=document.createElement("strong"); levelLabel.className="powerup-info-level"; levelLabel.textContent="CURRENT LEVEL · "+level;
-  const nextLevel=level+1, cost=powerupUpgradeCost(nextLevel);
   const effect=document.createElement("p"); effect.className="powerup-info-effect";
   effect.textContent=({
-    "Lasers":"Each level clears one additional row.",
-    "Time Shift":"Each level adds one additional second.",
-    "Magnet":"Each level adds 100 bonus points when it finishes.",
+    "Lasers":"Each extra level clears one additional row.",
+    "Time Shift":"Each extra level adds one additional second.",
+    "Magnet":"Each extra level adds 100 bonus points when it finishes.",
     "Multiplier":"Level 1: +1×. Level 2: +2×. Level 3: +2× or +3× (50% chance). Level 4: +3×. Level 5: +3× or +4× (50% chance).",
-    "Three Strikes":"Each level adds one additional I piece.",
-    "Super Seven":"Each level places one additional piece.",
-    "Amplifier":"Each level adds 250 points to every amplified score burst."
+    "Three Strikes":"Each extra level adds one additional I piece.",
+    "Super Seven":"Each extra level places one additional piece.",
+    "Amplifier":"Each extra level adds 250 points to every amplified score burst."
   })[name];
+  panel.append(close,title,description,levelLabel,effect);
+  overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
+  panel.addEventListener("click",event=>event.stopPropagation());
+  overlay.append(panel); document.body.append(overlay);
+}
+function openPowerupUpgradeDialog(name) {
+  document.getElementById("powerup-upgrade-popup")?.remove();
+  const level=playerPowerupLevels.get(name)||1;
+  const nextLevel=level+1, cost=powerupUpgradeCost(nextLevel);
+  const overlay=document.createElement("div"); overlay.id="powerup-upgrade-popup"; overlay.dataset.powerup=name; overlay.className="picker-overlay";
+  const panel=document.createElement("section"); panel.className="picker-panel powerup-upgrade-panel";
+  const close=document.createElement("button"); close.type="button"; close.className="picker-close"; close.textContent="×";
+  close.addEventListener("click",()=>overlay.remove());
+  const title=document.createElement("h2"); title.textContent="UPGRADE "+name.toUpperCase();
+  const current=document.createElement("p"); current.className="powerup-info-level"; current.textContent="CURRENT LEVEL · "+level;
+  const arrow=document.createElement("div"); arrow.className="powerup-upgrade-arrow"; arrow.textContent=level>=5?"MAX LEVEL":"LEVEL "+level+"  →  LEVEL "+nextLevel;
+  const balance=document.createElement("p"); balance.className="powerup-info-effect"; balance.textContent="YOUR GEMS · "+playerGems.toLocaleString();
   const upgrade=document.createElement("button"); upgrade.type="button"; upgrade.className="loadout-play powerup-upgrade-button";
-  upgrade.textContent=level>=5?"MAX LEVEL REACHED":"UPGRADE TO LEVEL "+nextLevel+" · "+cost+" GEMS";
+  upgrade.textContent=level>=5?"MAX LEVEL REACHED":"UPGRADE · "+cost+" GEMS";
   upgrade.disabled=level>=5 || !shopInventoryReady || playerGems<cost || shopBusy.has("upgrade:"+name);
   upgrade.addEventListener("click",()=>void upgradePowerup(name,upgrade,overlay));
-  panel.append(close,title,description,levelLabel,effect,upgrade);
+  panel.append(close,title,current,arrow,balance,upgrade);
   overlay.addEventListener("click",event=>{if(event.target===overlay)overlay.remove();});
   panel.addEventListener("click",event=>event.stopPropagation());
   overlay.append(panel); document.body.append(overlay);
@@ -1084,7 +1100,7 @@ async function upgradePowerup(name,button,overlay) {
   }
   if(upgraded) {
     renderLoadout();
-    openPowerupPopup(name);
+    openPowerupUpgradeDialog(name);
   }
 }
 function renderLoadout(){
@@ -1137,10 +1153,17 @@ function renderLoadout(){
     const active=selectedPowerups.includes(name), locked=required.has(name);
     const count=document.createElement("span"); count.className="powerup-count";
     count.textContent = supplied ? "FREE" : !shopInventoryReady ? "…" : quantity > 0 ? "×"+quantity : shopPrice(name).toLocaleString()+" COINS";
+    const actions=document.createElement("div"); actions.className="powerup-row-actions";
+    const levelUp=document.createElement("button"); levelUp.type="button"; levelUp.className="powerup-level-up";
+    levelUp.textContent=personalLevel>=5?"MAX":"LEVEL UP";
+    levelUp.disabled=personalLevel>=5 || !shopInventoryReady;
+    levelUp.setAttribute("aria-label","Upgrade "+name+" level");
+    levelUp.addEventListener("click",event=>{event.stopPropagation();openPowerupUpgradeDialog(name);});
     const help=document.createElement("button"); help.type="button"; help.className="powerup-help"; help.textContent="?";
     help.setAttribute("aria-label","About "+name);
     help.addEventListener("click",event=>{event.stopPropagation();openPowerupPopup(name);});
-    row.append(icon,copy,count,help);
+    actions.append(levelUp,help);
+    row.append(icon,copy,count,actions);
     const activate=()=>{
       if(locked || shopBusy.has(name)) return;
       if(owned) {
