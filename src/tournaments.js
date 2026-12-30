@@ -179,7 +179,7 @@ function openTournamentInfo(tournament) {
   }
   panel.append(makeElement("h3", "", "ADDITIONAL RULES"));
   panel.append(makeElement("p", "tournament-info-values",
-    "Power-up spawn rate: " + Number(tournament.powerup_spawn_multiplier ?? 1) + "×. Round length: " + tournament.round_time_seconds + " seconds. Attempts per player: " + tournament.attempts_per_player + ". Scoring: " + tournament.scoring_mode + "."));
+    "Power-up spawn rate: " + Number(tournament.powerup_spawn_multiplier ?? 1) + "×. Power-up levels: " + (tournament.override_powerup_levels ? "All power-ups are set to Level " + tournament.powerup_level_override + "." : "Players use their own upgrade levels.") + " Round length: " + tournament.round_time_seconds + " seconds. Attempts per player: " + tournament.attempts_per_player + ". Scoring: " + tournament.scoring_mode + "."));
   panel.append(makeElement("h3", "", "4TH & 5TH PLACE PRIZES"));
   for (const [key,label] of [["4","4th place"],["5","5th place"]]) {
     const reward = tournament.prizes?.[key] || {};
@@ -461,6 +461,8 @@ async function createTournament(event) {
         attempts_per_player: Number(form.elements.attempts.value),
         scoring_mode: form.elements["scoring-mode"].value,
         powerup_spawn_multiplier: Number(form.elements["powerup-multiplier"].value),
+        override_powerup_levels: form.elements["override-powerup-levels"].checked,
+        powerup_level_override: form.elements["override-powerup-levels"].checked ? Number(form.elements["powerup-level-override"].value) : null,
         allowed_powerups: allowed,
         required_powerups: required,
         allowed_finishers: allowedFinishers,
@@ -508,5 +510,8 @@ export function initTournamentUI(startTournamentHandler) {
   });
   renderPowerupChoices();
   renderFinisherChoices();
+  const overrideToggle = createForm.elements["override-powerup-levels"];
+  const overrideLevel = createForm.elements["powerup-level-override"];
+  overrideToggle.addEventListener("change", () => { overrideLevel.disabled = !overrideToggle.checked; });
   createForm.addEventListener("submit", createTournament);
 }
