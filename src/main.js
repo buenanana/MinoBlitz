@@ -1104,7 +1104,7 @@ function initializeRound() {
   cancelAnimationFrame(animationId);
   cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false; lastHurrahPhase = "idle";
   const tournamentAttempt = activeTournamentAttempt;
-  game.equippedPowerups = tournamentAttempt ? [...(tournamentAttempt.allowed_powerups || [])] : [...selectedPowerups];
+  game.equippedPowerups = tournamentAttempt ? [...(tournamentAttempt.selected_powerups || [])] : [...selectedPowerups];
   game.requiredPowerups = tournamentAttempt ? [...(tournamentAttempt.required_powerups || [])] : [];
   game.powerupSpawnMultiplier = tournamentAttempt ? Number(tournamentAttempt.powerup_spawn_multiplier) || 1 : 1;
   game.selectedFinisher = tournamentAttempt ? "none" : selectedFinisher;
