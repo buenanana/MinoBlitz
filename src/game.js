@@ -1628,7 +1628,7 @@ export class GameEngine {
         this.powerupBoard[y][x] = null;
         popcornIds.add(id);
       });
-      this.actionEvents.push("POPcorn!");
+      this.actionEvents.push("POPCORN!");
       this.cascadeGravity();
       // Hold a dedicated burst frame after the popcorn minos have landed.
       for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
@@ -1658,7 +1658,7 @@ export class GameEngine {
             this.powerupBoard[y][x] = null;
           }
         }
-        this.score += popcornCells.length * 250;
+        this.score += popcornIds.size * 250;
         this.actionEvents.push("POP!");
         // Continue the existing animation sequence rather than replacing
         // the falling frames captured above.
