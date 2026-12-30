@@ -1591,3 +1591,40 @@ body.reduced-flashing .game-score-text {
   aspect-ratio: 3 / 2;
   object-fit: contain;
 }
+
+
+/* Supplied loadout button textures. */
+.finisher-page-arrow {
+  border: 10px solid transparent;
+  border-image-source: url("../assets/button-blue.png");
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background: transparent;
+  box-shadow: none;
+}
+.powerup-help {
+  border: 10px solid transparent;
+  border-image-source: url("../assets/button-help.png");
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  color: #fff;
+}
+.powerup-level-up {
+  border: 10px solid transparent;
+  border-image-source: url("../assets/button-orange.png");
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background: transparent;
+  box-shadow: none;
+  color: #4a2500;
+}
+.powerup-level-up:disabled {
+  opacity: .55;
+  filter: grayscale(.5);
+}
