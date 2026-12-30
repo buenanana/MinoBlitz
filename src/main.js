@@ -1342,6 +1342,11 @@ async function beginSelectedRound() {
     alert("All required power-ups must be selected.");
     return;
   }
+  const allowedFinishers = tournament.allowed_finishers || ["none"];
+  if (!allowedFinishers.includes(selectedFinisher) || (tournament.required_finisher && selectedFinisher !== tournament.required_finisher)) {
+    alert("Choose a finisher permitted by this tournament.");
+    return;
+  }
   const button = $("loadout-play");
   button.disabled = true;
   button.textContent = "STARTING...";
