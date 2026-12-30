@@ -176,12 +176,17 @@ const POWERUP_MINO_TEXTURES = {
   "Super Seven": "OriginalPowerupLucky7.png",
   "Amplifier": "OriginalPowerupAmplifier.png",
   "Repeater": "OriginalPowerupRepeater.png",
+  "Mini Popcorn": "popped-popcorn-mino.png",
 };
 const powerupMinoPatterns = new Map();
 
 function loadPowerupMinoTexture(name, filename) {
   const image = new Image();
-  const sources = [
+  const isMiniPopcorn = name === "Mini Popcorn";
+  const sources = isMiniPopcorn ? [
+    new URL("/StackBlitz/assets/minos/popped-popcorn-mino.png", window.location.origin).href,
+    "https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/minos/popped-popcorn-mino.png"
+  ] : [
     new URL(`/StackBlitz/assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
     `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
   ];
@@ -931,7 +936,8 @@ const POWERUPS = [
   ["Magnet","Pulls blocks toward the left."],["Multiplier","Raises the score multiplier."],
   ["Three Strikes","Turns the next three pieces into I pieces."],
   ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
-  ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks random minos. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it."]
+  ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks random minos. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it."],
+  ["Mini Popcorn","Pops 9 random minos and spawns 3 popped popcorn minos around each one. Each level adds 2 more targets."]
 ];
 const FINISHERS = [
   ["none","No Finisher","Finish the round without a finisher."],
@@ -953,7 +959,7 @@ let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
   "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
-  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,
+  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,"Mini Popcorn":10000,
   "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
   "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777,"Elevate":17000
 };
@@ -1022,6 +1028,10 @@ const POWERUP_ICON_FILES = {
   "Repeater":"OriginalPowerupRepeater.png"
 };
 function powerupIconPath(name) {
+  if (name === "Mini Popcorn") return [
+    new URL("/StackBlitz/assets/minos/popped-popcorn-mino.png",window.location.origin).href,
+    "https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/minos/popped-popcorn-mino.png"
+  ];
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
   return [
     new URL(`/StackBlitz/assets/powerups/${file}`,window.location.origin).href,
@@ -1959,6 +1969,7 @@ async function preloadInitialAssets() {
     "assets/lineclear/triple.mp3",
     "assets/powerups/OriginalPowerupAmplifier.png",
     "assets/powerups/OriginalPowerupRepeater.png",
+    "assets/minos/popped-popcorn-mino.png",
     "assets/powerups/OriginalPowerupLazers.png",
     "assets/powerups/OriginalPowerupLucky7.png",
     "assets/powerups/OriginalPowerupMagnet.png",
