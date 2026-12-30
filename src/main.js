@@ -935,6 +935,8 @@ async function loadShopInventory() {
     if (coins && result.wallet) coins.textContent = Number(result.wallet.coins || 0).toLocaleString();
     if (gems && result.wallet) gems.textContent = Number(result.wallet.gems || 0).toLocaleString();
     renderLoadout();
+    const openPopup = document.getElementById("powerup-info-popup");
+    if (openPopup?.dataset.powerup) openPowerupPopup(openPopup.dataset.powerup);
   } catch (error) {
     console.warn("Stack Blitz: shop inventory unavailable", error);
     shopInventoryReady = false;
@@ -1029,7 +1031,7 @@ function openPowerupPopup(name) {
   const definition=POWERUPS.find(([item])=>item===name);
   if(!definition)return;
   const level=playerPowerupLevels.get(name)||1;
-  const overlay=document.createElement("div"); overlay.id="powerup-info-popup"; overlay.className="picker-overlay";
+  const overlay=document.createElement("div"); overlay.id="powerup-info-popup"; overlay.dataset.powerup=name; overlay.className="picker-overlay";
   const panel=document.createElement("section"); panel.className="picker-panel powerup-info-panel";
   const close=document.createElement("button"); close.type="button"; close.className="picker-close"; close.textContent="×";
   close.addEventListener("click",()=>overlay.remove());
@@ -1151,7 +1153,7 @@ function renderLoadout(){
       }
     };
     row.addEventListener("click",activate);
-    row.addEventListener("keydown",event=>{if(event.key==="Enter"||event.key===" "){event.preventDefault();activate();}});
+    row.addEventListener("keydown",event=>{if(event.target!==row)return;if(event.key==="Enter"||event.key===" "){event.preventDefault();activate();}});
     list.append(row);
   });
 }
