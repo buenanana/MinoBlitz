@@ -66,6 +66,8 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let activeTournamentAttempt = null;
+let pendingTournamentLoadout = null;
+let tournamentRequiredPowerups = new Set();
 let transitionBusy = false;
 let roundIntroRunning = false;
 let roundIntroToken = 0;
@@ -804,17 +806,27 @@ function renderPowerupQueue(){
   }
 }
 function renderLoadout(){
+  const tournamentMode = Boolean(pendingTournamentLoadout);
+  const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_powerups || []) : null;
+  const required = tournamentMode ? tournamentRequiredPowerups : new Set();
+  const title = $("loadout-title");
+  if (title) title.textContent = tournamentMode ? "TOURNAMENT LOADOUT" : "CHOOSE YOUR POWER-UPS";
+  const finisherChoice = document.querySelector(".finisher-choice");
+  if (finisherChoice) finisherChoice.hidden = tournamentMode;
+  if (tournamentMode) {
+    selectedPowerups = [...new Set([...(pendingTournamentLoadout.required_powerups || []), ...selectedPowerups.filter(name => allowed.has(name))])].filter(name => allowed.has(name)).slice(0, 3);
+  }
   const slots=$("selected-powerups"); slots.innerHTML="";
   for(let i=0;i<3;i++){
     const name=selectedPowerups[i], slot=document.createElement("button");
     slot.type="button"; slot.className="selected-slot"+(name?" filled":"");
     if(name) slot.append(makePowerupIcon(name),document.createTextNode(name)); else slot.textContent="EMPTY";
-    slot.addEventListener("click",()=>{if(name)selectedPowerups=selectedPowerups.filter(item=>item!==name);renderLoadout();});
+    slot.addEventListener("click",()=>{if(name && !required.has(name)){selectedPowerups=selectedPowerups.filter(item=>item!==name);renderLoadout();}});
     slots.append(slot);
   }
   $("selected-finisher-name").textContent=FINISHERS.find(item=>item[0]===selectedFinisher)?.[1].toUpperCase()||"NO FINISHER";
   const list=$("powerup-list"); list.innerHTML="";
-  POWERUPS.forEach(([name,description])=>{
+  POWERUPS.filter(([name]) => !tournamentMode || allowed.has(name)).forEach(([name,description])=>{
     const row=document.createElement("div"); row.className="powerup-row";
     const icon=document.createElement("div"); icon.className="powerup-placeholder"; icon.append(makePowerupIcon(name));
     const copy=document.createElement("div"); copy.className="powerup-copy";
@@ -1270,7 +1282,47 @@ function startRound() {
 }
 function startTournamentRound(tournament, attempt) {
   activeTournamentAttempt = { tournament, ...attempt, submitted: false, submitting: false };
+  pendingTournamentLoadout = null;
+  tournamentRequiredPowerups = new Set();
   startRound();
+}
+function openTournamentLoadout(tournament) {
+  const allowed = tournament.allowed_powerups || [];
+  const required = tournament.required_powerups || [];
+  if (required.length > 3) {
+    alert("This tournament requires more than the three available power-up slots. It cannot be entered yet.");
+    return;
+  }
+  pendingTournamentLoadout = tournament;
+  tournamentRequiredPowerups = new Set(required);
+  selectedPowerups = [...new Set([...required, ...selectedPowerups.filter(name => allowed.includes(name))])].filter(name => allowed.includes(name)).slice(0, 3);
+  $("loadout-play").textContent = "START TOURNAMENT ▶";
+  renderLoadout();
+  showScreen("loadout");
+}
+async function beginSelectedRound() {
+  if (!pendingTournamentLoadout) {
+    startRound();
+    return;
+  }
+  const tournament = pendingTournamentLoadout;
+  const selected = [...selectedPowerups];
+  if ((tournament.required_powerups || []).some(name => !selected.includes(name))) {
+    alert("All required power-ups must be selected.");
+    return;
+  }
+  const button = $("loadout-play");
+  button.disabled = true;
+  button.textContent = "STARTING...";
+  try {
+    const result = await tournamentRequest("start_attempt", { tournament_id: tournament.id });
+    if (!result.attempt?.attempt_id) throw new Error("The server did not return a valid tournament attempt.");
+    startTournamentRound(tournament, { ...tournament, ...result.attempt, selected_powerups: selected });
+  } catch (error) {
+    alert(error.message || "Could not start this tournament attempt.");
+    button.disabled = false;
+    button.textContent = "START TOURNAMENT ▶";
+  }
 }
 function pauseRound() {
   if (roundIntroRunning) return;
@@ -1292,6 +1344,10 @@ function initializeHome() {
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
   activeTournamentAttempt = null;
+  pendingTournamentLoadout = null;
+  tournamentRequiredPowerups = new Set();
+  $("loadout-play").disabled = false;
+  $("loadout-play").textContent = "PLAY ▶";
 }
 function returnHome() {
   runDoorTransition(initializeHome, () => audio.playTrack("menu"));
@@ -1351,9 +1407,9 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click",()=>{renderLoadout();showScreen("loadout");});
-$("loadout-back").addEventListener("click",()=>showScreen("home"));
-$("loadout-play").addEventListener("click",startRound);
+ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();showScreen("loadout");});
+$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
+$("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
 renderLoadout();
