@@ -148,7 +148,7 @@ async function enterTournament() {
     message("Attempt started. Good luck!");
     $("tournament-loadout").hidden = true;
     screen.hidden = true;
-    onStartTournament(tournament, { ...result.attempt, selected_powerups: selected });
+    onStartTournament(tournament, { ...tournament, ...result.attempt, selected_powerups: selected });
     pendingTournament = null;
   } catch (error) {
     message(error.message || "Could not enter this tournament.", true);
