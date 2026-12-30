@@ -976,3 +976,60 @@ body.reduced-flashing .game-score-text {
 @media (prefers-reduced-motion:reduce) { .round-intro-time,.round-intro-countdown { transition-duration:.01ms; } }
 
 
+
+
+/* Optional online identity panel. Offline play remains unaffected. */
+.online-status {
+  margin: 0 0 12px;
+  color: #d4def2;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.online-action-button {
+  width: 100%;
+  min-height: 42px;
+  margin: 0 0 10px;
+}
+.online-action-button:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+.online-captcha {
+  display: grid;
+  justify-content: center;
+  min-height: 78px;
+  margin: 8px 0 12px;
+  overflow: visible;
+}
+.online-profile-fields {
+  display: grid;
+  gap: 9px;
+  margin-top: 10px;
+}
+.online-profile-fields label {
+  color: var(--cyan);
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 900;
+  letter-spacing: 1.2px;
+}
+.online-profile-fields input {
+  width: 100%;
+  min-height: 42px;
+  padding: 10px 12px;
+  color: var(--white);
+  background: #0b1430;
+  border: 1px solid #45618e;
+  border-radius: 0;
+  font: inherit;
+  outline-color: var(--cyan);
+}
+.online-message {
+  min-height: 0;
+  margin: 2px 0 8px;
+  color: #91cfff;
+  font-size: 10px;
+  line-height: 1.5;
+}
+.online-message:empty { display: none; }
+.online-message.is-error { color: #ff9a9a; }
