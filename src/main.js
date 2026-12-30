@@ -1705,6 +1705,70 @@ renderLoadout();
 document.addEventListener("pointerdown", () => {
   audio.unlock();
   if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
+
+// Keep the arcade splash visible while the core visual assets are fetched and decoded.
+async function preloadInitialAssets() {
+  const overlay = $("asset-loading-screen");
+  const bar = $("asset-loading-progress");
+  const count = $("asset-loading-count");
+  const message = $("asset-loading-message");
+  const assets = [
+    "../assets/OriginalGameBackgroundBlue.png",
+    "../assets/OriginalGameBackgroundFrenzy.png",
+    "../assets/loading_curtain.png",
+    "../assets/coins.png",
+    "../assets/mino.png",
+    "../assets/mino-frenzy.png",
+    "../assets/minos/coin_mino.png",
+    "../assets/minos/mino-blue.png",
+    "../assets/minos/mino-cyan.png",
+    "../assets/minos/mino-green.png",
+    "../assets/minos/mino-orange.png",
+    "../assets/minos/mino-purple.png",
+    "../assets/minos/mino-red.png",
+    "../assets/minos/mino-white.png",
+    "../assets/minos/mino-yellow.png",
+    "../assets/finishers/Birthday Cake.png",
+    "../assets/finishers/Gifting Tree.png",
+    "../assets/finishers/Inversion.png",
+    "../assets/finishers/Lucky Spin.png",
+    "../assets/finishers/Mino Rain.png",
+    "../assets/finishers/None.png",
+    "../assets/finishers/Popcorn.png",
+    "../assets/finishers/Starfall.png",
+    "../assets/powerups/OriginalPowerupAmplifier.png",
+    "../assets/powerups/OriginalPowerupLazers.png"
+  ];
+  let loaded = 0;
+  const started = performance.now();
+  const update = () => {
+    const percent = Math.round(loaded / assets.length * 100);
+    bar.style.width = percent + "%";
+    count.textContent = percent + "%";
+    message.textContent = loaded === assets.length ? "Arena ready!" : "Loading arena assets...";
+  };
+  await Promise.all(assets.map(path => new Promise(resolve => {
+    const image = new Image();
+    const finish = () => {
+      loaded++;
+      update();
+      resolve();
+    };
+    image.onload = () => {
+      if (image.decode) image.decode().catch(() => {}).finally(finish);
+      else finish();
+    };
+    image.onerror = finish;
+    image.src = new URL(path, import.meta.url).href;
+    if (image.complete && image.naturalWidth) finish();
+  })));
+  // Let the finished progress state register before fading into the menu.
+  await new Promise(resolve => setTimeout(resolve, Math.max(250, 850 - (performance.now() - started))));
+  overlay.classList.add("is-loaded");
+  await new Promise(resolve => setTimeout(resolve, 420));
+  overlay.hidden = true;
+}
+await preloadInitialAssets();
 }, { once: true });
 document.addEventListener("pointerdown", () => {
   audio.unlock();
