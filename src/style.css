@@ -1204,3 +1204,9 @@ body.reduced-flashing .game-score-text {
 @media (max-width: 520px) {
   .tournament-reward-grid { grid-template-columns: 1fr; }
 }
+
+
+.tournament-multiselect { margin-top: .55rem; border: 1px solid rgba(132, 157, 220, .28); border-radius: 7px; background: rgba(10, 18, 43, .65); }
+.tournament-multiselect summary { min-height: 42px; display: flex; align-items: center; padding: .65rem .8rem; color: #e7edff; font-size: .84rem; font-weight: 700; cursor: pointer; list-style-position: inside; }
+.tournament-multiselect[open] summary { border-bottom: 1px solid rgba(132, 157, 220, .2); }
+.tournament-multiselect .tournament-checkbox-list { padding: .7rem; margin: 0; }
