@@ -4,7 +4,7 @@
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
-import { initOnlineProfile } from "./online.js?v=profile-form-fix-2";
+import { initOnlineProfile, tournamentRequest } from "./online.js?v=profile-form-fix-2";
 import { initTournamentUI } from "./tournaments.js?v=hub-1";
 
 // Preload the curtain texture while the menu is starting up. The transition
@@ -65,6 +65,7 @@ let bestScore = Number(localStorage.getItem(BEST_SCORE_KEY)) || 0;
 let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
+let activeTournamentAttempt = null;
 let transitionBusy = false;
 let roundIntroRunning = false;
 let roundIntroToken = 0;
@@ -619,6 +620,40 @@ function finishRound() {
   ui.finalScore.textContent = game.score.toLocaleString();
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
+  const tournamentStatus = $("tournament-result-status");
+  const retryButton = $("tournament-submit-retry");
+  if (activeTournamentAttempt) {
+    ui.replay.hidden = true;
+    if (tournamentStatus) { tournamentStatus.hidden = false; tournamentStatus.textContent = "Submitting tournament score..."; }
+    if (retryButton) retryButton.hidden = true;
+    void submitTournamentResult(activeTournamentAttempt);
+  } else {
+    ui.replay.hidden = false;
+    if (tournamentStatus) tournamentStatus.hidden = true;
+    if (retryButton) retryButton.hidden = true;
+  }
+}
+async function submitTournamentResult(activeAttempt) {
+  const status = $("tournament-result-status");
+  const retryButton = $("tournament-submit-retry");
+  if (!activeAttempt || activeAttempt.submitted || activeAttempt.submitting) return;
+  activeAttempt.submitting = true;
+  if (status) { status.hidden = false; status.textContent = "Submitting tournament score..."; }
+  if (retryButton) retryButton.hidden = true;
+  try {
+    const result = await tournamentRequest("submit_attempt", {
+      attempt_id: activeAttempt.attempt_id,
+      score: Math.max(0, Math.floor(game.score)),
+      lines_cleared: Math.max(0, Math.floor(game.lines)),
+      t_spins: Math.max(0, Math.floor(game.tSpins || 0)),
+      run_stats: { powerups_used: [...(game.powerupsUsed || [])], multiplier: game.multiplier, coins_earned: game.coins, finisher_used: game.finisherUsed ? game.selectedFinisher : null }
+    });
+    activeAttempt.submitted = true;
+    if (status) status.textContent = "Score submitted. Attempt " + (result.submission?.attempt_number || activeAttempt.attempt_number) + " recorded.";
+  } catch (error) {
+    if (status) status.textContent = "Score submission failed: " + (error.message || "Please try again.");
+    if (retryButton) retryButton.hidden = false;
+  } finally { activeAttempt.submitting = false; }
 }
 function consumeLockAudio() {
   const event = game.lastLockEvent;
@@ -1068,9 +1103,16 @@ function initializeRound() {
   audio.lastCountdownSecond = null;
   cancelAnimationFrame(animationId);
   cascadeAnimationActive = false; cascadeFrames = []; cascadeFrameIndex = 0; cascadeFrameElapsed = 0; lastHurrahFinishPending = false; lastHurrahPhase = "idle";
-  game.equippedPowerups=[...selectedPowerups];
-  game.selectedFinisher=selectedFinisher;
+  const tournamentAttempt = activeTournamentAttempt;
+  game.equippedPowerups = tournamentAttempt ? [...(tournamentAttempt.allowed_powerups || [])] : [...selectedPowerups];
+  game.requiredPowerups = tournamentAttempt ? [...(tournamentAttempt.required_powerups || [])] : [];
+  game.powerupSpawnMultiplier = tournamentAttempt ? Number(tournamentAttempt.powerup_spawn_multiplier) || 1 : 1;
+  game.selectedFinisher = tournamentAttempt ? "none" : selectedFinisher;
   game.reset();
+  if (tournamentAttempt) game.timeLeft = Math.max(30, Math.min(600, Number(tournamentAttempt.round_time_seconds) || 120));
+  ui.replay.hidden = false;
+  $("tournament-result-status").hidden = true;
+  $("tournament-submit-retry").hidden = true;
   previousMultiplier = game.multiplier;
   [ui.actionText, ui.multiplierText, ui.scoreText].forEach(el => { if (el) { el.textContent = ""; el.className = el.className.replace(/\b(action-pop|multiplier-pop|score-pop)\b/g, ""); } });
   ui.actionTextLayer?.querySelectorAll(".score-popup-instance").forEach(el => el.remove());
@@ -1226,6 +1268,10 @@ async function runRoundIntro() {
 function startRound() {
   runDoorTransition(initializeRound, () => { runRoundIntro(); });
 }
+function startTournamentRound(tournament, attempt) {
+  activeTournamentAttempt = { tournament, ...attempt, submitted: false, submitting: false };
+  startRound();
+}
 function pauseRound() {
   if (roundIntroRunning) return;
   game.togglePause();
@@ -1325,6 +1371,7 @@ ui.pauseButton.addEventListener("click", pauseRound);
 ui.resume.addEventListener("click", pauseRound);
 ui.quit.addEventListener("click", returnHome);
 ui.homeButton.addEventListener("click", returnHome);
+$("tournament-submit-retry").addEventListener("click", () => { if (activeTournamentAttempt) void submitTournamentResult(activeTournamentAttempt); });
 ui.howTo.addEventListener("click", () => { ui.help.hidden = false; });
 ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
 ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
@@ -1387,7 +1434,7 @@ ui.board.addEventListener("pointerdown", event => {
 
 renderSettings();
 initOnlineProfile();
-initTournamentUI();
+initTournamentUI(startTournamentRound);
 updateBestScore();
 showScreen("home");
 audio.playTrack("menu");
