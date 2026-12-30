@@ -17,6 +17,7 @@ let client = null;
 let captchaApiPromise = null;
 let captchaWidgetId = null;
 let signingIn = false;
+let initializationPromise = null;
 
 function setOnlineMessage(message, isError = false) {
   const node = $online("online-message");
@@ -219,7 +220,8 @@ export async function refreshWallet() {
 }
 
 export async function tournamentRequest(action, payload = {}) {
-  if (!client) throw new Error("Online services are not ready.");
+  if (!client) await initOnlineProfile();
+  if (!client) throw new Error("Online services could not initialize. Open Settings → Online Profile and check the connection status.");
   const { data: sessionData, error: sessionError } = await client.auth.getSession();
   if (sessionError) throw sessionError;
   if (!sessionData.session) throw new Error("Connect your online profile first.");
@@ -243,14 +245,14 @@ export async function tournamentRequest(action, payload = {}) {
 }
 
 export async function initOnlineProfile() {
-  const connectButton = $online("online-connect-button");
-  if (!connectButton) return;
+  if (initializationPromise) return initializationPromise;
+  initializationPromise = (async () => {
+    const connectButton = $online("online-connect-button");
+    if (connectButton) connectButton.addEventListener("click", connectOnline);
+    const profileForm = $online("online-profile-form");
+    if (profileForm) profileForm.addEventListener("submit", saveDisplayName);
 
-  connectButton.addEventListener("click", connectOnline);
-  const profileForm = $online("online-profile-form");
-  if (profileForm) profileForm.addEventListener("submit", saveDisplayName);
-
-  try {
+    try {
     if (!window.supabase?.createClient) {
       throw new Error("Supabase client library did not load.");
     }
@@ -275,6 +277,8 @@ export async function initOnlineProfile() {
     const status = $online("online-status");
     if (status) status.textContent = "Online services are unavailable. You can still play offline.";
     setOnlineMessage(error.message || "Could not initialize online services.", true);
-    connectButton.disabled = true;
-  }
+    if (connectButton) connectButton.disabled = true;
+    }
+  })();
+  return initializationPromise;
 }
