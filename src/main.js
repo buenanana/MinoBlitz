@@ -1632,7 +1632,8 @@ async function runRoundIntro() {
   animationId = requestAnimationFrame(gameLoop);
 }
 
-function startRound() {
+async function startRound() {
+  if (!shopInventoryReady) await loadShopInventory();
   runDoorTransition(initializeRound, () => { runRoundIntro(); });
 }
 function startTournamentRound(tournament, attempt) {
