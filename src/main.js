@@ -176,17 +176,13 @@ const POWERUP_MINO_TEXTURES = {
   "Super Seven": "OriginalPowerupLucky7.png",
   "Amplifier": "OriginalPowerupAmplifier.png",
   "Repeater": "OriginalPowerupRepeater.png",
-  "Mini Popcorn": "popped-popcorn-mino.png",
+  "Mini Popcorn": "NewPowerupMiniPopcorn.png",
 };
 const powerupMinoPatterns = new Map();
 
 function loadPowerupMinoTexture(name, filename) {
   const image = new Image();
-  const isMiniPopcorn = name === "Mini Popcorn";
-  const sources = isMiniPopcorn ? [
-    new URL("/StackBlitz/assets/minos/popped-popcorn-mino.png", window.location.origin).href,
-    "https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/minos/popped-popcorn-mino.png"
-  ] : [
+  const sources = [
     new URL(`/StackBlitz/assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
     `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
   ];
@@ -1025,13 +1021,10 @@ const POWERUP_ICON_FILES = {
   "Three Strikes":"OriginalPowerupThreeStrikes.png",
   "Super Seven":"OriginalPowerupLucky7.png",
   "Amplifier":"OriginalPowerupAmplifier.png",
-  "Repeater":"OriginalPowerupRepeater.png"
+  "Repeater":"OriginalPowerupRepeater.png",
+  "Mini Popcorn":"NewPowerupMiniPopcorn.png"
 };
 function powerupIconPath(name) {
-  if (name === "Mini Popcorn") return [
-    new URL("/StackBlitz/assets/minos/popped-popcorn-mino.png",window.location.origin).href,
-    "https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/minos/popped-popcorn-mino.png"
-  ];
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
   return [
     new URL(`/StackBlitz/assets/powerups/${file}`,window.location.origin).href,
@@ -1970,6 +1963,7 @@ async function preloadInitialAssets() {
     "assets/lineclear/triple.mp3",
     "assets/powerups/OriginalPowerupAmplifier.png",
     "assets/powerups/OriginalPowerupRepeater.png",
+    "assets/powerups/NewPowerupMiniPopcorn.png",
     "assets/minos/popped-popcorn-mino.png",
     "assets/powerups/OriginalPowerupLazers.png",
     "assets/powerups/OriginalPowerupLucky7.png",
