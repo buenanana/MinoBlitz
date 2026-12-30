@@ -1291,6 +1291,7 @@ function initializeHome() {
   horizontalDirection = 0;
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
+  activeTournamentAttempt = null;
 }
 function returnHome() {
   runDoorTransition(initializeHome, () => audio.playTrack("menu"));
