@@ -706,7 +706,7 @@ async function spinBlitzWheel() {
 async function consumeRoundInventory() {
   if (!activeGameRunId || !shopInventoryReady) return;
   const used = new Map();
-  for (const name of game.powerupsUsed || []) used.set(name,1);
+  for (const name of game.powerupsUsed || []) used.set(name,(used.get(name) || 0) + 1);
   if (activeTournamentAttempt) {
     for (const name of game.requiredPowerups || []) used.delete(name);
   }
@@ -1064,13 +1064,17 @@ function renderLoadout(){
     choose.addEventListener("click",()=>{if(locked || !available)return;if(active)selectedPowerups=selectedPowerups.filter(item=>item!==name);else if(selectedPowerups.length<3)selectedPowerups.push(name);renderLoadout();});
     const count=document.createElement("span"); count.className="powerup-count";
     count.textContent = supplied ? "FREE" : (shopInventoryReady ? "×"+quantity : "…");
-    const quantityPicker=document.createElement("select"); quantityPicker.className="shop-quantity"; quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
-    [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="×"+amount;quantityPicker.append(option);});
-    const buy=document.createElement("button");buy.type="button";buy.className="loadout-orange shop-buy";
-    buy.textContent="BUY · "+shopPrice(name).toLocaleString();
-    buy.disabled=!shopInventoryReady || shopBusy.has(name);
-    buy.addEventListener("click",()=>purchaseLoadoutItem(name,buy,quantityPicker.value));
-    row.append(icon,copy,count,quantityPicker,buy,choose); list.append(row);
+    row.append(icon,copy,count);
+    if (!supplied) {
+      const quantityPicker=document.createElement("select"); quantityPicker.className="shop-quantity"; quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
+      [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="×"+amount;quantityPicker.append(option);});
+      const buy=document.createElement("button");buy.type="button";buy.className="loadout-orange shop-buy";
+      buy.textContent="BUY · "+shopPrice(name).toLocaleString();
+      buy.disabled=!shopInventoryReady || shopBusy.has(name);
+      buy.addEventListener("click",()=>purchaseLoadoutItem(name,buy,quantityPicker.value));
+      row.append(quantityPicker,buy);
+    }
+    row.append(choose); list.append(row);
   });
 }
 function finisherIconPath(name) {
@@ -1122,7 +1126,7 @@ function openFinisherPicker(){
     card.append(art,title,desc,stock);
     card.addEventListener("click",()=>{if(!available)return;selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
     wrapper.append(card);
-    if (id !== "none") {
+    if (id !== "none" && !supplied) {
       const quantityPicker=document.createElement("select");quantityPicker.className="shop-quantity";quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
       [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="BUY ×"+amount;quantityPicker.append(option);});
       const buy=document.createElement("button"); buy.type="button"; buy.className="loadout-orange finisher-buy";
