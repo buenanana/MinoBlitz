@@ -9,7 +9,8 @@ export default defineConfig({
     rollupOptions: {
       input: {
         main: resolve(__dirname, "index.html"),
-        credits: resolve(__dirname, "credits.html")
+        credits: resolve(__dirname, "credits.html"),
+        finisherEditor: resolve(__dirname, "finisher-editor.html")
       }
     }
   }
