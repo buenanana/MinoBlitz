@@ -1483,8 +1483,9 @@ function gameLoop(timestamp) {
       }
       for (const sound of game.cascadeSoundEvents || []) {
         if (sound.frame === cascadeFrameIndex) {
-          if (sound.lineClear) audio.playLineClear(sound.lineClear);
+          if (sound.lineClear) audio.playLineClear(sound.lineClear, false);
           if (sound.chain) {
+            audio.playCascadeCombo(sound.chain);
             showGameText(ui.actionText, `CHAIN ${sound.chain}`, "action-pop");
           }
         }
