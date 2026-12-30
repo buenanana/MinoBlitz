@@ -618,6 +618,36 @@ async function awardCompletedGame(gameRunId, score) {
   }
 }
 
+async function consumeRoundInventory() {
+  if (!activeGameRunId || !shopInventoryReady) return;
+  const used = new Map();
+  for (const name of game.powerupsUsed || []) used.set(name,(used.get(name)||0)+1);
+  if (activeTournamentAttempt) {
+    for (const name of game.requiredPowerups || []) used.delete(name);
+  }
+  const powerupsUsed = Object.fromEntries([...used].filter(([,quantity])=>quantity>0));
+  const requiredFinisher = activeTournamentAttempt?.required_finisher;
+  const finisherUsed = game.finisherUsed && game.selectedFinisher !== "none"
+    && game.selectedFinisher !== requiredFinisher ? game.selectedFinisher : null;
+  if (!Object.keys(powerupsUsed).length && !finisherUsed) return;
+  try {
+    await shopRequest("consume_inventory", {
+      game_run_id: activeGameRunId,
+      powerups_used: powerupsUsed,
+      finisher_used: finisherUsed
+    });
+    for (const [name,quantity] of Object.entries(powerupsUsed)) {
+      playerInventory.set(name,Math.max(0,inventoryCount(name)-quantity));
+    }
+    if (finisherUsed) playerInventory.set(finisherUsed,Math.max(0,inventoryCount(finisherUsed)-1));
+    renderLoadout();
+  } catch (error) {
+    console.error("Stack Blitz: inventory usage could not be recorded",error);
+    const status = $("score-coin-reward-status");
+    if (status) status.textContent = "Inventory sync failed: " + (error.message || "Reconnect and retry.");
+  }
+}
+
 function finishRound() {
   if (resultShown) return;
   roundIntroRunning = false;
@@ -625,6 +655,7 @@ function finishRound() {
   const introLayer = $("round-intro-layer");
   if (introLayer) introLayer.hidden = true;
   resultShown = true;
+  void consumeRoundInventory();
   cancelAnimationFrame(animationId);
   updateBestScore();
   if (game.finisherUsed && Number.isFinite(game.finisherScoreBaseline)) {
