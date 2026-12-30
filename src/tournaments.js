@@ -108,6 +108,7 @@ async function enterTournament(tournament, button) {
     const result = await tournamentRequest("start_attempt", { tournament_id: tournament.id });
     if (!result.attempt?.attempt_id) throw new Error("The server did not return a valid tournament attempt.");
     message("Attempt started. Good luck!");
+    screen.hidden = true;
     onStartTournament(tournament, result.attempt);
   } catch (error) {
     message(error.message || "Could not enter this tournament.", true);
