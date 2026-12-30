@@ -1652,7 +1652,7 @@ export class GameEngine {
         const active = findPopcornCells();
         if (!active.length) break;
         const source = active[Math.floor(Math.random() * active.length)];
-        const insertAbove = Math.random() < 0.5;
+        const insertAbove = source.y > 0 && Math.random() < 0.5;
         const insertY = insertAbove ? source.y - 1 : source.y;
         if (insertY < 0 || insertY >= BOARD_HEIGHT) {
           poppedIds.add(source.id);
@@ -1669,7 +1669,7 @@ export class GameEngine {
         // itself uses the regular white mino texture.
         const sourceCell = findPopcornCells().find(cell => cell.id === source.id);
         if (sourceCell) this.board[sourceCell.y][sourceCell.x] = "#popcorn-popped";
-        const poppedColor = "#f5f5f5";
+        const poppedColor = "#popcorn-popped";
         const poppedId = this.nextPieceId++;
         this.board[insertY][source.x] = poppedColor;
         this.pieceIdBoard[insertY][source.x] = poppedId;
