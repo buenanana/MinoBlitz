@@ -58,6 +58,7 @@ async function loadProfile(user) {
   }
   setConnectedUI(data);
   setOnlineMessage("");
+  void refreshWallet().catch(error => console.warn("Stack Blitz: wallet could not be loaded", error));
 }
 
 function loadHCaptcha() {
@@ -194,6 +195,27 @@ async function saveDisplayName(event) {
     button.disabled = false;
     button.textContent = "SAVE DISPLAY NAME";
   }
+}
+
+export async function refreshWallet() {
+  if (!client) return null;
+  const { data: userData, error: userError } = await client.auth.getUser();
+  if (userError) throw userError;
+  if (!userData?.user) return null;
+
+  const { data, error } = await client
+    .from("wallets")
+    .select("coins, gems")
+    .eq("user_id", userData.user.id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  const coins = document.getElementById("wallet-coins");
+  const gems = document.getElementById("wallet-gems");
+  if (coins) coins.textContent = Number(data.coins || 0).toLocaleString();
+  if (gems) gems.textContent = Number(data.gems || 0).toLocaleString();
+  return data;
 }
 
 export async function tournamentRequest(action, payload = {}) {
