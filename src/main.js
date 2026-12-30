@@ -1443,7 +1443,19 @@ function gameLoop(timestamp) {
   const delta = Math.min((timestamp - previousFrame) / 1000, 0.05);
   previousFrame = timestamp;
   const timeBeforePowerup = game.timeLeft;
-  if (!cascadeAnimationActive) game.updatePowerupQueue(delta);
+  if (!cascadeAnimationActive) {
+    const activatedPowerup = game.updatePowerupQueue(delta);
+    if (activatedPowerup) {
+      audio.playEffect("powerupActivate");
+      const specificPowerupSounds = {
+        "Lasers": "lasers",
+        "Magnet": "magnet",
+        "Time Shift": "timeShift"
+      };
+      const specificSound = specificPowerupSounds[activatedPowerup];
+      if (specificSound) audio.playEffect(specificSound);
+    }
+  }
   // A time extension during Last Hurrah's pre-cascade power-up phase
   // cancels the finale and returns control to normal gameplay.
   if (lastHurrahRunning && lastHurrahPhase === "powerups" &&
