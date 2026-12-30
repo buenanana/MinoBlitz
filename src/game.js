@@ -1661,7 +1661,7 @@ export class GameEngine {
           continue;
         }
 
-        for (let y = 0; y <= insertY; y++) {
+        for (let y = 0; y < insertY; y++) {
           this.board[y][source.x] = this.board[y + 1]?.[source.x] ?? null;
           this.pieceIdBoard[y][source.x] = this.pieceIdBoard[y + 1]?.[source.x] ?? null;
           this.coinBoard[y][source.x] = this.coinBoard[y + 1]?.[source.x] ?? null;
