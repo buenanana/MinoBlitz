@@ -1079,7 +1079,7 @@ function renderLoadout(){
   });
 }
 function finisherIconPath(name) {
-  const explicitFiles = { none: "None.png", "No Finisher": "None.png", "Birthday Cake": "Birthday Cake.png", "Gifting Tree": "Gifting Tree.png", "Elevate": "Starfall.png" };
+  const explicitFiles = { none: "None.png", "No Finisher": "None.png", "Birthday Cake": "Birthday Cake.png", "Gifting Tree": "Gifting Tree.png", "Elevate": "Elevate.png" };
   const file = explicitFiles[name] || `${name}.png`;
   const encoded = encodeURIComponent(file);
   return [
@@ -1749,6 +1749,7 @@ async function preloadInitialAssets() {
     "assets/finishers/None.png",
     "assets/finishers/Popcorn.png",
     "assets/finishers/Starfall.png",
+    "assets/finishers/Elevate.png",
     "assets/hold.wav",
     "assets/loading_curtain.png",
     "assets/loadingscreen.wav",
