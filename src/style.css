@@ -1363,7 +1363,10 @@ body.reduced-flashing .game-score-text {
 .finisher-buy { width:100%; min-height:38px; padding:5px 7px; font-size:11px; }
 @media(max-width:420px) {
   .powerup-row { grid-template-columns:54px minmax(0,1fr) auto; }
-  .powerup-count { grid-column:2/-1; justify-self:end; padding:4px 7px; }
+  .powerup-count { grid-column:2/3; justify-self:start; padding:4px 7px; }
+  .powerup-row-actions { grid-column:3; grid-row:1/3; flex-wrap:nowrap; gap:5px; }
+  .powerup-level-up { flex:0 0 auto; min-width:66px; padding-inline:5px; }
+  .powerup-help { flex:0 0 38px; width:38px; height:38px; }
 }
 
 
