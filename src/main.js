@@ -68,6 +68,7 @@ let resultShown = false;
 let activeTournamentAttempt = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
+let savedNormalPowerups = null;
 let transitionBusy = false;
 let roundIntroRunning = false;
 let roundIntroToken = 0;
@@ -1284,6 +1285,10 @@ function startTournamentRound(tournament, attempt) {
   activeTournamentAttempt = { tournament, ...attempt, submitted: false, submitting: false };
   pendingTournamentLoadout = null;
   tournamentRequiredPowerups = new Set();
+  if (savedNormalPowerups) selectedPowerups = savedNormalPowerups;
+  savedNormalPowerups = null;
+  $("loadout-play").disabled = false;
+  $("loadout-play").textContent = "PLAY ▶";
   startRound();
 }
 function openTournamentLoadout(tournament) {
@@ -1293,6 +1298,7 @@ function openTournamentLoadout(tournament) {
     alert("This tournament requires more than the three available power-up slots. It cannot be entered yet.");
     return;
   }
+  savedNormalPowerups = [...selectedPowerups];
   pendingTournamentLoadout = tournament;
   tournamentRequiredPowerups = new Set(required);
   selectedPowerups = [...new Set([...required, ...selectedPowerups.filter(name => allowed.includes(name))])].filter(name => allowed.includes(name)).slice(0, 3);
@@ -1408,7 +1414,7 @@ function displayKey(key) {
 }
 
 ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();showScreen("loadout");});
-$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
+$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;savedNormalPowerups=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
@@ -1491,7 +1497,7 @@ ui.board.addEventListener("pointerdown", event => {
 
 renderSettings();
 initOnlineProfile();
-initTournamentUI(startTournamentRound);
+initTournamentUI(openTournamentLoadout);
 updateBestScore();
 showScreen("home");
 audio.playTrack("menu");
