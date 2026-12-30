@@ -852,7 +852,7 @@ export class GameEngine {
         nextRepeaters.push(this.repeaterBoard[y]);
       }
     }
-    if (repeaterBonusCount > 0 && repeaterPowerupsToDuplicate.length) {
+    if (repeaterBonusCount > 0 && repeaterPowerupsToDuplicate.size) {
       for (const powerup of repeaterPowerupsToDuplicate.values()) {
         for (let duplicate = 0; duplicate < repeaterBonusCount; duplicate++) {
           this.pendingTriggeredPowerups.push(powerup);
