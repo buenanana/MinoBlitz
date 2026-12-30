@@ -526,9 +526,17 @@ export class GameEngine {
     // Resolve gravity after every lock, splitting only the tracked Frenzy pieces.
     this.cascadeGravity({ initialCascadeClears: cleared });
 
+    // An all-clear starts a fresh randomized opening rain. Keep its falling
+    // frames, then let the normal cascade resolver check and clear any lines
+    // created by the new formation.
+    const allClear = this.board.every(row => row.every(cell => !cell));
+    if (allClear) {
+      this.createInitialMinoRain();
+      this.cascadeGravity({ preserveExistingFrames: true });
+    }
+
     this.lastLockEvent = {
-      pieceId: lockedPieceId, spin, cleared, toppedOut, triggeredPowerups,
-      allClear: this.board.every(row => row.every(cell => !cell))
+      pieceId: lockedPieceId, spin, cleared, toppedOut, triggeredPowerups, allClear
     };
     if (this.timeExpired) return;
 
@@ -1111,6 +1119,20 @@ export class GameEngine {
         }
       }
       this.actionEvents.push("MINI POPCORN!");
+
+      // Resolve lines only after every popcorn mino has spawned, then let
+      // the spawned minos fall and continue any resulting cascade chain.
+      const cleared = this.clearLines();
+      if (cleared > 0) {
+        this.applyScore(cleared, null);
+        this.updateFrenzyMeter(cleared);
+        if (cleared === 4) this.actionEvents.push(this.backToBack ? "TETRIS+" : "TETRIS");
+        else this.actionEvents.push(["", "SINGLE", "DOUBLE", "TRIPLE"][cleared] || "LINE CLEAR");
+      }
+      const triggered = [...this.pendingTriggeredPowerups];
+      this.pendingTriggeredPowerups = [];
+      this.queueTriggeredPowerups(triggered);
+      this.cascadeGravity({ initialCascadeClears: cleared, preserveExistingFrames: true });
     }
     else if (name === "Super Seven") this.dropOptimizedSeven(7 + level - 1);
   }
@@ -1389,7 +1411,7 @@ export class GameEngine {
     this.pendingSuperSevenScoreEvents = [];
   }
 
-  cascadeGravity({ clearDuringFall = true, independentPieceIds = null, initialCascadeClears = 0 } = {}) {
+  cascadeGravity({ clearDuringFall = true, independentPieceIds = null, initialCascadeClears = 0, preserveExistingFrames = false } = {}) {
     // Capture each completed gravity step for the interface to replay.
     const rootCascade = !this.cascadeResolving;
     if (rootCascade) {
@@ -1399,7 +1421,7 @@ export class GameEngine {
       // Super Seven has already recorded its seven placement animations.
       // Keep those frames when the lock that triggered it also needs a
       // normal cascade, and append the cascade frames afterward.
-      if (!this.superSevenAnimation) {
+      if (!this.superSevenAnimation && !preserveExistingFrames) {
         this.cascadeFrames = [];
         this.cascadeSoundEvents = [];
       }
