@@ -185,6 +185,18 @@
         <button id="close-settings-button" class="dialog-close" aria-label="Close">×</button>
 <h2>OPTIONS</h2>
         <p class="settings-intro">Customize your keyboard controls.</p>
+        <div class="settings-section online-account-section">
+          <div class="section-heading"><h3>ONLINE PROFILE</h3><span>PLAYER ID</span></div>
+          <p id="online-status" class="online-status">Checking online services...</p>
+          <button id="online-connect-button" class="button button-primary online-action-button" type="button">CONNECT ONLINE</button>
+          <div id="online-captcha" class="online-captcha" hidden></div>
+          <form id="online-profile-form" class="online-profile-fields" hidden>
+            <label for="online-display-name">DISPLAY NAME</label>
+            <input id="online-display-name" type="text" minlength="3" maxlength="20" autocomplete="nickname" placeholder="3 to 20 characters" />
+            <button id="online-save-name" class="button button-secondary online-action-button" type="submit">SAVE DISPLAY NAME</button>
+          </form>
+          <p id="online-message" class="online-message" aria-live="polite"></p>
+        </div>
         <div class="settings-section">
           <div class="section-heading"><h3>KEYBOARD</h3><span>INPUT</span></div>
           <div id="keybind-list" class="keybind-list"></div>
@@ -228,6 +240,7 @@
     <div id="round-intro-time" class="round-intro-time"></div>
     <div id="round-intro-countdown" class="round-intro-countdown"></div>
   </div>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0"></script>
   <script type="module" src="/src/main.js"></script>
 </body>
 </html>
