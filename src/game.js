@@ -1470,12 +1470,28 @@ export class GameEngine {
       return;
     }
     if (name === "Inversion") {
-      let changed = 0;
-      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) for (let x = 0; x < BOARD_WIDTH; x++) {
-        if (this.board[y][x]) { this.board[y][x] = null; this.pieceIdBoard[y][x] = null; }
-        else { this.board[y][x] = "#64df83"; this.pieceIdBoard[y][x] = this.nextPieceId++; changed++; }
+      const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
+      let created = 0;
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (this.board[y][x]) {
+            this.board[y][x] = null;
+            this.pieceIdBoard[y][x] = null;
+            this.coinBoard[y][x] = null;
+            this.powerupBoard[y][x] = null;
+          } else {
+            this.board[y][x] = colors[Math.floor(Math.random() * colors.length)];
+            // Every inverted mino is an independent piece, so the entire
+            // newly-created field can tumble and resolve into chain clears.
+            this.pieceIdBoard[y][x] = this.nextPieceId++;
+            this.coinBoard[y][x] = null;
+            this.powerupBoard[y][x] = null;
+            created++;
+          }
+        }
       }
-      this.score += changed * 15;
+      this.actionEvents.push("INVERSION!");
+      this.score += created * 15;
       this.applyScore(this.clearLines(), null);
       this.cascadeGravity();
       recordFinisherPoints();
@@ -1593,19 +1609,88 @@ export class GameEngine {
       return;
     }
     if (name === "Popcorn") {
-      for (let i=0;i<4;i++) {
-        const row = Array.from({length:BOARD_WIDTH},()=>Math.random()<.72?"#ffb21d":null);
-        this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
-        this.board.push(row);
-        const rowPieceId = this.nextPieceId++;
-        this.pieceIdBoard.push(row.map(cell => cell ? rowPieceId : null)); this.coinBoard.push(Array(BOARD_WIDTH).fill(null)); this.powerupBoard.push(Array(BOARD_WIDTH).fill(null));
+      const count = 5 + Math.floor(Math.random() * 4);
+      const columns = Array.from({ length: BOARD_WIDTH }, (_, x) => x);
+      for (let i = columns.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [columns[i], columns[j]] = [columns[j], columns[i]];
       }
-      this.score += 500; this.cascadeGravity(); recordFinisherPoints(); return;
+      const popcornIds = new Set();
+      const popcornCells = [];
+      columns.slice(0, count).forEach(x => {
+        let y = 0;
+        while (y < BUFFER_ROWS && this.board[y][x]) y++;
+        if (y >= BUFFER_ROWS) return;
+        const id = this.nextPieceId++;
+        this.board[y][x] = "#f5f5f5";
+        this.pieceIdBoard[y][x] = id;
+        this.coinBoard[y][x] = null;
+        this.powerupBoard[y][x] = null;
+        popcornIds.add(id);
+      });
+      this.actionEvents.push("POPcorn!");
+      this.cascadeGravity();
+      // Hold a dedicated burst frame after the popcorn minos have landed.
+      for (let y = BUFFER_ROWS; y < BOARD_HEIGHT; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (popcornIds.has(this.pieceIdBoard[y][x]) && this.board[y][x]) {
+            popcornCells.push({ x, y });
+          }
+        }
+      }
+      if (popcornCells.length) {
+        this.cascadeFrames.push({
+          board: this.board.map(row => [...row]),
+          pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
+          coinBoard: this.coinBoard.map(row => [...row]),
+          powerupBoard: this.powerupBoard.map(row => [...row]),
+          frenzyRowIds: new Set(this.frenzyRowIds),
+          clearedRows: [],
+          popcornPopCells: popcornCells,
+          holdDuration: 0.48
+        });
+        for (let y = 0; y < BOARD_HEIGHT; y++) {
+          for (let x = 0; x < BOARD_WIDTH; x++) {
+            if (!popcornIds.has(this.pieceIdBoard[y][x])) continue;
+            this.board[y][x] = null;
+            this.pieceIdBoard[y][x] = null;
+            this.coinBoard[y][x] = null;
+            this.powerupBoard[y][x] = null;
+          }
+        }
+        this.score += popcornCells.length * 250;
+        this.actionEvents.push("POP!");
+        // Continue the existing animation sequence rather than replacing
+        // the falling frames captured above.
+        this.cascadeResolving = true;
+        this.cascadeGravity();
+        this.cascadeResolving = false;
+      }
+      recordFinisherPoints();
+      return;
     }
     if (name === "Mino Rain") {
-      let dropped=0;
-      for(let i=0;i<42;i++){const x=Math.floor(Math.random()*BOARD_WIDTH);for(let y=BUFFER_ROWS;y<BOARD_HEIGHT;y++)if(!this.board[y][x]){this.board[y][x]=["#35d7ed","#ffd34e","#b36bff","#64df83"][i%4];this.pieceIdBoard[y][x]=this.nextPieceId++;dropped++;break;}}
-      this.score += dropped*35; this.cascadeGravity();
+      const rowCount = 12 + Math.floor(Math.random() * 7);
+      const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
+      let dropped = 0;
+      for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
+        const gap = Math.floor(Math.random() * BOARD_WIDTH);
+        const rowY = rowIndex;
+        const rowId = this.nextPieceId++;
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (x === gap) continue;
+          this.board[rowY][x] = colors[Math.floor(Math.random() * colors.length)];
+          this.pieceIdBoard[rowY][x] = rowId;
+          this.coinBoard[rowY][x] = null;
+          this.powerupBoard[rowY][x] = null;
+          dropped++;
+        }
+      }
+      this.actionEvents.push("MINO RAIN!");
+      this.score += dropped * 35;
+      this.cascadeGravity();
+      recordFinisherPoints();
+      return;
     }
     recordFinisherPoints();
   }
