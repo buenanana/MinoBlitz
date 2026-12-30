@@ -984,6 +984,7 @@ const POWERUPS = [
   ["Three Strikes","Turns the next three pieces into I pieces."],
   ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
   ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks 1 mino at Level 1. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it. Each level adds 1 more marked mino."],
+  ["Jubilee Flair","Marks 2 random minos as shiny at Level 1. Each shiny mino awards 1,000 bonus points when cleared. Each level adds 1 more shiny mino."],
   ["Mini Popcorn","Pops 9 random minos and spawns 3 popped popcorn minos around each one. Each level adds 2 more targets."],
   ["Nuke","Loosens minos in a 3-cell square radius around the line clear that triggered it, breaking pieces apart and causing cascades. Each level adds 1 cell to the radius."]
 ];
