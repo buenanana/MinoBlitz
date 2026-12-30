@@ -145,7 +145,9 @@ const MINO_TEXTURES = {
   "#e74c3c": "mino-red.png", // Frenzy rows become this red when Frenzy ends.
   "#568bff": "mino-blue.png",
   "#ff9b45": "mino-orange.png",
-  "#f5f5f5": "mino-white.png"
+  "#f5f5f5": "mino-white.png",
+  "#popcorn-unpopped": "unpopped-popcorn-mino.png",
+  "#popcorn-popped": "popped-popcorn-mino.png"
 };
 
 function loadMinoTexture(filename, onReady) {
@@ -1922,6 +1924,8 @@ async function preloadInitialAssets() {
     "assets/minos/mino-red.png",
     "assets/minos/mino-white.png",
     "assets/minos/mino-yellow.png",
+    "assets/minos/unpopped-popcorn-mino.png",
+    "assets/minos/popped-popcorn-mino.png",
     "assets/lineclear/double.mp3",
     "assets/lineclear/quad.mp3",
     "assets/lineclear/quadplus.mp3",
