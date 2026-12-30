@@ -177,6 +177,7 @@ const POWERUP_MINO_TEXTURES = {
   "Amplifier": "OriginalPowerupAmplifier.png",
   "Repeater": "OriginalPowerupRepeater.png",
   "Mini Popcorn": "NewPowerupMiniPopcorn.png",
+  "Nuke": "OriginalPowerupAmplifier.png",
 };
 const powerupMinoPatterns = new Map();
 
@@ -954,7 +955,8 @@ const POWERUPS = [
   ["Three Strikes","Turns the next three pieces into I pieces."],
   ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
   ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks random minos. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it."],
-  ["Mini Popcorn","Pops 9 random minos and spawns 3 popped popcorn minos around each one. Each level adds 2 more targets."]
+  ["Mini Popcorn","Pops 9 random minos and spawns 3 popped popcorn minos around each one. Each level adds 2 more targets."],
+  ["Nuke","Loosens minos in a square radius around the line clear that triggered it, breaking pieces apart and causing cascades. Each level adds 1 cell to the radius."]
 ];
 const FINISHERS = [
   ["none","No Finisher","Finish the round without a finisher."],
@@ -976,7 +978,7 @@ let shopInventoryReady = false;
 let shopBusy = new Set();
 const FALLBACK_SHOP_PRICES = {
   "Lasers":1500,"Time Shift":1500,"Magnet":1500,"Multiplier":5000,
-  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,"Mini Popcorn":10000,
+  "Three Strikes":6000,"Super Seven":7000,"Amplifier":8000,"Repeater":9000,"Mini Popcorn":10000,"Nuke":11000,
   "Mino Rain":10000,"Inversion":11000,"Popcorn":12000,"Starfall":13000,
   "Gifting Tree":14000,"Birthday Cake":15000,"Lucky Spin":16777,"Elevate":17000
 };
@@ -1043,7 +1045,8 @@ const POWERUP_ICON_FILES = {
   "Super Seven":"OriginalPowerupLucky7.png",
   "Amplifier":"OriginalPowerupAmplifier.png",
   "Repeater":"OriginalPowerupRepeater.png",
-  "Mini Popcorn":"NewPowerupMiniPopcorn.png"
+  "Mini Popcorn":"NewPowerupMiniPopcorn.png",
+  "Nuke":"OriginalPowerupAmplifier.png"
 };
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
