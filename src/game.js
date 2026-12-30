@@ -1492,7 +1492,8 @@ export class GameEngine {
       }
       this.actionEvents.push("INVERSION!");
       this.score += created * 15;
-      this.applyScore(this.clearLines(), null);
+      // Let the inverted minos fall into place before checking for clears.
+      // cascadeGravity resolves the initial and subsequent chain clears.
       this.cascadeGravity();
       recordFinisherPoints();
       return;
@@ -1677,11 +1678,12 @@ export class GameEngine {
       for (let rowIndex = 0; rowIndex < rowCount; rowIndex++) {
         const gap = Math.floor(Math.random() * BOARD_WIDTH);
         const rowY = rowIndex;
-        const rowId = this.nextPieceId++;
         for (let x = 0; x < BOARD_WIDTH; x++) {
           if (x === gap) continue;
           this.board[rowY][x] = colors[Math.floor(Math.random() * colors.length)];
-          this.pieceIdBoard[rowY][x] = rowId;
+          // Each mino falls independently, allowing the rain to weave through
+          // the existing stack and create genuine cascade clears.
+          this.pieceIdBoard[rowY][x] = this.nextPieceId++;
           this.coinBoard[rowY][x] = null;
           this.powerupBoard[rowY][x] = null;
           dropped++;
