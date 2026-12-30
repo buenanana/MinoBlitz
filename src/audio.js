@@ -18,6 +18,14 @@ const EFFECTS = {
   magnet: new URL("../assets/magnet.wav", import.meta.url).href,
   timeShift: new URL("../assets/time_shift.wav", import.meta.url).href,
   allLineClears: new URL("../assets/all_lineclears.wav", import.meta.url).href,
+  cascadeCombo1: new URL("../assets/cascade_chain/cascadecombo_1.wav", import.meta.url).href,
+  cascadeCombo2: new URL("../assets/cascade_chain/cascadecombo_2.wav", import.meta.url).href,
+  cascadeCombo3: new URL("../assets/cascade_chain/cascadecombo_3.wav", import.meta.url).href,
+  cascadeCombo4: new URL("../assets/cascade_chain/cascadecombo_4.wav", import.meta.url).href,
+  cascadeCombo5: new URL("../assets/cascade_chain/cascadecombo_5.wav", import.meta.url).href,
+  cascadeCombo6: new URL("../assets/cascade_chain/cascadecombo_6.wav", import.meta.url).href,
+  cascadeCombo7: new URL("../assets/cascade_chain/cascadecombo_7.wav", import.meta.url).href,
+  cascadeCombo8: new URL("../assets/cascade_chain/cascadecombo_8.wav", import.meta.url).href,
   popcornPopping: new URL("../assets/popcorn-popping.wav", import.meta.url).href,
   pieceLock: new URL("../assets/Piece-Lock.mp3", import.meta.url).href,
   cycle: new URL("../assets/cycle.wav", import.meta.url).href,
@@ -162,6 +170,11 @@ class AudioManager {
       : count === 4 ? "lineQuad" : "lineQuadPlus";
     if (includeShared) this.playEffect("allLineClears");
     this.playEffect(name);
+  }
+
+  playCascadeCombo(chain) {
+    const level = chain > 8 ? 6 + Math.floor(Math.random() * 3) : Math.max(1, Math.min(8, Math.floor(chain)));
+    this.playEffect(`cascadeCombo${level}`);
   }
 
   playLuckySevenLanding(index) {
