@@ -46,7 +46,8 @@ async function loadProfile(user) {
 
   if (error) {
     console.error("Stack Blitz: could not load online profile", error);
-    $online("online-status").textContent = "Connected, but your profile could not be loaded.";
+    const status = $online("online-status");
+    if (status) status.textContent = "Connected, but your profile could not be loaded.";
     setOnlineMessage(error.message || "Profile loading failed.", true);
     return;
   }
@@ -76,8 +77,10 @@ async function finishAnonymousSignIn(captchaToken) {
   if (signingIn) return;
   signingIn = true;
   const button = $online("online-connect-button");
-  button.disabled = true;
-  button.textContent = "CONNECTING...";
+  if (button) {
+    button.disabled = true;
+    button.textContent = "CONNECTING...";
+  }
 
   try {
     const { data, error } = await client.auth.signInAnonymously({
@@ -91,14 +94,16 @@ async function finishAnonymousSignIn(captchaToken) {
       window.hcaptcha.remove(captchaWidgetId);
       captchaWidgetId = null;
     }
-    $online("online-captcha").hidden = true;
+    setHidden("online-captcha", true);
     await loadProfile(data.user);
   } catch (error) {
     console.error("Stack Blitz: anonymous sign-in failed", error);
     setOnlineMessage(error.message || "Online sign-in failed. Please try again.", true);
     setHidden("online-connect-button", false);
-    button.disabled = false;
-    button.textContent = "TRY AGAIN";
+    if (button) {
+      button.disabled = false;
+      button.textContent = "TRY AGAIN";
+    }
     if (captchaWidgetId !== null && window.hcaptcha) {
       window.hcaptcha.reset(captchaWidgetId);
     }
@@ -211,11 +216,13 @@ export async function initOnlineProfile() {
     if (data.session?.user) {
       await loadProfile(data.session.user);
     } else {
-      $online("online-status").textContent = "Not connected. Your game and local records work without an online account.";
+      const status = $online("online-status");
+      if (status) status.textContent = "Not connected. Your game and local records work without an online account.";
     }
   } catch (error) {
     console.error("Stack Blitz: online services unavailable", error);
-    $online("online-status").textContent = "Online services are unavailable. You can still play offline.";
+    const status = $online("online-status");
+    if (status) status.textContent = "Online services are unavailable. You can still play offline.";
     setOnlineMessage(error.message || "Could not initialize online services.", true);
     connectButton.disabled = true;
   }
