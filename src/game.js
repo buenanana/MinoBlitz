@@ -809,7 +809,7 @@ export class GameEngine {
     const nextBoard = [], nextIds = [], nextCoins = [], nextPowerups = [], nextRepeaters = [];
     const preClearPieceIdBoard = this.pieceIdBoard.map(row => [...row]);
     let repeaterBonusCount = 0;
-    const repeaterPowerupsToDuplicate = [];
+    const repeaterPowerupsToDuplicate = new Map();
     for (let y = 0; y < this.board.length; y++) {
       if (this.board[y].every(cell => cell !== null)) {
         cleared++;
@@ -834,7 +834,7 @@ export class GameEngine {
           const powerup = this.powerupBoard[y][x];
           if (this.repeaterBoard[y][x]) repeaterBonusCount++;
           if (powerup) {
-            repeaterPowerupsToDuplicate.push(powerup);
+            repeaterPowerupsToDuplicate.set(pieceId ?? Symbol(), powerup);
             if (pieceId != null) collectedPowerupPieces.set(pieceId, powerup);
             else this.pendingTriggeredPowerups.push(powerup);
           }
@@ -853,7 +853,7 @@ export class GameEngine {
       }
     }
     if (repeaterBonusCount > 0 && repeaterPowerupsToDuplicate.length) {
-      for (const powerup of repeaterPowerupsToDuplicate) {
+      for (const powerup of repeaterPowerupsToDuplicate.values()) {
         for (let duplicate = 0; duplicate < repeaterBonusCount; duplicate++) {
           this.pendingTriggeredPowerups.push(powerup);
         }
