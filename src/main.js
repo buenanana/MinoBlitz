@@ -987,6 +987,7 @@ async function purchaseLoadoutItem(itemId, button, quantity = 1) {
       await refreshWallet();
     }
     renderLoadout();
+    if (FINISHERS.some(([id]) => id === itemId) && itemId !== "none") audio.playEffect("purchaseFinisher");
     if ($("finisher-picker") && !$("finisher-picker").hidden) openFinisherPicker();
   } catch (error) {
     alert(error.message || "Could not purchase this item.");
@@ -1153,7 +1154,7 @@ function renderLoadout(){
     const name=selectedPowerups[i], slot=document.createElement("button");
     slot.type="button"; slot.className="selected-slot"+(name?" filled":"");
     if(name) slot.append(makePowerupIcon(name),document.createTextNode(name)); else slot.textContent="EMPTY";
-    slot.addEventListener("click",()=>{if(name && !required.has(name)){selectedPowerups=selectedPowerups.filter(item=>item!==name);renderLoadout();}});
+    slot.addEventListener("click",()=>{if(name && !required.has(name)){selectedPowerups=selectedPowerups.filter(item=>item!==name);audio.playEffect("unequipPowerup");renderLoadout();}});
     slots.append(slot);
   }
   $("selected-finisher-name").textContent=FINISHERS.find(item=>item[0]===selectedFinisher)?.[1].toUpperCase()||"NO FINISHER";
@@ -1190,9 +1191,13 @@ function renderLoadout(){
     const activate=()=>{
       if(locked || shopBusy.has(name)) return;
       if(owned) {
-        if(active) selectedPowerups=selectedPowerups.filter(item=>item!==name);
-        else if(selectedPowerups.length<3) selectedPowerups.push(name);
-        else return;
+        if(active) {
+          selectedPowerups=selectedPowerups.filter(item=>item!==name);
+          audio.playEffect("unequipPowerup");
+        } else if(selectedPowerups.length<3) {
+          selectedPowerups.push(name);
+          audio.playEffect("equipPowerup");
+        } else return;
         renderLoadout();
       } else if(shopInventoryReady) {
         void purchaseLoadoutItem(name,null,1);
@@ -1264,7 +1269,7 @@ function openFinisherPicker(){
   } else if(owned) {
     action.textContent=selectedFinisher===id?"CURRENTLY EQUIPPED":"EQUIP FINISHER";
     action.disabled=selectedFinisher===id;
-    action.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
+    action.addEventListener("click",()=>{selectedFinisher=id;audio.playEffect("selectFinisher");$("finisher-picker").hidden=true;renderLoadout();});
   } else {
     action.textContent="BUY ONE USE · "+shopPrice(id).toLocaleString()+" COINS";
     action.disabled=!shopInventoryReady || shopBusy.has(id);
@@ -1857,6 +1862,9 @@ $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
 renderLoadout();
+document.addEventListener("click", event => {
+  if (event.target.closest("button")) audio.playEffect("buttonPress");
+});
 document.addEventListener("pointerdown", () => {
   audio.unlock();
   if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
