@@ -14,6 +14,7 @@ let tournaments = [];
 let isAdmin = false;
 let hasDisplayName = false;
 let onStartTournament = null;
+let pendingTournament = null;
 
 function message(text, isError = false) {
   messageNode.textContent = text;
@@ -87,7 +88,7 @@ function renderTournaments() {
       enterButton.type = "button";
       enterButton.disabled = !hasDisplayName;
       enterButton.title = hasDisplayName ? "Start a tracked tournament attempt" : "Connect an online profile and choose a display name first";
-      enterButton.addEventListener("click", () => enterTournament(tournament, enterButton));
+      enterButton.addEventListener("click", () => openTournamentLoadout(tournament));
       actions.append(enterButton);
     }
 
@@ -96,9 +97,46 @@ function renderTournaments() {
   }
 }
 
-async function enterTournament(tournament, button) {
+function openTournamentLoadout(tournament) {
   if (!onStartTournament) {
     message("Tournament gameplay is not ready yet. Refresh the page and try again.", true);
+    return;
+  }
+  pendingTournament = tournament;
+  const allowed = tournament.allowed_powerups || [];
+  const required = new Set(tournament.required_powerups || []);
+  $("tournament-loadout-title").textContent = tournament.title + " · LOADOUT";
+  $("tournament-loadout-description").textContent = "Choose which allowed power-ups you want in this run. You can select any combination permitted by the tournament.";
+  const choices = $("tournament-loadout-choices");
+  choices.replaceChildren();
+  if (!allowed.length) {
+    choices.append(makeElement("p", "tournament-loadout-empty", "This tournament has no power-ups enabled. Your run will use the standard piece set."));
+  }
+  for (const name of allowed) {
+    const label = makeElement("label", "tournament-loadout-choice");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = name;
+    input.checked = required.has(name);
+    input.disabled = required.has(name);
+    label.append(input, makeElement("span", "", name));
+    if (required.has(name)) label.append(makeElement("small", "tournament-required-tag", "REQUIRED"));
+    choices.append(label);
+  }
+  $("tournament-loadout").hidden = false;
+  $("tournament-leaderboard").hidden = true;
+  $("tournament-loadout").scrollIntoView({ behavior: "smooth", block: "start" });
+  message("Choose your tournament power-ups before starting. No attempt has been used yet.");
+}
+
+async function enterTournament() {
+  const tournament = pendingTournament;
+  if (!tournament) return;
+  const button = $("tournament-loadout-start");
+  const selected = [...$("tournament-loadout-choices").querySelectorAll('input:checked')].map(input => input.value);
+  const required = tournament.required_powerups || [];
+  if (required.some(name => !selected.includes(name))) {
+    message("All required power-ups must be included.", true);
     return;
   }
   button.disabled = true;
@@ -108,12 +146,14 @@ async function enterTournament(tournament, button) {
     const result = await tournamentRequest("start_attempt", { tournament_id: tournament.id });
     if (!result.attempt?.attempt_id) throw new Error("The server did not return a valid tournament attempt.");
     message("Attempt started. Good luck!");
+    $("tournament-loadout").hidden = true;
     screen.hidden = true;
-    onStartTournament(tournament, result.attempt);
+    onStartTournament(tournament, { ...result.attempt, selected_powerups: selected });
+    pendingTournament = null;
   } catch (error) {
     message(error.message || "Could not enter this tournament.", true);
     button.disabled = false;
-    button.textContent = "ENTER TOURNAMENT";
+    button.textContent = "START TOURNAMENT";
   }
 }
 
@@ -277,6 +317,11 @@ export function initTournamentUI(startTournamentHandler) {
     $("home-screen").hidden = false;
   });
   $("tournament-refresh").addEventListener("click", loadTournaments);
+  $("tournament-loadout-cancel").addEventListener("click", () => {
+    pendingTournament = null;
+    $("tournament-loadout").hidden = true;
+  });
+  $("tournament-loadout-start").addEventListener("click", enterTournament);
   $("tournament-leaderboard-close").addEventListener("click", () => {
     leaderboardPanel.hidden = true;
   });
