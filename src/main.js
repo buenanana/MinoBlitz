@@ -4,7 +4,7 @@
 import "./style.css";
 import { GameEngine, BOARD_WIDTH, BOARD_VISIBLE_HEIGHT, BUFFER_ROWS } from "./game.js";
 import { audio } from "./audio.js";
-import { initOnlineProfile, tournamentRequest } from "./online.js?v=profile-form-fix-2";
+import { initOnlineProfile, tournamentRequest, refreshWallet } from "./online.js?v=wallet-sync-1";
 import { initTournamentUI } from "./tournaments.js?v=hub-2";
 
 // Preload the curtain texture while the menu is starting up. The transition
@@ -66,6 +66,7 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let activeTournamentAttempt = null;
+let activeGameRunId = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
 let savedNormalPowerups = null;
@@ -592,6 +593,31 @@ function consumeGameTextEvents() {
     showScorePopup(event, suffix);
   }
 }
+async function awardCompletedGame(gameRunId, score) {
+  const amountNode = $("score-coin-reward");
+  const statusNode = $("score-coin-reward-status");
+  if (!gameRunId || !Number.isSafeInteger(score) || score <= 0) {
+    if (amountNode) amountNode.textContent = "0";
+    if (statusNode) statusNode.textContent = "No score reward this round.";
+    return;
+  }
+  try {
+    const result = await tournamentRequest("award_game_coins", {
+      game_run_id: gameRunId,
+      score
+    });
+    const awarded = Number(result.coins_awarded) || 0;
+    if (amountNode) amountNode.textContent = awarded.toLocaleString();
+    if (statusNode) statusNode.textContent = awarded
+      ? `+${awarded.toLocaleString()} coins added to your wallet.`
+      : "This score did not earn any coins.";
+    await refreshWallet();
+  } catch (error) {
+    if (amountNode) amountNode.textContent = "—";
+    if (statusNode) statusNode.textContent = "Wallet reward failed: " + (error.message || "Reconnect and try again.");
+  }
+}
+
 function finishRound() {
   if (resultShown) return;
   roundIntroRunning = false;
@@ -621,9 +647,12 @@ function finishRound() {
   $("result-finisher-used").textContent = finisherName;
   $("result-finisher-points").textContent = finisherPoints.toLocaleString();
   $("result-coins").textContent = game.coins.toLocaleString();
+  $("score-coin-reward").textContent = "Calculating…";
+  $("score-coin-reward-status").textContent = "";
   ui.finalScore.textContent = game.score.toLocaleString();
   ui.resultHeading.textContent = game.timeLeft <= 0 ? "TIME'S UP!" : "ROUND OVER";
   ui.results.hidden = false;
+  void awardCompletedGame(activeGameRunId, Math.max(0, Math.floor(game.score)));
   const tournamentStatus = $("tournament-result-status");
   const retryButton = $("tournament-submit-retry");
   if (activeTournamentAttempt) {
@@ -1126,6 +1155,7 @@ function gameLoop(timestamp) {
   animationId = requestAnimationFrame(gameLoop);
 }
 function initializeRound() {
+  activeGameRunId = crypto.randomUUID();
   audio.stopTrack();
   audio.unlock();
   document.body.classList.remove("frenzy-mode");
@@ -1329,6 +1359,7 @@ function openTournamentLoadout(tournament) {
   selectedFinisher = tournament.required_finisher || (allowedFinishers.includes(selectedFinisher) ? selectedFinisher : allowedFinishers[0]);
   $("loadout-play").textContent = "START TOURNAMENT ▶";
   renderLoadout();
+  void refreshWallet();
   showScreen("loadout");
 }
 async function beginSelectedRound() {
@@ -1447,7 +1478,7 @@ function displayKey(key) {
   return key.length === 1 ? key.toUpperCase() : key;
 }
 
-ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();showScreen("loadout");});
+ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();showScreen("loadout");});
 $("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
