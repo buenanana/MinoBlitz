@@ -1544,3 +1544,17 @@ body.reduced-flashing .game-score-text {
 .tournament-inline-control{display:flex;align-items:center;gap:9px}
 .tournament-inline-control input{width:18px;height:18px;accent-color:#75e8ff}
 .tournament-level-override select:disabled{opacity:.45}
+
+.finisher-options{display:block}
+.finisher-page{display:grid;justify-items:center;gap:13px;padding:10px 4px 4px;text-align:center}
+.finisher-page-nav{display:flex;align-items:center;justify-content:space-between;width:100%;max-width:340px}
+.finisher-page-arrow{width:48px;height:42px;color:#fff;background:linear-gradient(#4965c9,#263b8b);border:2px solid #8fa7ff;font-size:18px}
+.finisher-page-arrow:disabled{opacity:.35}
+.finisher-page-number{color:#c9d7ff;font-family:var(--font-display);font-weight:900;letter-spacing:1px}
+.finisher-page-art{display:grid;place-items:center;width:176px;height:176px;background:radial-gradient(circle,#263e85,#090e2a 70%);border:3px solid #ffca47;box-shadow:0 0 24px #9473ff55}
+.finisher-page-icon{width:142px;height:142px;object-fit:contain}
+.finisher-page-title{font-family:var(--font-display);font-size:clamp(24px,6vw,34px);font-weight:1000;text-transform:uppercase}
+.finisher-page-description{max-width:360px;margin:0;color:#c6d5f7;line-height:1.45}
+.finisher-page-stock{margin:0;color:#ffe17a;font-family:var(--font-display);font-weight:900;letter-spacing:.7px}
+.finisher-page-action{position:static;width:min(100%,380px);margin:8px 0 0;font-size:clamp(15px,4vw,22px)}
+.finisher-page-action:disabled{opacity:.6;filter:saturate(.6)}
