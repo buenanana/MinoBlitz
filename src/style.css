@@ -1351,3 +1351,17 @@ body.reduced-flashing .game-score-text {
   .tournament-details-button { width: 100%; }
   .tournament-detail-hero { padding-inline: 40px; }
 }
+
+
+/* Consumable shop controls inside the existing loadout pickers. */
+.powerup-row { grid-template-columns:70px minmax(0,1fr) auto auto; }
+.powerup-count { min-width:34px; white-space:nowrap; }
+.finisher-shop-option { display:grid; gap:7px; min-width:0; }
+.finisher-shop-option .finisher-option { width:100%; }
+.finisher-shop-option .finisher-option:disabled { opacity:.58; }
+.finisher-stock { color:#9edcff !important; font-size:9px !important; font-weight:900; letter-spacing:.4px; }
+.finisher-buy { width:100%; min-height:38px; padding:5px 7px; font-size:11px; }
+@media(max-width:420px) {
+  .powerup-row { grid-template-columns:54px minmax(0,1fr) auto; }
+  .powerup-count { grid-column:2/-1; justify-self:end; padding:4px 7px; }
+}
