@@ -1705,6 +1705,7 @@ renderLoadout();
 document.addEventListener("pointerdown", () => {
   audio.unlock();
   if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
+}, { once: true });
 
 // Keep the arcade splash visible while the core visual assets are fetched and decoded.
 async function preloadInitialAssets() {
@@ -1771,8 +1772,7 @@ async function preloadInitialAssets() {
   await new Promise(resolve => setTimeout(resolve, 420));
   overlay.hidden = true;
 }
-await preloadInitialAssets();
-}, { once: true });
+void preloadInitialAssets();
 document.addEventListener("pointerdown", () => {
   audio.unlock();
   if (!ui.home.hidden && !ui.settings.hidden && audio.trackName !== "menu") audio.playTrack("menu");
