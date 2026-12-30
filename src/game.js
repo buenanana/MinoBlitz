@@ -975,7 +975,7 @@ export class GameEngine {
     for (let i = 0; i < count; i++) {
       const gap = Math.floor(Math.random() * BOARD_WIDTH);
       const row = Array.from({length: BOARD_WIDTH}, (_, x) => x === gap ? null : "#54d9ef");
-      this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift();
+      this.board.shift(); this.pieceIdBoard.shift(); this.coinBoard.shift(); this.powerupBoard.shift(); this.repeaterBoard.shift();
       this.board.push(row);
       const rowPieceId = this.nextPieceId++;
       this.frenzyRowIds.add(rowPieceId);
@@ -1363,6 +1363,7 @@ export class GameEngine {
         pieceIdBoard: this.pieceIdBoard.map(row => [...row]),
         coinBoard: this.coinBoard.map(row => [...row]),
         powerupBoard: this.powerupBoard.map(row => [...row]),
+        repeaterBoard: this.repeaterBoard.map(row => [...row]),
         frenzyRowIds: new Set(this.frenzyRowIds),
         clearedRows: this.clearedLineAnimations.splice(0),
         preClearPieceIdBoard: this.preClearPieceIdBoardForAnimation || null
@@ -1520,6 +1521,7 @@ export class GameEngine {
             this.pieceIdBoard[y][x] = null;
             this.coinBoard[y][x] = null;
             this.powerupBoard[y][x] = null;
+            this.repeaterBoard[y][x] = false;
           } else {
             this.board[y][x] = colors[Math.floor(Math.random() * colors.length)];
             // Every inverted mino is an independent piece, so the entire
@@ -1527,6 +1529,7 @@ export class GameEngine {
             this.pieceIdBoard[y][x] = this.nextPieceId++;
             this.coinBoard[y][x] = null;
             this.powerupBoard[y][x] = null;
+            this.repeaterBoard[y][x] = false;
             created++;
           }
         }
