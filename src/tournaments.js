@@ -1,0 +1,213 @@
+import { tournamentRequest } from "./online.js";
+
+const $ = id => document.getElementById(id);
+const screen = $("tournament-screen");
+const listNode = $("tournament-list");
+const messageNode = $("tournament-message");
+const leaderboardPanel = $("tournament-leaderboard");
+const leaderboardTitle = $("tournament-leaderboard-title");
+const leaderboardRows = $("tournament-leaderboard-rows");
+const createPanel = $("tournament-create-panel");
+const createForm = $("tournament-create-form");
+
+let tournaments = [];
+let isAdmin = false;
+
+function message(text, isError = false) {
+  messageNode.textContent = text;
+  messageNode.classList.toggle("is-error", isError);
+}
+
+function formatDate(value) {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return date.toLocaleString([], { month: "short", day: "numeric", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
+
+function statusLabel(tournament) {
+  const now = Date.now();
+  if (tournament.status === "finalized") return "COMPLETED";
+  if (tournament.status === "ended" || Date.parse(tournament.ends_at) <= now) return "ENDED";
+  if (Date.parse(tournament.starts_at) > now) return "UPCOMING";
+  return "LIVE";
+}
+
+function prizeSummary(prizes = {}) {
+  const parts = [];
+  for (const [key, label] of [["1", "1st"], ["2", "2nd"], ["3", "3rd"], ["4", "4th"], ["5", "5th"], ["participation", "Entry"]]) {
+    if (prizes[key]) parts.push(label + ": " + prizes[key]);
+  }
+  return parts.length ? parts.join(" · ") : "No prizes listed";
+}
+
+function makeElement(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+function renderTournaments() {
+  listNode.replaceChildren();
+  if (!tournaments.length) {
+    listNode.append(makeElement("div", "tournament-empty", "No tournaments yet. Check back soon."));
+    return;
+  }
+
+  const ordered = [...tournaments].sort((a, b) => {
+    const rank = item => ({ LIVE: 0, UPCOMING: 1, ENDED: 2, COMPLETED: 3 }[statusLabel(item)] ?? 4);
+    return rank(a) - rank(b) || Date.parse(a.starts_at) - Date.parse(b.starts_at);
+  });
+
+  for (const tournament of ordered) {
+    const card = makeElement("article", "tournament-card");
+    const top = makeElement("div", "tournament-card-top");
+    const status = makeElement("span", "tournament-status status-" + statusLabel(tournament).toLowerCase(), statusLabel(tournament));
+    const time = makeElement("span", "tournament-date", statusLabel(tournament) === "UPCOMING" ? "STARTS " + formatDate(tournament.starts_at) : "ENDS " + formatDate(tournament.ends_at));
+    top.append(status, time);
+
+    const title = makeElement("h3", "tournament-card-title", tournament.title);
+    const description = makeElement("p", "tournament-card-description", tournament.description || "A Stack Blitz tournament.");
+    const settings = makeElement("div", "tournament-card-settings");
+    settings.append(
+      makeElement("span", "", tournament.attempts_per_player + " ATTEMPTS"),
+      makeElement("span", "", Math.round(tournament.round_time_seconds / 60 * 10) / 10 + " MIN ROUND"),
+      makeElement("span", "", tournament.scoring_mode.toUpperCase() + " SCORING")
+    );
+    const prizes = makeElement("p", "tournament-prizes", prizeSummary(tournament.prizes));
+    const actions = makeElement("div", "tournament-card-actions");
+    const leaderboardButton = makeElement("button", "button button-secondary tournament-small-button", "LEADERBOARD");
+    leaderboardButton.type = "button";
+    leaderboardButton.addEventListener("click", () => loadLeaderboard(tournament));
+    actions.append(leaderboardButton);
+
+    card.append(top, title, description, settings, prizes, actions);
+    listNode.append(card);
+  }
+}
+
+async function loadTournaments() {
+  message("Loading tournaments...");
+  listNode.replaceChildren(makeElement("div", "tournament-empty", "Connecting to tournament servers..."));
+  try {
+    const result = await tournamentRequest("list");
+    tournaments = result.tournaments || [];
+    isAdmin = Boolean(result.is_admin);
+    createPanel.hidden = !isAdmin;
+    renderTournaments();
+    message(result.display_name
+      ? "Connected as " + result.display_name + "."
+      : "Connect an online profile and choose a display name to participate.");
+  } catch (error) {
+    tournaments = [];
+    renderTournaments();
+    message(error.message || "Could not load tournaments.", true);
+  }
+}
+
+async function loadLeaderboard(tournament) {
+  leaderboardTitle.textContent = tournament.title + " · LEADERBOARD";
+  leaderboardRows.replaceChildren(makeElement("div", "tournament-empty", "Loading rankings..."));
+  leaderboardPanel.hidden = false;
+  try {
+    const result = await tournamentRequest("leaderboard", { tournament_id: tournament.id });
+    leaderboardRows.replaceChildren();
+    const rows = result.leaderboard || [];
+    if (!rows.length) {
+      leaderboardRows.append(makeElement("div", "tournament-empty", "No submitted scores yet."));
+    } else {
+      for (const player of rows) {
+        const row = makeElement("div", "leaderboard-row");
+        row.append(
+          makeElement("strong", "leaderboard-place", "#" + player.placement),
+          makeElement("span", "leaderboard-name", player.display_name),
+          makeElement("strong", "leaderboard-score", Number(player.score).toLocaleString())
+        );
+        leaderboardRows.append(row);
+      }
+    }
+  } catch (error) {
+    leaderboardRows.replaceChildren(makeElement("div", "tournament-empty", error.message || "Could not load leaderboard."));
+  }
+}
+
+function readPowerups(value) {
+  return value.split(",").map(item => item.trim()).filter(Boolean);
+}
+
+function prizeObject(form) {
+  const prizes = {};
+  for (const [key, field] of [["1", "prize-first"], ["2", "prize-second"], ["3", "prize-third"], ["4", "prize-fourth"], ["5", "prize-fifth"], ["participation", "prize-participation"]]) {
+    const value = form.elements[field].value.trim();
+    if (value) prizes[key] = value;
+  }
+  return prizes;
+}
+
+async function createTournament(event) {
+  event.preventDefault();
+  const submit = $("tournament-create-submit");
+  submit.disabled = true;
+  submit.textContent = "CREATING...";
+  message("Creating tournament...");
+  try {
+    const form = event.currentTarget;
+    const startsAt = new Date(form.elements["starts-at"].value);
+    const endsAt = new Date(form.elements["ends-at"].value);
+    if (!form.elements["starts-at"].value || !form.elements["ends-at"].value) {
+      throw new Error("Choose both a start date and an end date.");
+    }
+    const allowed = readPowerups(form.elements["allowed-powerups"].value);
+    const required = readPowerups(form.elements["required-powerups"].value);
+    const result = await tournamentRequest("create_tournament", {
+      tournament: {
+        title: form.elements.title.value,
+        description: form.elements.description.value,
+        starts_at: startsAt.toISOString(),
+        ends_at: endsAt.toISOString(),
+        round_time_seconds: Number(form.elements["round-time"].value),
+        attempts_per_player: Number(form.elements.attempts.value),
+        scoring_mode: form.elements["scoring-mode"].value,
+        powerup_spawn_multiplier: Number(form.elements["powerup-multiplier"].value),
+        allowed_powerups: allowed,
+        required_powerups: required,
+        prizes: prizeObject(form)
+      }
+    });
+    form.reset();
+    message("Tournament created: " + result.tournament.title);
+    await loadTournaments();
+  } catch (error) {
+    message(error.message || "Could not create tournament.", true);
+  } finally {
+    submit.disabled = false;
+    submit.textContent = "CREATE TOURNAMENT";
+  }
+}
+
+export function initTournamentUI() {
+  if (!screen || !listNode || !createForm) return;
+
+  $("tournaments-button").addEventListener("click", () => {
+    screen.hidden = false;
+    $("home-screen").hidden = true;
+    $("game-screen").hidden = true;
+    $("loadout-screen").hidden = true;
+    leaderboardPanel.hidden = true;
+    loadTournaments();
+  });
+
+  $("tournament-back").addEventListener("click", () => {
+    screen.hidden = true;
+    $("home-screen").hidden = false;
+  });
+  $("tournament-refresh").addEventListener("click", loadTournaments);
+  $("tournament-leaderboard-close").addEventListener("click", () => {
+    leaderboardPanel.hidden = true;
+  });
+  $("tournament-create-toggle").addEventListener("click", () => {
+    createForm.hidden = !createForm.hidden;
+    $("tournament-create-toggle").textContent = createForm.hidden ? "＋ CREATE TOURNAMENT" : "− CLOSE FORM";
+  });
+  createForm.addEventListener("submit", createTournament);
+}
