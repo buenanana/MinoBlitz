@@ -1419,3 +1419,42 @@ body.reduced-flashing .game-score-text {
   .powerup-row .shop-buy { grid-column:3; grid-row:2; }
   .powerup-row > .loadout-orange:not(.shop-buy) { grid-column:2/-1; grid-row:3; }
 }
+
+
+/* Keep the finisher shop heading visible while its item grid scrolls. */
+#finisher-picker .picker-panel {
+  display: flex;
+  flex-direction: column;
+  height: 88dvh;
+  max-height: 88dvh;
+  min-height: 0;
+  overflow: hidden;
+}
+
+#finisher-picker .picker-panel h2 {
+  flex: 0 0 auto;
+}
+
+#finisher-picker .finisher-options {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  align-content: start;
+  padding: 2px 4px 10px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffba20 #171b48;
+}
+
+#finisher-picker .finisher-options::-webkit-scrollbar {
+  width: 10px;
+}
+
+#finisher-picker .finisher-options::-webkit-scrollbar-track {
+  background: #171b48;
+}
+
+#finisher-picker .finisher-options::-webkit-scrollbar-thumb {
+  background: #ffba20;
+  border: 2px solid #171b48;
+}
