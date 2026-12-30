@@ -1613,8 +1613,6 @@ export class GameEngine {
       const popcornRows = 4;
       const popcornIds = new Set();
       const poppedIds = new Set();
-      const colors = ["#35d7ed", "#ffd34e", "#b36bff", "#64df83", "#ff647c", "#568bff", "#ff9b45"];
-
       // Slide four completely filled popcorn rows into the bottom, just like
       // Frenzy rows, but give every popcorn mino its own identity.
       for (let row = 0; row < popcornRows; row++) {
@@ -1667,7 +1665,7 @@ export class GameEngine {
           this.coinBoard[y][source.x] = this.coinBoard[y + 1]?.[source.x] ?? null;
           this.powerupBoard[y][source.x] = this.powerupBoard[y + 1]?.[source.x] ?? null;
         }
-        const poppedColor = colors[Math.floor(Math.random() * colors.length)];
+        const poppedColor = "#f5f5f5";
         const poppedId = this.nextPieceId++;
         this.board[insertY][source.x] = poppedColor;
         this.pieceIdBoard[insertY][source.x] = poppedId;
