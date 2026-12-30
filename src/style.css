@@ -1228,3 +1228,18 @@ body.reduced-flashing .game-score-text {
 .tournament-multiselect summary { min-height: 42px; display: flex; align-items: center; padding: .65rem .8rem; color: #e7edff; font-size: .84rem; font-weight: 700; cursor: pointer; list-style-position: inside; }
 .tournament-multiselect[open] summary { border-bottom: 1px solid rgba(132, 157, 220, .2); }
 .tournament-multiselect .tournament-checkbox-list { padding: .7rem; margin: 0; }
+
+.tournament-admin-action {
+  border-color: rgba(255, 112, 112, .55);
+  color: #ffd2d2;
+  background: rgba(130, 28, 48, .24);
+}
+.tournament-admin-action:hover:not(:disabled) {
+  border-color: #ff7777;
+  background: rgba(160, 35, 55, .42);
+}
+.status-cancelled {
+  color: #ffb8b8;
+  border-color: rgba(255, 112, 112, .45);
+  background: rgba(130, 28, 48, .18);
+}
