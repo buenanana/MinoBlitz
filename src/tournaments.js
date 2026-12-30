@@ -35,7 +35,7 @@ function statusLabel(tournament) {
 function prizeSummary(prizes = {}) {
   const parts = [];
   for (const [key, label] of [["1", "1st"], ["2", "2nd"], ["3", "3rd"], ["4", "4th"], ["5", "5th"], ["participation", "Entry"]]) {
-    if (prizes[key]) parts.push(label + ": " + prizes[key]);
+    if (prizes[key]) { const reward = prizes[key]; parts.push(label + ": " + Number(reward.coins || 0).toLocaleString() + " coins · " + Number(reward.gems || 0).toLocaleString() + " gems"); }
   }
   return parts.length ? parts.join(" · ") : "No prizes listed";
 }
@@ -131,15 +131,55 @@ async function loadLeaderboard(tournament) {
   }
 }
 
-function readPowerups(value) {
-  return value.split(",").map(item => item.trim()).filter(Boolean);
+const POWERUP_OPTIONS = ["Lasers","Time Shift","Magnet","Multiplier","Three Strikes","Super Seven","Amplifier"];
+
+function renderPowerupChoices() {
+  const allowedNode = $("allowed-powerups-list");
+  const requiredNode = $("required-powerups-list");
+  if (!allowedNode || !requiredNode) return;
+  const selectedAllowed = new Set([...allowedNode.querySelectorAll('input:checked')].map(input => input.value));
+  const selectedRequired = new Set([...requiredNode.querySelectorAll('input:checked')].map(input => input.value));
+  allowedNode.replaceChildren();
+  for (const name of POWERUP_OPTIONS) {
+    const label = makeElement("label", "tournament-checkbox");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = name;
+    input.checked = selectedAllowed.has(name);
+    input.addEventListener("change", renderPowerupChoices);
+    label.append(input, makeElement("span", "", name));
+    allowedNode.append(label);
+  }
+  requiredNode.replaceChildren();
+  const available = POWERUP_OPTIONS.filter(name => selectedAllowed.has(name));
+  if (!available.length) {
+    requiredNode.append(makeElement("small", "tournament-checkbox-empty", "Select allowed power-ups first."));
+    return;
+  }
+  for (const name of available) {
+    const label = makeElement("label", "tournament-checkbox");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = name;
+    input.checked = selectedRequired.has(name);
+    label.append(input, makeElement("span", "", name));
+    requiredNode.append(label);
+  }
+}
+
+function selectedPowerups(containerId) {
+  return [...$(containerId).querySelectorAll('input:checked')].map(input => input.value);
 }
 
 function prizeObject(form) {
   const prizes = {};
-  for (const [key, field] of [["1", "prize-first"], ["2", "prize-second"], ["3", "prize-third"], ["4", "prize-fourth"], ["5", "prize-fifth"], ["participation", "prize-participation"]]) {
-    const value = form.elements[field].value.trim();
-    if (value) prizes[key] = value;
+  for (const key of ["1", "2", "3", "4", "5", "participation"]) {
+    const coins = Number(form.elements[`reward-${key}-coins`].value || 0);
+    const gems = Number(form.elements[`reward-${key}-gems`].value || 0);
+    if (!Number.isSafeInteger(coins) || coins < 0 || coins > 1000000 || !Number.isSafeInteger(gems) || gems < 0 || gems > 1000000) {
+      throw new Error("Coin and gem rewards must be whole numbers from 0 to 1,000,000.");
+    }
+    if (coins || gems) prizes[key] = { coins, gems };
   }
   return prizes;
 }
@@ -157,8 +197,8 @@ async function createTournament(event) {
     if (!form.elements["starts-at"].value || !form.elements["ends-at"].value) {
       throw new Error("Choose both a start date and an end date.");
     }
-    const allowed = readPowerups(form.elements["allowed-powerups"].value);
-    const required = readPowerups(form.elements["required-powerups"].value);
+    const allowed = selectedPowerups("allowed-powerups-list");
+    const required = selectedPowerups("required-powerups-list");
     const result = await tournamentRequest("create_tournament", {
       tournament: {
         title: form.elements.title.value,
@@ -209,5 +249,6 @@ export function initTournamentUI() {
     createForm.hidden = !createForm.hidden;
     $("tournament-create-toggle").textContent = createForm.hidden ? "＋ CREATE TOURNAMENT" : "− CLOSE FORM";
   });
+  renderPowerupChoices();
   createForm.addEventListener("submit", createTournament);
 }
