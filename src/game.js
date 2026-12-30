@@ -131,6 +131,9 @@ export class GameEngine {
     this.lastClearedLineY = null;
     this.coins = 0;
     this.powerupsUsed = [];
+    this.tSpins = 0;
+    this.requiredPowerupQueue = [...(this.requiredPowerups || [])];
+    this.powerupSpawnMultiplier = Number.isFinite(Number(this.powerupSpawnMultiplier)) ? Number(this.powerupSpawnMultiplier) : 1;
     this.finisherPoints = 0;
     this.pendingTriggeredPowerups = [];
     this.powerupQueue = [];
@@ -230,7 +233,9 @@ export class GameEngine {
     }
     const shape = copyShape(template.shape);
     const availablePowerups = this.equippedPowerups || [];
-    const powerup = template.powerup || (availablePowerups.length && Math.random() < 0.16
+    const requiredPowerup = this.requiredPowerupQueue?.shift() || null;
+    const spawnChance = Math.min(1, 0.16 * Math.max(0, Number(this.powerupSpawnMultiplier) || 1));
+    const powerup = requiredPowerup || template.powerup || (availablePowerups.length && Math.random() < spawnChance
       ? availablePowerups[Math.floor(Math.random() * availablePowerups.length)]
       : null);
     const coin = !powerup && Math.random() < (1 - Math.pow(0.975, 4));
@@ -461,6 +466,7 @@ export class GameEngine {
   lockPiece() {
     const piece = this.currentPiece;
     const spin = this.isSpin();
+    if (piece.name === "T" && spin === "t-spin") this.tSpins++;
     // Give this lock a guaranteed-fresh board identity. This prevents any
     // stale/reused piece IDs from making older tetrominoes join a Frenzy split.
     const lockedPieceId = this.nextPieceId++;
