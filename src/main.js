@@ -1478,14 +1478,13 @@ function gameLoop(timestamp) {
       for (const sound of game.superSevenSoundEvents || []) {
         if (sound.frame === cascadeFrameIndex) {
           if (sound.index) audio.playLuckySevenLanding(sound.index);
-          if (sound.lineClear) audio.playLineClear(sound.lineClear);
+          if (sound.lineClear) audio.playLineClear(sound.lineClear, false);
         }
       }
       for (const sound of game.cascadeSoundEvents || []) {
         if (sound.frame === cascadeFrameIndex) {
           if (sound.lineClear) audio.playLineClear(sound.lineClear);
           if (sound.chain) {
-            audio.playCascadeChain(sound.chain);
             showGameText(ui.actionText, `CHAIN ${sound.chain}`, "action-pop");
           }
         }
@@ -1876,7 +1875,7 @@ $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hid
 renderLoadout();
 document.addEventListener("click", event => {
   const button = event.target.closest("button");
-  if (button && !button.classList.contains("selected-slot")) audio.playEffect("buttonPress");
+  if (button && !button.classList.contains("selected-slot") && button.id !== "hold-button" && button.id !== "cycle-button") audio.playEffect("buttonPress");
 });
 document.addEventListener("pointerdown", () => {
   audio.unlock();
@@ -1901,15 +1900,6 @@ async function preloadInitialAssets() {
     "assets/Tspin.mp3",
     "assets/button-grey.png",
     "assets/button-orange.png",
-    "assets/cascade_chain/cascade_chain1.mp3",
-    "assets/cascade_chain/cascade_chain2.mp3",
-    "assets/cascade_chain/cascade_chain3.mp3",
-    "assets/cascade_chain/cascade_chain4.mp3",
-    "assets/cascade_chain/cascade_chain5.mp3",
-    "assets/cascade_chain/cascade_chain6.mp3",
-    "assets/cascade_chain/cascade_chain7.mp3",
-    "assets/cascade_chain/cascade_chain8.mp3",
-    "assets/cascade_chain/cascade_chain9.mp3",
     "assets/coins.png",
     "assets/cycle.wav",
     "assets/finisher-maps/birthdaycake.json",
