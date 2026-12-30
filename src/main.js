@@ -1060,6 +1060,7 @@ async function upgradePowerup(name,button,overlay) {
   const key="upgrade:"+name;
   if(shopBusy.has(key))return;
   shopBusy.add(key); button.disabled=true; button.textContent="UPGRADING...";
+  let upgraded=false;
   try {
     const result=await shopRequest("upgrade_powerup",{purchase_id:crypto.randomUUID(),powerup_id:name});
     const upgrade=result.upgrade||{};
@@ -1067,15 +1068,21 @@ async function upgradePowerup(name,button,overlay) {
     if(upgrade.wallet) {
       playerGems=Number(upgrade.wallet.gems||0);
       const gems=$("wallet-gems"); if(gems)gems.textContent=playerGems.toLocaleString();
-    } else await refreshWallet();
-    renderLoadout();
-    openPowerupPopup(name);
+    } else {
+      const wallet=await refreshWallet();
+      if(wallet)playerGems=Number(wallet.gems||0);
+    }
+    upgraded=true;
   } catch(error) {
     alert(error.message||"Could not upgrade this power-up.");
     button.disabled=false;
     button.textContent="UPGRADE";
   } finally {
     shopBusy.delete(key);
+  }
+  if(upgraded) {
+    renderLoadout();
+    openPowerupPopup(name);
   }
 }
 function renderLoadout(){
