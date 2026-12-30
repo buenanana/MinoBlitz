@@ -1105,7 +1105,7 @@ export class GameEngine {
             repeaterBoard: this.repeaterBoard.map(row => [...row]),
             frenzyRowIds: new Set(this.frenzyRowIds),
             clearedRows: [],
-            popcornPopCells: [{ x: cell.x, y: cell.y }],
+            popcornPopCells: [{ x: target.x, y: target.y }, { x: cell.x, y: cell.y }],
             holdDuration: 0.08
           });
         }
