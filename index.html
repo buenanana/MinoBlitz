@@ -16,7 +16,7 @@
           <span class="brand-mark">SB</span>
           <span class="small-brand">STACK <b>BLITZ</b></span>
         </div>
-        <div class="home-nav-actions"><button id="tournaments-button" class="text-button">TOURNAMENTS</button><button id="settings-button" class="text-button">OPTIONS</button></div>
+        <div class="home-nav-actions"><button id="tournaments-button" class="text-button">TOURNAMENTS</button><button id="bonus-spin-button-home" class="text-button">BLITZ SPIN</button><button id="settings-button" class="text-button">OPTIONS</button></div>
       </header>
 
       <div class="home-hero">
@@ -53,6 +53,32 @@
           <button id="how-to-button" class="button button-secondary">HOW TO PLAY <span>↗</span></button>
         </article>
       </div>
+    </section>
+
+
+    <section id="bonus-spin-screen" class="screen bonus-spin-screen" hidden>
+      <header class="bonus-topbar">
+        <button id="bonus-back" class="text-button" type="button">◀ MAIN MENU</button>
+        <div class="brand-lockup"><span class="brand-mark">SB</span><span class="small-brand">STACK <b>BLITZ</b></span></div>
+        <div class="bonus-ticket-pill">TICKETS <strong id="bonus-ticket-count">0</strong></div>
+      </header>
+      <div class="bonus-wallet-row">
+        <div><span>COINS</span><strong id="bonus-coins">0</strong></div>
+        <div><span>GEMS</span><strong id="bonus-gems">0</strong></div>
+      </div>
+      <div class="bonus-title"><p>PLAY · EARN · SPIN</p><h1>BLITZ <span>SPIN</span></h1><small>YOUR NEXT REWARD IS ONE SPIN AWAY</small></div>
+      <div class="bonus-board-wrap">
+        <div class="bonus-board-frame"><div id="bonus-prize-board" class="bonus-prize-board" aria-label="Blitz Spin prize board"></div></div>
+      </div>
+      <button id="bonus-spin-button" class="button button-primary bonus-spin-button" type="button">SPIN <span>↻</span></button>
+      <p id="bonus-spin-status" class="bonus-spin-status" aria-live="polite">Earn tickets by completing games.</p>
+      <div id="bonus-result" class="bonus-result" hidden></div>
+      <section class="bonus-odds">
+        <h2>PRIZE ODDS</h2>
+        <p>50% Coins · 20% Gems · 15% Powerups · 15% Finishers</p>
+        <p>Coins: 1,000 (30%) · 1,500 (25%) · 2,500 (20%) · 3,500 (12%) · 4,500 (8%) · 5,000 (4%) · 10,000 (1%)</p>
+        <p>Gems: 5–15 · Powerups: 6 uses · Finishers: 3 uses</p>
+      </section>
     </section>
 
     <section id="tournament-screen" class="screen tournament-screen" hidden>
