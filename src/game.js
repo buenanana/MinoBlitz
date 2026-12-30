@@ -1610,17 +1610,19 @@ export class GameEngine {
     }
     if (name === "Popcorn") {
       const count = 5 + Math.floor(Math.random() * 4);
-      const columns = Array.from({ length: BOARD_WIDTH }, (_, x) => x);
-      for (let i = columns.length - 1; i > 0; i--) {
+      const spawnCells = [];
+      for (let y = 0; y < BUFFER_ROWS; y++) {
+        for (let x = 0; x < BOARD_WIDTH; x++) {
+          if (!this.board[y][x]) spawnCells.push({ x, y });
+        }
+      }
+      for (let i = spawnCells.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [columns[i], columns[j]] = [columns[j], columns[i]];
+        [spawnCells[i], spawnCells[j]] = [spawnCells[j], spawnCells[i]];
       }
       const popcornIds = new Set();
       const popcornCells = [];
-      columns.slice(0, count).forEach(x => {
-        let y = 0;
-        while (y < BUFFER_ROWS && this.board[y][x]) y++;
-        if (y >= BUFFER_ROWS) return;
+      spawnCells.slice(0, count).forEach(({ x, y }) => {
         const id = this.nextPieceId++;
         this.board[y][x] = "#f5f5f5";
         this.pieceIdBoard[y][x] = id;
@@ -1659,7 +1661,6 @@ export class GameEngine {
           }
         }
         this.score += popcornIds.size * 250;
-        this.actionEvents.push("POP!");
         // Continue the existing animation sequence rather than replacing
         // the falling frames captured above.
         this.cascadeResolving = true;
