@@ -178,6 +178,7 @@ const POWERUP_MINO_TEXTURES = {
   "Repeater": "OriginalPowerupRepeater.png",
   "Mini Popcorn": "NewPowerupMiniPopcorn.png",
   "Nuke": "OriginalPowerupAmplifier.png",
+  "Jubilee Flair": "OriginalPowerupAmplifier.png",
 };
 const powerupMinoPatterns = new Map();
 
@@ -1391,7 +1392,7 @@ function startLastHurrahMinoFall(stage) {
   }
 }
 
-const MAP_FINISHER_POWERUPS = ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier"];
+const MAP_FINISHER_POWERUPS = ["Lasers", "Time Shift", "Magnet", "Multiplier", "Three Strikes", "Super Seven", "Amplifier", "Repeater", "Mini Popcorn", "Nuke", "Jubilee Flair"];
 
 function animateFinisherMapPowerups() {
   const cells = [];
