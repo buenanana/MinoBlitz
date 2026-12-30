@@ -196,6 +196,30 @@ async function saveDisplayName(event) {
   }
 }
 
+export async function tournamentRequest(action, payload = {}) {
+  if (!client) throw new Error("Online services are not ready.");
+  const { data: sessionData, error: sessionError } = await client.auth.getSession();
+  if (sessionError) throw sessionError;
+  if (!sessionData.session) throw new Error("Connect your online profile first.");
+
+  const { data, error } = await client.functions.invoke("tournament-api", {
+    body: { action, ...payload }
+  });
+
+  if (error) {
+    let message = error.message || "Tournament request failed.";
+    try {
+      const details = await error.context?.json();
+      if (details?.error) message = details.error;
+    } catch {
+      // Keep the original Functions error when the response has no JSON body.
+    }
+    throw new Error(message);
+  }
+  if (data?.error) throw new Error(data.error);
+  return data;
+}
+
 export async function initOnlineProfile() {
   const connectButton = $online("online-connect-button");
   if (!connectButton) return;
