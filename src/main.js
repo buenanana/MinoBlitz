@@ -906,7 +906,7 @@ const FINISHERS = [
   ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."],
   ["Elevate","Elevate","Overlay a red-and-white formation while preserving the minos beneath its gaps."]
 ];
-let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
+let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", finisherPageIndex=0, lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 let shopCatalog = new Map();
 let playerInventory = new Map();
 let playerPowerupLevels = new Map(POWERUPS.map(([name]) => [name, 1]));
@@ -1186,37 +1186,46 @@ function makeFinisherIcon(name, className) {
   return img;
 }
 function openFinisherPicker(){
-  const list=$("finisher-options"); list.innerHTML="";
+  const list=$("finisher-options"); list.replaceChildren();
   const tournamentMode = Boolean(pendingTournamentLoadout);
   const allowed = tournamentMode ? new Set(pendingTournamentLoadout.allowed_finishers || ["none"]) : null;
   const required = tournamentMode ? pendingTournamentLoadout.required_finisher : null;
-  FINISHERS.filter(([id]) => !tournamentMode || (allowed.has(id) && (!required || required === id))).forEach(([id,name,description])=>{
-    const wrapper=document.createElement("div"); wrapper.className="finisher-shop-option";
-    const supplied = tournamentMode && required === id;
-    const quantity = id === "none" ? Infinity : inventoryCount(id);
-    const available = id === "none" || supplied || quantity > 0;
-    const card=document.createElement("button"); card.type="button"; card.className="finisher-option"+(selectedFinisher===id?" selected":"");
-    card.disabled = Boolean(required) || !available;
-    const art=document.createElement("span"); art.className="finisher-placeholder";
-    art.append(makeFinisherIcon(id,"finisher-option-icon"));
-    const title=document.createElement("strong"); title.textContent=name;
-    const desc=document.createElement("small"); desc.textContent=description;
-    const stock=document.createElement("small"); stock.className="finisher-stock";
-    stock.textContent = supplied ? "FREE FOR THIS TOURNAMENT" : (id === "none" ? "ALWAYS AVAILABLE" : (shopInventoryReady ? "AVAILABLE: "+quantity : "LOADING INVENTORY"));
-    card.append(art,title,desc,stock);
-    card.addEventListener("click",()=>{if(!available)return;selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
-    wrapper.append(card);
-    if (id !== "none" && !supplied) {
-      const quantityPicker=document.createElement("select");quantityPicker.className="shop-quantity";quantityPicker.setAttribute("aria-label","Purchase quantity for "+name);
-      [1,5,10,25].forEach(amount=>{const option=document.createElement("option");option.value=String(amount);option.textContent="BUY ×"+amount;quantityPicker.append(option);});
-      const buy=document.createElement("button"); buy.type="button"; buy.className="loadout-orange finisher-buy";
-      buy.textContent=shopPrice(id).toLocaleString()+" COINS";
-      buy.disabled=!shopInventoryReady || shopBusy.has(id);
-      buy.addEventListener("click",()=>purchaseLoadoutItem(id,buy,quantityPicker.value));
-      wrapper.append(quantityPicker,buy);
-    }
-    list.append(wrapper);
-  });
+  const finishers=FINISHERS.filter(([id]) => !tournamentMode || (allowed.has(id) && (!required || required === id)));
+  if(!finishers.length) return;
+  finisherPageIndex=Math.max(0,Math.min(finisherPageIndex,finishers.length-1));
+  const [id,name,description]=finishers[finisherPageIndex];
+  const supplied=tournamentMode && required===id;
+  const quantity=id==="none"?Infinity:inventoryCount(id);
+  const owned=id==="none" || supplied || quantity>0;
+  const page=document.createElement("div"); page.className="finisher-page";
+  const nav=document.createElement("div"); nav.className="finisher-page-nav";
+  const previous=document.createElement("button"); previous.type="button"; previous.className="finisher-page-arrow"; previous.textContent="◀"; previous.disabled=finisherPageIndex===0;
+  previous.setAttribute("aria-label","Previous finisher");
+  previous.addEventListener("click",()=>{finisherPageIndex--;openFinisherPicker();});
+  const pageNumber=document.createElement("span"); pageNumber.className="finisher-page-number"; pageNumber.textContent=(finisherPageIndex+1)+" / "+finishers.length;
+  const next=document.createElement("button"); next.type="button"; next.className="finisher-page-arrow"; next.textContent="▶"; next.disabled=finisherPageIndex>=finishers.length-1;
+  next.setAttribute("aria-label","Next finisher");
+  next.addEventListener("click",()=>{finisherPageIndex++;openFinisherPicker();});
+  nav.append(previous,pageNumber,next);
+  const art=document.createElement("div"); art.className="finisher-page-art"; art.append(makeFinisherIcon(id,"finisher-page-icon"));
+  const title=document.createElement("strong"); title.className="finisher-page-title"; title.textContent=name;
+  const desc=document.createElement("p"); desc.className="finisher-page-description"; desc.textContent=description;
+  const status=document.createElement("p"); status.className="finisher-page-stock";
+  status.textContent=supplied?"FREE FOR THIS TOURNAMENT":id==="none"?"ALWAYS AVAILABLE":shopInventoryReady?(quantity>0?"IN STOCK · "+quantity+" USE"+(quantity===1?"":"S"):"PRICE · "+shopPrice(id).toLocaleString()+" COINS"):"LOADING INVENTORY";
+  const action=document.createElement("button"); action.type="button"; action.className="loadout-play finisher-page-action";
+  if(required) {
+    action.textContent="REQUIRED FOR THIS TOURNAMENT"; action.disabled=true;
+  } else if(owned) {
+    action.textContent=selectedFinisher===id?"CURRENTLY EQUIPPED":"EQUIP FINISHER";
+    action.disabled=selectedFinisher===id;
+    action.addEventListener("click",()=>{selectedFinisher=id;$("finisher-picker").hidden=true;renderLoadout();});
+  } else {
+    action.textContent="BUY ONE USE · "+shopPrice(id).toLocaleString()+" COINS";
+    action.disabled=!shopInventoryReady || shopBusy.has(id);
+    action.addEventListener("click",()=>void purchaseLoadoutItem(id,action,1));
+  }
+  page.append(nav,art,title,desc,status,action);
+  list.append(page);
   $("finisher-picker").hidden=false;
 }
 function showLastHurrahFinisher(name) {
