@@ -1707,67 +1707,137 @@ document.addEventListener("pointerdown", () => {
   if (!ui.home.hidden && audio.trackName !== "menu") audio.playTrack("menu");
 }, { once: true });
 
-// Keep the arcade splash visible while the core visual assets are fetched and decoded.
+// Keep the arcade splash visible while every current game asset is fetched.
 async function preloadInitialAssets() {
   const overlay = $("asset-loading-screen");
   const bar = $("asset-loading-progress");
   const count = $("asset-loading-count");
   const message = $("asset-loading-message");
   const assets = [
-    "../assets/OriginalGameBackgroundBlue.png",
-    "../assets/OriginalGameBackgroundFrenzy.png",
-    "../assets/loading_curtain.png",
-    "../assets/coins.png",
-    "../assets/mino.png",
-    "../assets/mino-frenzy.png",
-    "../assets/minos/coin_mino.png",
-    "../assets/minos/mino-blue.png",
-    "../assets/minos/mino-cyan.png",
-    "../assets/minos/mino-green.png",
-    "../assets/minos/mino-orange.png",
-    "../assets/minos/mino-purple.png",
-    "../assets/minos/mino-red.png",
-    "../assets/minos/mino-white.png",
-    "../assets/minos/mino-yellow.png",
-    "../assets/finishers/Birthday Cake.png",
-    "../assets/finishers/Gifting Tree.png",
-    "../assets/finishers/Inversion.png",
-    "../assets/finishers/Lucky Spin.png",
-    "../assets/finishers/Mino Rain.png",
-    "../assets/finishers/None.png",
-    "../assets/finishers/Popcorn.png",
-    "../assets/finishers/Starfall.png",
-    "../assets/powerups/OriginalPowerupAmplifier.png",
-    "../assets/powerups/OriginalPowerupLazers.png"
+    "assets/321.wav",
+    "assets/AllClear.wav",
+    "assets/LAST_10_SEC_CLICK.wav",
+    "assets/MenuMusic.mp3",
+    "assets/OriginalGameBackgroundBlue.png",
+    "assets/OriginalGameBackgroundFrenzy.png",
+    "assets/Piece-Lock.mp3",
+    "assets/StandardButton_Green_Small.png",
+    "assets/Tspin.mp3",
+    "assets/button-grey.png",
+    "assets/button-orange.png",
+    "assets/cascade_chain/cascade_chain1.mp3",
+    "assets/cascade_chain/cascade_chain2.mp3",
+    "assets/cascade_chain/cascade_chain3.mp3",
+    "assets/cascade_chain/cascade_chain4.mp3",
+    "assets/cascade_chain/cascade_chain5.mp3",
+    "assets/cascade_chain/cascade_chain6.mp3",
+    "assets/cascade_chain/cascade_chain7.mp3",
+    "assets/cascade_chain/cascade_chain8.mp3",
+    "assets/cascade_chain/cascade_chain9.mp3",
+    "assets/coins.png",
+    "assets/cycle.wav",
+    "assets/finisher-maps/birthdaycake.json",
+    "assets/finisher-maps/giftingtree.json",
+    "assets/finisher-maps/starfall.json",
+    "assets/finishers/Birthday Cake.png",
+    "assets/finishers/Gifting Tree.png",
+    "assets/finishers/Inversion.png",
+    "assets/finishers/Lucky Spin.png",
+    "assets/finishers/Mino Rain.png",
+    "assets/finishers/None.png",
+    "assets/finishers/Popcorn.png",
+    "assets/finishers/Starfall.png",
+    "assets/hold.wav",
+    "assets/loading_curtain.png",
+    "assets/loadingscreen.wav",
+    "assets/logo.png",
+    "assets/mino-frenzy.png",
+    "assets/mino.png",
+    "assets/minos/coin_mino.png",
+    "assets/minos/mino-blue.png",
+    "assets/minos/mino-cyan.png",
+    "assets/minos/mino-frenzy.png",
+    "assets/minos/mino-green.png",
+    "assets/minos/mino-orange.png",
+    "assets/minos/mino-purple.png",
+    "assets/minos/mino-red.png",
+    "assets/minos/mino-white.png",
+    "assets/minos/mino-yellow.png",
+    "assets/lineclear/double.mp3",
+    "assets/lineclear/quad.mp3",
+    "assets/lineclear/quadplus.mp3",
+    "assets/lineclear/single.mp3",
+    "assets/lineclear/triple.mp3",
+    "assets/powerups/OriginalPowerupAmplifier.png",
+    "assets/powerups/OriginalPowerupLazers.png",
+    "assets/powerups/OriginalPowerupLucky7.png",
+    "assets/powerups/OriginalPowerupMagnet.png",
+    "assets/powerups/OriginalPowerupMultiplier.png",
+    "assets/powerups/OriginalPowerupThreeStrikes.png",
+    "assets/powerups/OriginalPowerupTimeShift.png",
+    "assets/superseven/SFX_Lucky7_Mino_land_1.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_2.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_3.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_4.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_5.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_6.mp3",
+    "assets/superseven/SFX_Lucky7_Mino_land_7.mp3",
+    "assets/time_out.wav",
+    "assets/timeanim_sequence_1.wav",
+    "assets/timeanim_sequence_2.wav",
+    "assets/topout.wav"
   ];
   let loaded = 0;
-  const started = performance.now();
+  let failed = 0;
+  const total = assets.length;
   const update = () => {
-    const percent = Math.round(loaded / assets.length * 100);
+    const percent = Math.round(loaded / total * 100);
     bar.style.width = percent + "%";
     count.textContent = percent + "%";
-    message.textContent = loaded === assets.length ? "Arena ready!" : "Loading arena assets...";
+    message.textContent = loaded === total
+      ? (failed ? "Arena ready with missing assets" : "Arena ready!")
+      : `Loading assets... ${loaded} / ${total}`;
   };
+  update();
+
   await Promise.all(assets.map(path => new Promise(resolve => {
-    const image = new Image();
-    let settled = false;
-    const finish = () => {
-      if (settled) return;
-      settled = true;
+    const url = new URL(`../${path}`, import.meta.url).href;
+    const isImage = /\\.(png|jpe?g|webp|gif|svg)$/i.test(path);
+    const finish = (ok) => {
+      if (ok === false) failed++;
       loaded++;
       update();
       resolve();
     };
-    image.onload = () => {
-      if (image.decode) image.decode().catch(() => {}).finally(finish);
-      else finish();
-    };
-    image.onerror = finish;
-    image.src = new URL(path, import.meta.url).href;
-    if (image.complete && image.naturalWidth) finish();
+
+    if (isImage) {
+      const image = new Image();
+      let settled = false;
+      const done = (ok) => {
+        if (settled) return;
+        settled = true;
+        finish(ok);
+      };
+      image.onload = () => {
+        if (image.decode) image.decode().then(() => done(true)).catch(() => done(true));
+        else done(true);
+      };
+      image.onerror = () => done(false);
+      image.src = url;
+      if (image.complete && image.naturalWidth) done(true);
+      return;
+    }
+
+    fetch(url, { cache: "force-cache" })
+      .then(response => {
+        if (!response.ok) throw new Error(`Asset request failed: ${response.status}`);
+        return response.arrayBuffer();
+      })
+      .then(() => finish(true))
+      .catch(() => finish(false));
   })));
-  // Let the finished progress state register before fading into the menu.
-  await new Promise(resolve => setTimeout(resolve, Math.max(250, 850 - (performance.now() - started))));
+
+  await new Promise(resolve => setTimeout(resolve, 650));
   overlay.classList.add("is-loaded");
   await new Promise(resolve => setTimeout(resolve, 420));
   overlay.hidden = true;
