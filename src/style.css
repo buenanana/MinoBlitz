@@ -1126,7 +1126,10 @@ body.reduced-flashing .game-score-text {
 .leaderboard-name { overflow:hidden; text-overflow:ellipsis; }
 .leaderboard-score { color:#fff; text-align:right; font-variant-numeric:tabular-nums; }
 .admin-tag { padding:5px 8px; color:#17172a; background:var(--gold); font-size:10px; font-weight:1000; letter-spacing:1px; }
-.tournament-create-toggle { margin:4px 0 0; }
+.tournament-admin-tools { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:4px; }
+.tournament-create-toggle { margin:0; }
+.tournament-import-export { display:flex; flex-wrap:wrap; gap:8px; }
+.tournament-import-export .button { min-height:42px; padding:9px 12px; font-size:11px; }
 .tournament-create-form { margin-top:16px; padding-top:16px; border-top:1px solid #354a75; }
 .tournament-form-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
 .tournament-field { display:grid; gap:6px; min-width:0; color:var(--cyan); font-family:var(--font-display); font-size:11px; font-weight:900; letter-spacing:1px; }
