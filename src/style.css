@@ -133,9 +133,9 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   background-repeat: no-repeat;
   background-size: contain;
 }
-.tile-image-play { background-image: none; }
-.tile-image-tournaments { background-image: none; }
-.tile-image-guide { background-image: none; }
+.tile-image-play { background-image: url("../assets/home-artwork/single-player.png"); }
+.tile-image-tournaments { background-image: url("../assets/home-artwork/tournaments.png"); }
+.tile-image-guide { background-image: url("../assets/home-artwork/how-to-play.png"); }
 .tile-copy { position: relative; z-index: 1; }
 .tile-high-score {
   display: grid;
