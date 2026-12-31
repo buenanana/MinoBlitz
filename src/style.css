@@ -5,6 +5,14 @@
 
 @font-face {
   font-family: "Stack Blitz";
+  src: url("../assets/mainfont.otf") format("opentype");
+  font-style: normal;
+  font-weight: 400 600;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: "Stack Blitz";
   src: url("../assets/mainfontbold.ttf") format("truetype");
   font-style: normal;
   font-weight: 700 1000;
@@ -27,7 +35,7 @@
   --white: #f6f7ff;
   --muted: #9caccd;
   --font-display: "Stack Blitz", "Arial Narrow", "Roboto Condensed", Impact, sans-serif;
-  --font-body: Arial, Helvetica, sans-serif;
+  --font-body: "Stack Blitz", Arial, Helvetica, sans-serif;
   font-family: var(--font-body);
 }
 
