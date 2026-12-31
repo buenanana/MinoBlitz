@@ -177,16 +177,16 @@ const POWERUP_MINO_TEXTURES = {
   "Amplifier": "OriginalPowerupAmplifier.png",
   "Repeater": "OriginalPowerupRepeater.png",
   "Mini Popcorn": "NewPowerupMiniPopcorn.png",
-  "Nuke": "../OriginalPowerupNuke.png",
-  "Jubilee Flair": "../OriginalPowerupJubileeFlair.png",
+  "Nuke": "OriginalPowerupNuke.png",
+  "Jubilee Flair": "OriginalPowerupJubileeFlair.png",
 };
 const powerupMinoPatterns = new Map();
 
 function loadPowerupMinoTexture(name, filename) {
   const image = new Image();
   const sources = [
-    new URL(`/StackBlitz/assets/${filename.startsWith("../") ? filename.slice(3) : `powerups/${filename}`}`, window.location.origin).href,
-    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/${filename.startsWith("../") ? filename.slice(3) : `powerups/${filename}`}`
+    new URL(`/StackBlitz/assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
   ];
   let attempt = 0;
   image.onload = () => {
@@ -1077,14 +1077,14 @@ const POWERUP_ICON_FILES = {
   "Amplifier":"OriginalPowerupAmplifier.png",
   "Repeater":"OriginalPowerupRepeater.png",
   "Mini Popcorn":"NewPowerupMiniPopcorn.png",
-  "Nuke":"../OriginalPowerupNuke.png",
-  "Jubilee Flair":"../OriginalPowerupJubileeFlair.png"
+  "Nuke":"OriginalPowerupNuke.png",
+  "Jubilee Flair":"OriginalPowerupJubileeFlair.png"
 };
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
   return [
-    new URL(`/StackBlitz/assets/${(POWERUP_ICON_FILES[name] || "").startsWith("../") ? POWERUP_ICON_FILES[name].slice(3) : `powerups/${file}`}`,window.location.origin).href,
-    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/${(POWERUP_ICON_FILES[name] || "").startsWith("../") ? POWERUP_ICON_FILES[name].slice(3) : `powerups/${file}`}`
+    new URL(`/StackBlitz/assets/powerups/${file}`,window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${file}`
   ];
 }
 function makePowerupIcon(name) {
