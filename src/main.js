@@ -980,8 +980,8 @@ function updateHandling(delta) {
   }
 }
 const POWERUPS = [
-  ["Lasers","Lazers three random rows"],["Time Shift","Adds five extra seconds to thw timer"],
-  ["Magnet","Pulls all minos torward the left"],["Multiplier","Raises the multiplier"],
+  ["Lasers","Lazers three random rows"],["Time Shift","Adds five extra seconds to the timer"],
+  ["Magnet","Pulls all minos toward the left"],["Multiplier","Raises the multiplier"],
   ["Three Strikes","Turns the next three pieces into I pieces"],
   ["Super Seven","Finds and places 7 best-fitting tetrominoes"],
   ["Amplifier","Doubles the previous line-clear award"],["Repeater","Gives mino/s the repeater effect"],
@@ -991,7 +991,7 @@ const POWERUPS = [
 ];
 const FINISHERS = [
   ["none","No Finisher","No finisher will be played"],
-  ["Mino Rain","Mino Rain","Rains minos ontop of the board, scoring big"],
+  ["Mino Rain","Mino Rain","Rains minos on top of the board, scoring big"],
   ["Inversion","Inversion","Inverts the board, scoring big"],
   ["Popcorn","Popcorn","Popcorn spawns under the board, popping to score big"],
   ["Starfall","Starfall","Drop a meteor-like mino formation onto the board"],
