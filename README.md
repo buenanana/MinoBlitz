@@ -1,4 +1,4 @@
-# Stack Blitz
+# Mino Blitz
 
 An original browser-based arcade block game. The first milestone is a playable web version; Android packaging can be added after the game is working well.
 
