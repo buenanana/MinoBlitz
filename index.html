@@ -142,7 +142,14 @@
           <div><span>ADMINISTRATION</span><h2>TOURNAMENT CONTROL</h2></div>
           <span class="admin-tag">ADMIN</span>
         </div>
-        <button id="tournament-create-toggle" class="button button-primary tournament-create-toggle" type="button">＋ CREATE TOURNAMENT</button>
+        <div class="tournament-admin-tools">
+          <button id="tournament-create-toggle" class="button button-primary tournament-create-toggle" type="button">＋ CREATE TOURNAMENT</button>
+          <div class="tournament-import-export">
+            <button id="tournament-export-settings" class="button button-secondary" type="button">↓ EXPORT SETTINGS</button>
+            <button id="tournament-import-settings" class="button button-secondary" type="button">↑ IMPORT SETTINGS</button>
+            <input id="tournament-import-file" type="file" accept=".json,application/json" hidden />
+          </div>
+        </div>
         <form id="tournament-create-form" class="tournament-create-form" hidden>
           <div class="tournament-form-grid">
             <label class="tournament-field tournament-field-wide">TOURNAMENT NAME
