@@ -237,7 +237,7 @@ function drawPowerupMino(ctx, name, x, y, size, inset = 2) {
     ctx.drawImage(image, x + inset, y + inset, size - inset * 2, size - inset * 2);
   } else {
     ctx.fillStyle = "#fff7a6";
-    ctx.font = `bold ${Math.max(9, size * .62)}px Arial`;
+    ctx.font = `bold ${Math.max(9, size * .62)}px "Stack Blitz"`;
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText("★", x + size / 2, y + size / 2);
@@ -507,7 +507,7 @@ function drawBoard() {
       const lx = option.x + firstCol, ly = option.y + firstRow - BUFFER_ROWS;
       if (ly >= 0 && ly < BOARD_VISIBLE_HEIGHT) {
         context.fillStyle = "#ffffff";
-        context.font = "bold 12px Arial";
+        context.font = 'bold 12px "Stack Blitz"';
         context.textAlign = "center";
         context.textBaseline = "middle";
         context.fillText(String(index+1), (lx+.5)*cw, (ly+.5)*ch);
