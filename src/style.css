@@ -203,10 +203,10 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   position: relative; width: min(100%, 440px); max-height: 88dvh; overflow-y: auto;
   padding: 30px 24px; text-align: center;
   background: transparent;
-  border: 15px solid transparent;
+  border: 10px solid transparent;
   border-image-source: url("../assets/popup-panel.png");
   border-image-slice: 20 fill;
-  border-image-width: 15px;
+  border-image-width: 10px;
   border-image-repeat: stretch;
   box-shadow: none;
 }
@@ -702,12 +702,14 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   width: min(100%, 520px);
   max-height: min(88dvh, 820px);
   padding: clamp(18px, 4vw, 28px);
-  border: 3px solid #ffb51f;
-  border-radius: 3px;
-  background:
-    linear-gradient(145deg, rgba(8,13,36,.97), rgba(14,12,43,.97)),
-    #080d24;
-  box-shadow: inset 0 0 0 2px #fff2, 0 0 0 2px #6b45d5, 0 20px 70px #000c, 0 0 24px #ffb51f55;
+  border: 10px solid transparent;
+  border-image-source: url("../assets/popup-panel.png");
+  border-image-slice: 20 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: 0 20px 70px #000c;
 }
 .results-dialog .dialog-kicker {
   margin: 0;
@@ -1349,8 +1351,13 @@ body.reduced-flashing .game-score-text {
 .tournament-info-panel {
   position: relative; width: min(100%,520px); max-height: min(82vh,720px);
   overflow: auto; padding: 24px 18px 18px;
-  background: linear-gradient(145deg,#1a2853,#090f27);
-  border: 1px solid #8a75c5; box-shadow: 0 0 35px #6c49bf55;
+  background: transparent;
+  border: 10px solid transparent;
+  border-image-source: url("../assets/popup-panel.png");
+  border-image-slice: 20 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  box-shadow: 0 0 25px #0009;
 }
 .tournament-info-panel h2 { margin: 4px 32px 18px 0; color: var(--gold); font-family: var(--font-display); font-size: 25px; }
 .tournament-info-panel h3 {
@@ -1522,9 +1529,13 @@ body.reduced-flashing .game-score-text {
 .loading-tagline { margin:16px 0 0; color:#8edfff; font-size:12px; font-weight:1000; letter-spacing:4px; text-shadow:0 0 12px #39bfff; }
 .asset-loading-panel {
   width:min(100%,470px); margin:0 0 4vh; padding:18px 15px 13px;
-  border:3px solid #ffb42c; border-radius:7px;
-  background:linear-gradient(110deg,rgba(64,34,104,.96),rgba(28,27,81,.96));
-  box-shadow:0 0 0 2px #7b3fa7,0 0 25px #ff9d2d66,inset 0 0 20px #9b62ff33;
+  border:10px solid transparent;
+  border-image-source:url("../assets/popup-panel.png");
+  border-image-slice:20 fill;
+  border-image-width:10px;
+  border-image-repeat:stretch;
+  background:transparent;
+  box-shadow:0 0 25px #0009;
   text-align:center;
 }
 .asset-loading-panel strong { display:block; min-height:42px; color:#fff; font-family:var(--font-display); font-size:clamp(17px,4.3vw,24px); line-height:1.2; }
