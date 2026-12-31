@@ -9,30 +9,68 @@
 </head>
 <body>
   <main class="app-shell">
-    <!-- HOME: main menu and the main entry point into a round. -->
+    <!-- HOME SCREEN
+         Main landing page. This is a markup-only organization pass:
+         keep every existing ID, class, button, link, and visible label intact. -->
     <section id="home-screen" class="screen home-screen">
+      <!-- Top bar: brand on the left, navigation actions on the right. -->
       <header class="top-bar">
-        <div class="brand-lockup"><img class="logo-placeholder" src="./assets/logo.png" alt="Stack Blitz logo"></div>
-        <div class="home-nav-actions"><button id="tournaments-button" class="text-button">TOURNAMENTS</button><button id="bonus-spin-button-home" class="text-button">BLITZ SPIN</button><button id="settings-button" class="text-button">OPTIONS</button></div>
+        <div class="brand-lockup">
+          <img
+            class="logo-placeholder"
+            src="./assets/logo.png"
+            alt="Stack Blitz logo"
+          >
+        </div>
+
+        <!-- Main menu navigation. These buttons open existing screens/features. -->
+        <div class="home-nav-actions">
+          <button id="tournaments-button" class="text-button">
+            TOURNAMENTS
+          </button>
+          <button id="bonus-spin-button-home" class="text-button">
+            BLITZ SPIN
+          </button>
+          <button id="settings-button" class="text-button">
+            OPTIONS
+          </button>
+        </div>
       </header>
 
+      <!-- Main logo / hero area. -->
       <div class="home-hero">
-        <img class="home-logo-placeholder" src="./assets/logo.png" alt="Stack Blitz logo">
+        <img
+          class="home-logo-placeholder"
+          src="./assets/logo.png"
+          alt="Stack Blitz logo"
+        >
       </div>
 
+      <!-- Main menu content tiles. -->
       <div class="home-grid">
+        <!-- Play tile: starts the loadout flow before a round. -->
         <article class="menu-tile play-tile">
-          <div class="tile-art tile-art-play"><span>▶</span></div>
+          <div class="tile-art tile-art-play">
+            <span>▶</span>
+          </div>
+
           <div class="tile-copy">
             <span class="tile-eyebrow">PLAY BLITZ</span>
             <h2>PLAY</h2>
             <p>Want to take a chance to score big?</p>
           </div>
-          <button id="play-button" class="button button-primary">PLAY BLITZ <span>▶</span></button>
+
+          <button id="play-button" class="button button-primary">
+            PLAY BLITZ <span>▶</span>
+          </button>
         </article>
 
+        <!-- Personal record tile: displays the saved high score. -->
         <article class="menu-tile record-tile">
-          <div class="tile-art tile-art-record"><span>★</span></div>
+          <div class="tile-art tile-art-record">
+            <span>★</span>
+          </div>
+
           <div class="tile-copy">
             <span class="tile-eyebrow">PERSONAL HIGH SCORE</span>
             <h2 id="home-best-score">0</h2>
@@ -40,13 +78,17 @@
           </div>
         </article>
 
+        <!-- Help tile: opens the existing how-to-play screen. -->
         <article class="menu-tile guide-tile">
           <div class="tile-copy">
             <span class="tile-eyebrow">NEW HERE?</span>
             <h2>LEARN THE MOVES</h2>
             <p>Controls, rotations and scoring basics.</p>
           </div>
-          <button id="how-to-button" class="button button-secondary">HOW TO PLAY <span>↗</span></button>
+
+          <button id="how-to-button" class="button button-secondary">
+            HOW TO PLAY <span>↗</span>
+          </button>
         </article>
       </div>
     </section>
