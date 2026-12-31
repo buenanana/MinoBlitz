@@ -177,8 +177,8 @@ const POWERUP_MINO_TEXTURES = {
   "Amplifier": "OriginalPowerupAmplifier.png",
   "Repeater": "OriginalPowerupRepeater.png",
   "Mini Popcorn": "NewPowerupMiniPopcorn.png",
-  "Nuke": "OriginalPowerupAmplifier.png",
-  "Jubilee Flair": "OriginalPowerupAmplifier.png",
+  "Nuke": "OriginalPowerupNuke.png",
+  "Jubilee Flair": "OriginalPowerupJubileeFlair.png",
 };
 const powerupMinoPatterns = new Map();
 
@@ -1077,8 +1077,8 @@ const POWERUP_ICON_FILES = {
   "Amplifier":"OriginalPowerupAmplifier.png",
   "Repeater":"OriginalPowerupRepeater.png",
   "Mini Popcorn":"NewPowerupMiniPopcorn.png",
-  "Nuke":"OriginalPowerupAmplifier.png",
-  "Jubilee Flair":"OriginalPowerupAmplifier.png"
+  "Nuke":"OriginalPowerupNuke.png",
+  "Jubilee Flair":"OriginalPowerupJubileeFlair.png"
 };
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
