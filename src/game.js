@@ -1,4 +1,4 @@
-// STACK BLITZ GAME ENGINE
+// MINO BLITZ GAME ENGINE
 import birthdayCakeMap from "../assets/finisher-maps/birthdaycake.json";
 import giftingTreeMap from "../assets/finisher-maps/giftingtree.json";
 import starfallMap from "../assets/finisher-maps/starfall.json";
