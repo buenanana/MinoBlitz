@@ -339,7 +339,7 @@ async function loadLeaderboard(tournament) {
   }
 }
 
-const POWERUP_OPTIONS = ["Lasers","Time Shift","Magnet","Multiplier","Three Strikes","Super Seven","Amplifier"];
+const POWERUP_OPTIONS = ["Lasers","Time Shift","Magnet","Multiplier","Three Strikes","Super Seven","Amplifier","Repeater","Mini Popcorn","Nuke","Jubilee Flair"];
 const FINISHER_OPTIONS = [["none","No Finisher"],["Mino Rain","Mino Rain"],["Inversion","Inversion"],["Popcorn","Popcorn"],["Starfall","Starfall"],["Gifting Tree","Gifting Tree"],["Lucky Spin","Lucky Spin"],["Birthday Cake","Birthday Cake"],["Elevate","Elevate"]];
 
 function renderPowerupChoices() {
