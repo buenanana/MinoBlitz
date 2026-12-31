@@ -1,4 +1,4 @@
-// STACK BLITZ INTERFACE
+// MINO BLITZ INTERFACE
 // This file connects the game engine to the page. Visual design lives in style.css.
 
 import "./style.css";
@@ -158,7 +158,7 @@ function loadMinoTexture(filename, onReady) {
     render();
   };
   image.onerror = () => {
-    console.error("Stack Blitz: failed to load bundled mino texture", filename, sourceUrl);
+    console.error("Mino Blitz: failed to load bundled mino texture", filename, sourceUrl);
   };
   image.src = sourceUrl;
 }
@@ -196,7 +196,7 @@ function loadPowerupMinoTexture(name, filename) {
   image.onerror = () => {
     attempt++;
     if (attempt < sources.length) image.src = sources[attempt];
-    else console.error("Stack Blitz: failed to load power-up mino texture", name);
+    else console.error("Mino Blitz: failed to load power-up mino texture", name);
   };
   image.src = sources[0];
 }
@@ -207,12 +207,12 @@ for (const [name, filename] of Object.entries(POWERUP_MINO_TEXTURES)) {
 
 const repeaterEffectImage = new Image();
 repeaterEffectImage.onload = () => render();
-repeaterEffectImage.onerror = () => console.error("Stack Blitz: failed to load Repeater effect texture");
+repeaterEffectImage.onerror = () => console.error("Mino Blitz: failed to load Repeater effect texture");
 repeaterEffectImage.src = new URL("../assets/minos/repeater-effect.png", import.meta.url).href;
 
 const coinMinoImage = new Image();
 coinMinoImage.onload = () => render();
-coinMinoImage.onerror = () => console.error("Stack Blitz: failed to load coin mino texture");
+coinMinoImage.onerror = () => console.error("Mino Blitz: failed to load coin mino texture");
 coinMinoImage.src = new URL("../assets/minos/coin_mino.png", import.meta.url).href;
 
 function drawCoinMino(ctx, x, y, size, inset = 2) {
@@ -823,7 +823,7 @@ async function consumeRoundInventory() {
     }
     renderLoadout();
   } catch (error) {
-    console.error("Stack Blitz: inventory usage could not be recorded",error);
+    console.error("Mino Blitz: inventory usage could not be recorded",error);
     const status = $("score-coin-reward-status");
     if (status) status.textContent = "Inventory sync failed: " + (error.message || "Reconnect and retry.");
   }
@@ -1032,7 +1032,7 @@ async function loadShopInventory() {
     const openPopup = document.getElementById("powerup-info-popup");
     if (openPopup?.dataset.powerup) openPowerupPopup(openPopup.dataset.powerup);
   } catch (error) {
-    console.warn("Stack Blitz: shop inventory unavailable", error);
+    console.warn("Mino Blitz: shop inventory unavailable", error);
     shopInventoryReady = false;
     renderLoadout();
   }
@@ -1305,7 +1305,7 @@ function makeFinisherIcon(name, className) {
     if(attempt<sources.length) img.src=sources[attempt];
     else {
       img.classList.add("finisher-icon-missing");
-      console.error("Stack Blitz: could not load finisher icon", name, sources);
+      console.error("Mino Blitz: could not load finisher icon", name, sources);
     }
   };
   img.src=sources[0];
