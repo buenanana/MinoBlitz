@@ -87,30 +87,10 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 
 /* Home menu */
 .home-screen { display: flex; flex-direction: column; }
-.home-hero {
-  position: relative; display: grid; place-content: center; min-height: 255px;
-  margin: 20px 0 18px; padding: 26px 16px; text-align: center; overflow: hidden;
-  background:
-    linear-gradient(115deg, rgba(29, 65, 133, .95), rgba(42, 39, 105, .92) 55%, rgba(25, 26, 65, .96));
-  border: 1px solid #567fc4;
-  box-shadow: inset 0 0 0 4px rgba(255,255,255,.035), 0 14px 38px #0006;
-}
-.home-hero::before, .home-hero::after {
-  content: ""; position: absolute; width: 220px; height: 220px; border: 1px solid #8bbcff22; transform: rotate(45deg);
-}
-.home-hero::before { left: -130px; top: -90px; }
-.home-hero::after { right: -130px; bottom: -130px; }
 .hero-kicker, .hero-subtitle, .dialog-kicker {
   margin: 0; color: var(--cyan); font-family: var(--font-display); font-size: 11px;
   font-weight: 900; letter-spacing: 2px;
 }
-.home-hero h1 {
-  position: relative; z-index: 1; margin: 12px 0 8px;
-  font-family: var(--font-display); font-size: clamp(54px, 13vw, 88px);
-  font-stretch: condensed; font-weight: 1000; line-height: .78; letter-spacing: 1px;
-  text-shadow: 0 4px 0 #17214b, 0 8px 18px #0008;
-}
-.home-hero h1 span { color: var(--gold); }
 .hero-subtitle { color: #dce9ff; font-size: 12px; }
 .hero-rule { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 18px auto 0; width: 65%; }
 .hero-rule span { height: 2px; flex: 1; background: linear-gradient(90deg, transparent, var(--cyan)); }
@@ -136,7 +116,6 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .tile-image-play { background-image: url("../assets/home-artwork/single-player.png"); }
 .tile-image-tournaments { background-image: url("../assets/home-artwork/tournaments.png"); }
 .tile-image-guide { background-image: url("../assets/home-artwork/how-to-play.png"); }
-.tile-copy { position: relative; z-index: 1; }
 .tile-high-score {
   display: grid;
   gap: 2px;
@@ -151,8 +130,6 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   font-variant-numeric: tabular-nums;
 }
 .tile-eyebrow { color: var(--cyan); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
-.tile-copy h2 { margin: 5px 0; font-family: var(--font-display); font-size: 22px; letter-spacing: .5px; }
-.tile-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .button {
   display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 46px;
   padding: 11px 14px; border: 1px solid transparent; font-family: var(--font-display);
@@ -267,10 +244,8 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 /* Small phones */
 @media (max-width: 430px) {
   .screen { padding-left: 12px; padding-right: 12px; }
-  .home-hero { min-height: 220px; margin-top: 14px; }
   .home-grid { gap: 8px; }
   .menu-tile { padding: 10px; }
-  .tile-copy h2 { font-size: 18px; }
   .playfield-layout { grid-template-columns: 58px minmax(0, 1fr) 66px; gap: 6px; }
   .side-card { padding: 7px 3px; }
   .next-queue canvas { height: 43px; }
@@ -286,7 +261,6 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   .side-note { display: none; }
 }
 @media (min-width: 700px) {
-  .home-hero { min-height: 310px; }
   .menu-tile { min-height: 175px; padding: 20px; }
   .game-screen { min-height: 100vh; min-height: 100dvh; }
   .playfield-layout { grid-template-columns: 120px minmax(0, 420px) 130px; justify-content: center; gap: 18px; }
@@ -1574,7 +1548,6 @@ body.reduced-flashing .game-score-text {
 
 /* Shared logo artwork sizing across the game's screens. */
 .logo-placeholder { display:block; width:clamp(112px,18vw,190px); height:auto; object-fit:contain; }
-.home-logo-placeholder { display:block; width:min( min(78vw, 560px), 100%); max-height:190px; object-fit:contain; margin:auto; }
 .loading-logo-placeholder { display:block; width:min(78vw, 430px); max-height:180px; object-fit:contain; margin:0 auto; filter:drop-shadow(0 10px 30px #0009); }
 .transition-center-mark img { display:block; width:min(82vw, 520px); max-height:190px; object-fit:contain; }
 
