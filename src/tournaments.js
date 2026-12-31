@@ -633,7 +633,16 @@ async function importTournamentSettings(file) {
   if (file.size > MAX_SETTINGS_FILE_SIZE) throw new Error("Settings files must be smaller than 1 MB.");
   const parsed = JSON.parse(await file.text());
   const settings = validateImportedSettings(parsed);
-  const summary = "Import settings for “" + settings.title + "”?\\n\\nThis fills the tournament form only. It will not create or overwrite a tournament.";
+  const rewardCount = Object.keys(settings.prizes).length;
+  const summary = "Import settings for “" + settings.title + "”?\n\n"
+    + "Dates: " + new Date(settings.starts_at).toLocaleString() + " – " + new Date(settings.ends_at).toLocaleString() + "\n"
+    + "Round: " + settings.round_time_seconds + " seconds · Attempts: " + settings.attempts_per_player + "\n"
+    + "Scoring: " + settings.scoring_mode + " · Spawn rate: " + settings.powerup_spawn_multiplier + "×\n"
+    + "Allowed power-ups: " + (settings.allowed_powerups.join(", ") || "None") + "\n"
+    + "Required power-ups: " + (settings.required_powerups.join(", ") || "None") + "\n"
+    + "Allowed finishers: " + settings.allowed_finishers.join(", ") + "\n"
+    + "Reward tiers configured: " + rewardCount + "\n\n"
+    + "This fills the tournament form only. It will not create or overwrite a tournament.";
   if (!window.confirm(summary)) return;
   applyTournamentSettings(settings);
   createForm.hidden = false;
