@@ -1659,13 +1659,13 @@ body.reduced-flashing .game-score-text {
   .powerup-row .powerup-level-up { min-width:82px; }
 }
 
-/* Home menu panels use a compact 9-slice frame and tighter inner spacing. */
+/* Home menu panels use a thinner rendered frame while preserving the source's 9-slice cut. */
 .menu-tile {
   padding: 12px;
   background: transparent;
   border: 15px solid transparent;
   border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
-  border-image-slice: 15 fill;
+  border-image-slice: 20 fill;
   border-image-width: 15px;
   border-image-repeat: stretch;
   box-shadow: none;
