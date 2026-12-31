@@ -123,16 +123,35 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
   border: 1px solid var(--line-bright); box-shadow: inset 0 0 0 3px rgba(255,255,255,.025), 0 7px 18px #0004;
 }
 .play-tile { border-color: #d79b31; }
-.tile-art { display: grid; place-items: center; height: 76px; margin-bottom: 12px; }
-.tile-art span { display: grid; place-items: center; width: 62px; height: 62px; border: 2px solid currentColor; transform: rotate(45deg); font-size: 28px; text-shadow: 0 3px 0 #0008; }
-.tile-art-play { color: var(--gold); }
-.tile-art-play span { background: linear-gradient(145deg, #ffdf78, #e87912); box-shadow: 0 0 25px #ffb21d55, inset 0 0 0 5px #fff4; }
-.tile-art-record { color: var(--cyan); }
-.tile-art-record span { background: linear-gradient(145deg, #17658b, #252c75); }
+.tile-image {
+  position: relative;
+  flex: 0 0 68px;
+  width: 100%;
+  min-width: 0;
+  margin-bottom: 10px;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: contain;
+}
+.tile-image-play { background-image: none; }
+.tile-image-tournaments { background-image: none; }
+.tile-image-guide { background-image: none; }
 .tile-copy { position: relative; z-index: 1; }
+.tile-high-score {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+}
+.tile-high-score strong {
+  color: var(--gold);
+  font-family: var(--font-display);
+  font-size: clamp(22px, 5vw, 30px);
+  font-weight: 1000;
+  line-height: 1.05;
+  font-variant-numeric: tabular-nums;
+}
 .tile-eyebrow { color: var(--cyan); font-size: 11px; font-weight: 900; letter-spacing: 1.5px; }
 .tile-copy h2 { margin: 5px 0; font-family: var(--font-display); font-size: 22px; letter-spacing: .5px; }
-.record-tile .tile-copy h2 { color: var(--gold); font-size: 32px; font-variant-numeric: tabular-nums; }
 .tile-copy p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 1.5; }
 .button {
   display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; min-height: 46px;
