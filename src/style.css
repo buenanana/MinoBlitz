@@ -1659,20 +1659,21 @@ body.reduced-flashing .game-score-text {
   .powerup-row .powerup-level-up { min-width:82px; }
 }
 
-/* Home menu panel and full-stretch button artwork. */
+/* Home menu panels use 9-slice so their corners and edges stay intact. */
 .menu-tile {
-  background-image: url("../assets/home-artwork/singleplayer-panel.png");
-  background-position: center;
-  background-size: 100% 100%;
-  background-repeat: no-repeat;
-  border: 0;
+  background: transparent;
+  border: 30px solid transparent;
+  border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
+  border-image-slice: 30 fill;
+  border-image-width: 30px;
+  border-image-repeat: stretch;
   box-shadow: none;
 }
 .tournament-tile {
-  background-image: url("../assets/home-artwork/tournaments-panel.png");
+  border-image-source: url("../assets/home-artwork/tournaments-panel.png");
 }
 .guide-tile {
-  background-image: url("../assets/home-artwork/howto-panel.png");
+  border-image-source: url("../assets/home-artwork/howto-panel.png");
 }
 
 .home-grid .play-tile > .button {
