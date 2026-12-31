@@ -1659,15 +1659,19 @@ body.reduced-flashing .game-score-text {
   .powerup-row .powerup-level-up { min-width:82px; }
 }
 
-/* Home menu panels use 9-slice so their corners and edges stay intact. */
+/* Home menu panels use a lighter 9-slice frame with more room for content. */
 .menu-tile {
+  padding: 22px;
   background: transparent;
-  border: 30px solid transparent;
+  border: 20px solid transparent;
   border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
-  border-image-slice: 30 fill;
-  border-image-width: 30px;
+  border-image-slice: 20 fill;
+  border-image-width: 20px;
   border-image-repeat: stretch;
   box-shadow: none;
+}
+@media (max-width: 430px) {
+  .menu-tile { padding: 18px; }
 }
 .tournament-tile {
   border-image-source: url("../assets/home-artwork/tournaments-panel.png");
