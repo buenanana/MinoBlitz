@@ -980,25 +980,25 @@ function updateHandling(delta) {
   }
 }
 const POWERUPS = [
-  ["Lasers","Clears three random rows."],["Time Shift","Adds five seconds to the timer."],
-  ["Magnet","Pulls blocks toward the left."],["Multiplier","Raises the score multiplier."],
-  ["Three Strikes","Turns the next three pieces into I pieces."],
-  ["Super Seven","Chooses and places the best-fitting tetromino seven times without changing the next queue."],
-  ["Amplifier","Doubles the next line-clear award."],["Repeater","Marks 1 mino at Level 1. Clearing a marked mino awards 1,000 points and duplicates powerups cleared with it. Each level adds 1 more marked mino."],
-  ["Jubilee Flair","Scores 70 × stack height² × your score multiplier when activated, then marks 2 random minos as shiny at Level 1. Each shiny mino awards 1,000 points when cleared. Each level adds 1 more shiny mino."],
-  ["Mini Popcorn","Pops 9 random minos and spawns 3 popped popcorn minos around each one. Each level adds 2 more targets."],
-  ["Nuke","Loosens minos in a 3-cell square radius around the line clear that triggered it, breaking pieces apart and causing cascades. Each level adds 1 cell to the radius."]
+  ["Lasers","Lazers three random rows"],["Time Shift","Adds five extra seconds to thw timer"],
+  ["Magnet","Pulls all minos torward the left"],["Multiplier","Raises the multiplier"],
+  ["Three Strikes","Turns the next three pieces into I pieces"],
+  ["Super Seven","Finds and places 7 best-fitting tetrominoes"],
+  ["Amplifier","Doubles the previous line-clear award"],["Repeater","Gives mino/s the repeater effect"],
+  ["Jubilee Flair","Gives you points for how high your stack is and makes minos shiny"],
+  ["Mini Popcorn","Pops 9 random minos around the board"],
+  ["Nuke","Makes a big explosion and loosens minos around it"]
 ];
 const FINISHERS = [
-  ["none","No Finisher","Finish the round without a finisher."],
-  ["Mino Rain","Mino Rain","Drop 12–18 rows of colored minos, each with one random gap."],
-  ["Inversion","Inversion","Turn every occupied cell into air and every empty cell into an independent colored mino."],
-  ["Popcorn","Popcorn","Four rows of popcorn minos pop one by one, creating new minos and falling cascades."],
-  ["Starfall","Starfall","Drop a meteor-like mino formation."],
-  ["Gifting Tree","Gifting Tree","Reveal a tree-shaped mino map with hidden powerups."],
-  ["Lucky Spin","Lucky Spin","Reveal a random score bonus, without wagers or currency."],
-  ["Birthday Cake","Birthday Cake","Build the cake-shaped mino map with its hidden powerups."],
-  ["Elevate","Elevate","Overlay a red-and-white formation while preserving the minos beneath its gaps."]
+  ["none","No Finisher","No finisher will be played"],
+  ["Mino Rain","Mino Rain","Rains minos ontop of the board, scoring big"],
+  ["Inversion","Inversion","Inverts the board, scoring big"],
+  ["Popcorn","Popcorn","Popcorn spawns under the board, popping to score big"],
+  ["Starfall","Starfall","Drop a meteor-like mino formation onto the board"],
+  ["Gifting Tree","Gifting Tree","Its christmas time for all! Gifts you powerups and big scores"],
+  ["Lucky Spin","Lucky Spin","Gives you a random extra score and multiplies your score randomly"],
+  ["Birthday Cake","Birthday Cake","Happy birthday! Gifts you powerups and big scores"],
+  ["Elevate","Elevate","Elevate your score with this red&white finisher"]
 ];
 let selectedPowerups=["Lasers","Time Shift","Magnet"], selectedFinisher="none", finisherPageIndex=0, lastHurrahRunning=false, lastHurrahFinishPending=false, lastHurrahPhase="idle";
 let shopCatalog = new Map();
