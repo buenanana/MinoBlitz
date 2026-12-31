@@ -1,4 +1,4 @@
-// STACK BLITZ AUDIO
+// MINO BLITZ AUDIO
 // Preload effect voices early so the first trigger does not have to fetch its file.
 const TRACKS = {
   menu: new URL("../assets/MenuMusic.mp3", import.meta.url).href,

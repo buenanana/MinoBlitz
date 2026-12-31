@@ -185,8 +185,8 @@ const powerupMinoPatterns = new Map();
 function loadPowerupMinoTexture(name, filename) {
   const image = new Image();
   const sources = [
-    new URL(`/StackBlitz/assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
-    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
+    new URL(`${import.meta.env.BASE_URL}assets/powerups/${encodeURIComponent(filename)}`, window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/MinoBlitz/main/assets/powerups/${encodeURIComponent(filename)}`
   ];
   let attempt = 0;
   image.onload = () => {
@@ -1083,8 +1083,8 @@ const POWERUP_ICON_FILES = {
 function powerupIconPath(name) {
   const file=encodeURIComponent(POWERUP_ICON_FILES[name] || "");
   return [
-    new URL(`/StackBlitz/assets/powerups/${file}`,window.location.origin).href,
-    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/powerups/${file}`
+    new URL(`${import.meta.env.BASE_URL}assets/powerups/${file}`,window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/MinoBlitz/main/assets/powerups/${file}`
   ];
 }
 function makePowerupIcon(name) {
@@ -1288,8 +1288,8 @@ function finisherIconPath(name) {
   const file = explicitFiles[name] || `${name}.png`;
   const encoded = encodeURIComponent(file);
   return [
-    new URL(`/StackBlitz/assets/finishers/${encoded}`, window.location.origin).href,
-    `https://raw.githubusercontent.com/buenanana/StackBlitz/main/assets/finishers/${encoded}`
+    new URL(`${import.meta.env.BASE_URL}assets/finishers/${encoded}`, window.location.origin).href,
+    `https://raw.githubusercontent.com/buenanana/MinoBlitz/main/assets/finishers/${encoded}`
   ];
 }
 function makeFinisherIcon(name, className) {
