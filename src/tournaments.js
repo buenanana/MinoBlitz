@@ -108,7 +108,7 @@ function openTournamentDetails(tournament) {
     statusLabel(tournament) === "UPCOMING" ? "STARTS " + formatDate(tournament.starts_at) :
     statusLabel(tournament) === "LIVE" ? "ENDS " + formatDate(tournament.ends_at) : formatDate(tournament.ends_at));
   hero.append(info, status, title, remaining);
-  const description = makeElement("p", "tournament-detail-description", tournament.description || "A Stack Blitz tournament.");
+  const description = makeElement("p", "tournament-detail-description", tournament.description || "A Mino Blitz tournament.");
   const rules = makeElement("div", "tournament-detail-rules");
   const scoring = tournament.scoring_mode === "tspins" ? "T-SPINS" : tournament.scoring_mode.toUpperCase();
   rules.append(
