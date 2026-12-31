@@ -1,4 +1,4 @@
-// Stack Blitz online identity: optional anonymous Supabase account + hCaptcha.
+// Mino Blitz online identity: optional anonymous Supabase account + hCaptcha.
 const SUPABASE_URL = "https://pgoscwwiggvepboyzavo.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_4w8Yd2DPG8WI4wN-HnAUHQ_f2ySr82L";
 const HCAPTCHA_SITE_KEY = "3fc8d780-dab4-468a-91f0-454a75f2a8ee";
@@ -7,7 +7,7 @@ const $online = id => document.getElementById(id);
 function setHidden(id, hidden) {
   const node = $online(id);
   if (!node) {
-    console.warn(`Stack Blitz: expected online UI element #${id} was not found.`);
+    console.warn(`Mino Blitz: expected online UI element #${id} was not found.`);
     return false;
   }
   node.hidden = hidden;
@@ -51,7 +51,7 @@ async function loadProfile(user) {
     .single();
 
   if (error) {
-    console.error("Stack Blitz: could not load online profile", error);
+    console.error("Mino Blitz: could not load online profile", error);
     const status = $online("online-status");
     if (status) status.textContent = "Connected, but your profile could not be loaded.";
     setOnlineMessage(error.message || "Profile loading failed.", true);
@@ -59,7 +59,7 @@ async function loadProfile(user) {
   }
   setConnectedUI(data);
   setOnlineMessage("");
-  void refreshWallet().catch(error => console.warn("Stack Blitz: wallet could not be loaded", error));
+  void refreshWallet().catch(error => console.warn("Mino Blitz: wallet could not be loaded", error));
 }
 
 function loadHCaptcha() {
@@ -104,7 +104,7 @@ async function finishAnonymousSignIn(captchaToken) {
     setHidden("online-captcha", true);
     await loadProfile(data.user);
   } catch (error) {
-    console.error("Stack Blitz: anonymous sign-in failed", error);
+    console.error("Mino Blitz: anonymous sign-in failed", error);
     setOnlineMessage(error.message || "Online sign-in failed. Please try again.", true);
     setHidden("online-connect-button", false);
     if (button) {
@@ -132,7 +132,7 @@ async function connectOnline() {
   try {
     const hcaptcha = await loadHCaptcha();
     const container = $online("online-captcha");
-    if (!container) throw new Error("The CAPTCHA container is missing from the page. Reload Stack Blitz and try again.");
+    if (!container) throw new Error("The CAPTCHA container is missing from the page. Reload Mino Blitz and try again.");
     setHidden("online-captcha", false);
     $online("online-connect-button").textContent = "COMPLETE THE CHECK ABOVE";
 
@@ -148,7 +148,7 @@ async function connectOnline() {
       "error-callback": () => setOnlineMessage("hCaptcha reported an error. Please retry.", true)
     });
   } catch (error) {
-    console.error("Stack Blitz: hCaptcha initialization failed", error);
+    console.error("Mino Blitz: hCaptcha initialization failed", error);
     setOnlineMessage(error.message || "Could not start hCaptcha.", true);
     $online("online-connect-button").disabled = false;
     $online("online-connect-button").textContent = "CONNECT ONLINE";
@@ -277,7 +277,7 @@ export async function initOnlineProfile() {
       if (status) status.textContent = "Not connected. Your game and local records work without an online account.";
     }
   } catch (error) {
-    console.error("Stack Blitz: online services unavailable", error);
+    console.error("Mino Blitz: online services unavailable", error);
     const status = $online("online-status");
     if (status) status.textContent = "Online services are unavailable. You can still play offline.";
     setOnlineMessage(error.message || "Could not initialize online services.", true);
