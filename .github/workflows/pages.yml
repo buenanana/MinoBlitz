@@ -1,4 +1,4 @@
-name: Deploy Stack Blitz to GitHub Pages
+name: Deploy Mino Blitz to GitHub Pages
 
 on:
   push:
