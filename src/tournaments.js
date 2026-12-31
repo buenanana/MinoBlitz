@@ -432,6 +432,214 @@ function prizeObject(form) {
   return prizes;
 }
 
+const TOURNAMENT_SETTINGS_FORMAT = "mino-blitz-tournament-settings";
+const TOURNAMENT_SETTINGS_VERSION = 1;
+const MAX_SETTINGS_FILE_SIZE = 1024 * 1024;
+
+function collectTournamentSettings() {
+  const form = createForm;
+  const startsAt = form.elements["starts-at"].value;
+  const endsAt = form.elements["ends-at"].value;
+  return {
+    format: TOURNAMENT_SETTINGS_FORMAT,
+    format_version: TOURNAMENT_SETTINGS_VERSION,
+    exported_at: new Date().toISOString(),
+    tournament: {
+      title: form.elements.title.value,
+      description: form.elements.description.value,
+      starts_at: startsAt,
+      ends_at: endsAt,
+      round_time_seconds: Number(form.elements["round-time"].value),
+      attempts_per_player: Number(form.elements.attempts.value),
+      scoring_mode: form.elements["scoring-mode"].value,
+      powerup_spawn_multiplier: Number(form.elements["powerup-multiplier"].value),
+      override_powerup_levels: form.elements["override-powerup-levels"].checked,
+      powerup_level_override: form.elements["override-powerup-levels"].checked
+        ? Number(form.elements["powerup-level-override"].value) : null,
+      allowed_powerups: selectedPowerups("allowed-powerups-list"),
+      required_powerups: selectedPowerups("required-powerups-list"),
+      allowed_finishers: selectedFinishers(),
+      required_finisher: $("required-finisher-select").value || null,
+      prizes: prizeObject(form)
+    }
+  };
+}
+
+function validateImportedSettings(data) {
+  if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error("This file is not a valid Mino Blitz settings file.");
+  if (data.format !== TOURNAMENT_SETTINGS_FORMAT) throw new Error("This file is not a Mino Blitz tournament settings export.");
+  if (data.format_version !== TOURNAMENT_SETTINGS_VERSION) throw new Error("This tournament settings version is not supported.");
+  const t = data.tournament;
+  if (!t || typeof t !== "object" || Array.isArray(t)) throw new Error("The file is missing its tournament settings.");
+
+  const textValue = (value, max, label, required = false) => {
+    if (typeof value !== "string" || value.length > max || (required && value.trim().length < 3)) {
+      throw new Error("Invalid " + label + " in the settings file.");
+    }
+    return value;
+  };
+  const numberIn = (value, allowed, label) => {
+    const n = Number(value);
+    if (!Number.isFinite(n) || !allowed.includes(n)) throw new Error("Unsupported " + label + " in the settings file.");
+    return n;
+  };
+  const validDate = value => {
+    if (typeof value !== "string" || !value || Number.isNaN(new Date(value).getTime())) {
+      throw new Error("The settings file contains an invalid tournament date.");
+    }
+    return value;
+  };
+
+  const allowedPowerups = Array.isArray(t.allowed_powerups) ? t.allowed_powerups : null;
+  const requiredPowerups = Array.isArray(t.required_powerups) ? t.required_powerups : null;
+  const allowedFinishers = Array.isArray(t.allowed_finishers) ? t.allowed_finishers : null;
+  if (!allowedPowerups || !requiredPowerups || !allowedFinishers) throw new Error("Power-up and finisher settings must be lists.");
+  if (allowedPowerups.some(x => !POWERUP_OPTIONS.includes(x)) || new Set(allowedPowerups).size !== allowedPowerups.length) throw new Error("The file contains an unknown or duplicate power-up.");
+  if (requiredPowerups.some(x => !allowedPowerups.includes(x)) || new Set(requiredPowerups).size !== requiredPowerups.length) throw new Error("Required power-ups must also be allowed.");
+  const validFinishers = FINISHER_OPTIONS.map(([value]) => value);
+  if (!allowedFinishers.length || allowedFinishers.some(x => !validFinishers.includes(x)) || new Set(allowedFinishers).size !== allowedFinishers.length) throw new Error("The file contains an invalid allowed-finisher list.");
+  if (t.required_finisher != null && (!validFinishers.includes(t.required_finisher) || !allowedFinishers.includes(t.required_finisher))) throw new Error("The required finisher must also be allowed.");
+
+  if (typeof t.override_powerup_levels !== "boolean") throw new Error("Invalid power-up level override setting.");
+  const level = t.powerup_level_override == null ? null : numberIn(t.powerup_level_override, [1,2,3,4,5], "power-up level");
+  if (t.override_powerup_levels && level == null) throw new Error("Choose a power-up level for the override.");
+
+  const prizes = t.prizes;
+  if (!prizes || typeof prizes !== "object" || Array.isArray(prizes)) throw new Error("The file is missing reward settings.");
+  const cleanPrizes = {};
+  for (const key of ["1","2","3","4","5","participation"]) {
+    const reward = prizes[key] ?? {};
+    if (!reward || typeof reward !== "object" || Array.isArray(reward)) throw new Error("Invalid reward settings.");
+    const coins = Number(reward.coins ?? 0);
+    const gems = Number(reward.gems ?? 0);
+    if (!Number.isSafeInteger(coins) || coins < 0 || coins > 1000000 || !Number.isSafeInteger(gems) || gems < 0 || gems > 1000000) {
+      throw new Error("Rewards must be whole numbers from 0 to 1,000,000.");
+    }
+    if (coins || gems) cleanPrizes[key] = { coins, gems };
+  }
+
+  const roundTime = numberIn(t.round_time_seconds, [60,120,180,300,600], "round time");
+  const attempts = numberIn(t.attempts_per_player, Array.from({length:20},(_,i)=>i+1), "attempt limit");
+  const scoring = ["classic","lines","tspins"].includes(t.scoring_mode) ? t.scoring_mode : null;
+  if (!scoring) throw new Error("Unsupported scoring mode in the settings file.");
+  const multiplier = numberIn(t.powerup_spawn_multiplier, [0.5,0.75,1,1.5,2,3], "power-up spawn rate");
+  const startsAt = validDate(t.starts_at);
+  const endsAt = validDate(t.ends_at);
+  if (new Date(endsAt) <= new Date(startsAt)) throw new Error("The tournament end date must be after its start date.");
+
+  return {
+    title: textValue(t.title,60,"tournament name",true),
+    description: textValue(t.description ?? "",1000,"description"),
+    starts_at: startsAt,
+    ends_at: endsAt,
+    round_time_seconds: roundTime,
+    attempts_per_player: attempts,
+    scoring_mode: scoring,
+    powerup_spawn_multiplier: multiplier,
+    override_powerup_levels: t.override_powerup_levels,
+    powerup_level_override: level,
+    allowed_powerups: allowedPowerups,
+    required_powerups: requiredPowerups,
+    allowed_finishers: allowedFinishers,
+    required_finisher: t.required_finisher ?? null,
+    prizes: cleanPrizes
+  };
+}
+
+function applyTournamentSettings(t) {
+  createForm.elements.title.value = t.title;
+  createForm.elements.description.value = t.description;
+  createForm.elements["starts-at"].value = t.starts_at.slice(0,16);
+  createForm.elements["ends-at"].value = t.ends_at.slice(0,16);
+  createForm.elements["round-time"].value = String(t.round_time_seconds);
+  createForm.elements.attempts.value = String(t.attempts_per_player);
+  createForm.elements["scoring-mode"].value = t.scoring_mode;
+  createForm.elements["powerup-multiplier"].value = String(t.powerup_spawn_multiplier);
+  createForm.elements["override-powerup-levels"].checked = t.override_powerup_levels;
+  createForm.elements["powerup-level-override"].value = String(t.powerup_level_override ?? 1);
+  createForm.elements["powerup-level-override"].disabled = !t.override_powerup_levels;
+
+  const allowedPowerupSet = new Set(t.allowed_powerups);
+  const requiredPowerupSet = new Set(t.required_powerups);
+  $("allowed-powerups-list").replaceChildren();
+  $("required-powerups-list").replaceChildren();
+  for (const name of POWERUP_OPTIONS) {
+    const allowedLabel = makeElement("label","tournament-checkbox");
+    const allowedInput = document.createElement("input");
+    allowedInput.type = "checkbox";
+    allowedInput.value = name;
+    allowedInput.checked = allowedPowerupSet.has(name);
+    allowedInput.addEventListener("change",renderPowerupChoices);
+    allowedLabel.append(allowedInput,makeElement("span","",name));
+    $("allowed-powerups-list").append(allowedLabel);
+  }
+  for (const name of t.allowed_powerups) {
+    const requiredLabel = makeElement("label","tournament-checkbox");
+    const requiredInput = document.createElement("input");
+    requiredInput.type = "checkbox";
+    requiredInput.value = name;
+    requiredInput.checked = requiredPowerupSet.has(name);
+    requiredLabel.append(requiredInput,makeElement("span","",name));
+    $("required-powerups-list").append(requiredLabel);
+  }
+  $("allowed-powerups-summary").textContent = t.allowed_powerups.length ? t.allowed_powerups.length + " selected" : "Choose allowed power-ups";
+  $("required-powerups-summary").textContent = t.required_powerups.length ? t.required_powerups.length + " selected" : "Choose required power-ups";
+
+  const allowedFinisherSet = new Set(t.allowed_finishers);
+  $("allowed-finishers-list").replaceChildren();
+  for (const [value,labelText] of FINISHER_OPTIONS) {
+    const label = makeElement("label","tournament-checkbox");
+    const input = document.createElement("input");
+    input.type = "checkbox";
+    input.value = value;
+    input.checked = allowedFinisherSet.has(value);
+    input.addEventListener("change",renderFinisherChoices);
+    label.append(input,makeElement("span","",labelText));
+    $("allowed-finishers-list").append(label);
+  }
+  $("allowed-finishers-list").dataset.initialized = "true";
+  $("allowed-finishers-summary").textContent = t.allowed_finishers.length + " selected";
+  renderFinisherChoices();
+  $("required-finisher-select").value = t.required_finisher || "";
+
+  for (const key of ["1","2","3","4","5","participation"]) {
+    const reward = t.prizes[key] || {};
+    createForm.elements["reward-" + key + "-coins"].value = reward.coins || "";
+    createForm.elements["reward-" + key + "-gems"].value = reward.gems || "";
+  }
+}
+
+function exportTournamentSettings() {
+  try {
+    const data = collectTournamentSettings();
+    const blob = new Blob([JSON.stringify(data,null,2)],{type:"application/json"});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = "mino-blitz-tournament-settings.json";
+    document.body.append(link);
+    link.click();
+    link.remove();
+    URL.revokeObjectURL(url);
+    message("Tournament settings exported.");
+  } catch (error) {
+    message(error.message || "Could not export tournament settings.",true);
+  }
+}
+
+async function importTournamentSettings(file) {
+  if (!file) return;
+  if (file.size > MAX_SETTINGS_FILE_SIZE) throw new Error("Settings files must be smaller than 1 MB.");
+  const parsed = JSON.parse(await file.text());
+  const settings = validateImportedSettings(parsed);
+  const summary = "Import settings for “" + settings.title + "”?\\n\\nThis fills the tournament form only. It will not create or overwrite a tournament.";
+  if (!window.confirm(summary)) return;
+  applyTournamentSettings(settings);
+  createForm.hidden = false;
+  $("tournament-create-toggle").textContent = "− CLOSE FORM";
+  message("Settings imported. Review the dates and configuration, then create the tournament when ready.");
+}
+
 async function createTournament(event) {
   event.preventDefault();
   const submit = $("tournament-create-submit");
@@ -509,6 +717,20 @@ export function initTournamentUI(startTournamentHandler) {
   $("tournament-create-toggle").addEventListener("click", () => {
     createForm.hidden = !createForm.hidden;
     $("tournament-create-toggle").textContent = createForm.hidden ? "＋ CREATE TOURNAMENT" : "− CLOSE FORM";
+  });
+  $("tournament-export-settings")?.addEventListener("click", exportTournamentSettings);
+  const importButton = $("tournament-import-settings");
+  const importFile = $("tournament-import-file");
+  importButton?.addEventListener("click", () => importFile?.click());
+  importFile?.addEventListener("change", async () => {
+    const file = importFile.files?.[0];
+    try {
+      await importTournamentSettings(file);
+    } catch (error) {
+      message(error.message || "Could not import tournament settings.", true);
+    } finally {
+      importFile.value = "";
+    }
   });
   renderPowerupChoices();
   renderFinisherChoices();
