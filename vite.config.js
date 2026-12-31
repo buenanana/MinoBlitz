@@ -4,7 +4,7 @@ import { resolve } from "node:path";
 // EDIT: GitHub Pages needs the repository name in the base path.
 // Both pages are explicit build entries so credits.html is included in dist.
 export default defineConfig({
-  base: "/StackBlitz/",
+  base: "/MinoBlitz/",
   build: {
     rollupOptions: {
       input: {
