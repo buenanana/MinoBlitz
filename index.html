@@ -24,9 +24,9 @@
         <article class="menu-tile play-tile">
           <div class="tile-art tile-art-play"><span>▶</span></div>
           <div class="tile-copy">
-            <span class="tile-eyebrow">120 SECONDS</span>
-            <h2>READY?</h2>
-            <p>One round. One high score.</p>
+            <span class="tile-eyebrow">PLAY BLITZ</span>
+            <h2>PLAY</h2>
+            <p>Want to take a chance to score big?</p>
           </div>
           <button id="play-button" class="button button-primary">PLAY BLITZ <span>▶</span></button>
         </article>
@@ -34,9 +34,9 @@
         <article class="menu-tile record-tile">
           <div class="tile-art tile-art-record"><span>★</span></div>
           <div class="tile-copy">
-            <span class="tile-eyebrow">PERSONAL RECORD</span>
+            <span class="tile-eyebrow">PERSONAL HIGH SCORE</span>
             <h2 id="home-best-score">0</h2>
-            <p>YOUR BEST SCORE</p>
+            <p>YOUR HIGH SCORE</p>
           </div>
         </article>
 
@@ -62,7 +62,7 @@
         <div><span>COINS</span><strong id="bonus-coins">0</strong></div>
         <div><span>GEMS</span><strong id="bonus-gems">0</strong></div>
       </div>
-      <div class="bonus-title"><p>PLAY · EARN · SPIN</p><h1>BLITZ <span>SPIN</span></h1><small>YOUR NEXT REWARD IS ONE SPIN AWAY</small></div>
+      <div class="bonus-title"><p>SPIN TO EARN BIG</p><h1>BLITZ <span>SPIN</span></h1><small>YOUR NEXT REWARD IS ONE SPIN AWAY</small></div>
       <div class="bonus-board-wrap">
         <div class="bonus-board-frame"><div id="bonus-prize-board" class="bonus-prize-board" aria-label="Blitz Spin prize board"></div></div>
       </div>
@@ -85,13 +85,13 @@
       </header>
 
       <div class="tournament-hero">
-        <p class="tournament-kicker">STACK BLITZ · ONLINE COMPETITION</p>
+        <p class="tournament-kicker">ONLINE COMPETITION</p>
         <h1>TOURNAMENT<br><span>HUB</span></h1>
-        <p>Take on the field. Set a score. Climb the leaderboard.</p>
+        <p>Play blitz, beat other people's scores, win big!</p>
       </div>
 
       <div class="tournament-section-heading">
-        <div><span>THE ARENA</span><h2>AVAILABLE TOURNAMENTS</h2></div>
+        <div><span>TOURNEYS</span><h2>AVAILABLE TOURNAMENTS</h2></div>
         <span class="tournament-live-mark">● LIVE SERVICE</span>
       </div>
       <p id="tournament-message" class="tournament-message" aria-live="polite">Connecting to tournament servers...</p>
@@ -99,7 +99,7 @@
 
       <section id="tournament-my-prizes" class="tournament-leaderboard">
         <div class="tournament-section-heading">
-          <div><span>YOUR EARNINGS</span><h2>TOURNAMENT PRIZES</h2></div>
+          <div><span>AVAILABLE PRIZES</span><h2>TOURNAMENT PRIZES</h2></div>
           <button id="tournament-prizes-refresh" class="text-button" type="button">↻ REFRESH</button>
         </div>
         <div id="tournament-prize-rows" class="tournament-prize-rows">
@@ -211,7 +211,7 @@
     <div id="finisher-picker" class="picker-overlay" hidden>
       <div class="picker-panel">
         <button id="close-finisher-picker" class="picker-close" type="button">×</button>
-        <h2>FINISHER SHOP</h2>
+        <h2>FINISHERS</h2>
         <div id="finisher-options" class="finisher-options"></div>
       </div>
     </div>
@@ -257,7 +257,7 @@
             <span class="mini-label">NEXT</span>
           </div>
           <div class="side-card powerup-queue-panel">
-            <span class="mini-label">POWER-UPS</span>
+            <span class="mini-label">POWERUP QUEUE</span>
             <div id="powerup-queue" class="powerup-queue"></div>
           </div>
           <div class="side-card multiplier-card"><strong id="multiplier-value">×1</strong></div>
@@ -279,8 +279,8 @@
     <section id="results-overlay" class="overlay results-overlay" hidden>
       <div class="overlay-heading"><span>STACK BLITZ</span><i></i><span>ROUND COMPLETE</span></div>
       <div class="dialog results-dialog">
-        <p class="dialog-kicker">THAT'S THE ROUND</p>
-        <h2 id="result-heading">NICE RUN!</h2>
+        <p class="dialog-kicker">ROUND OVER</p>
+        <h2 id="result-heading">NICE SCORE!</h2>
         <div class="results-top-stats">
           <div class="result-stat"><span>SCORE</span><strong id="result-score">0</strong></div>
           <div class="result-stat"><span>LINES</span><strong id="result-lines">0</strong></div>
@@ -307,7 +307,7 @@
           <button id="home-button" class="button button-secondary">MAIN MENU</button>
         </div>
       </div>
-      <div class="overlay-foot">ONE MORE ROUND?</div>
+      <div class="overlay-foot">CARE TO TRY AGAIN?</div>
     </section>
 
     <section id="help-overlay" class="overlay" hidden>
@@ -316,8 +316,10 @@
         <p class="dialog-kicker">QUICK GUIDE</p><h2>HOW TO PLAY</h2>
         <p>Clear lines, build combos and score as much as possible before the two-minute round ends.</p>
         <ul>
-          <li>Tap any cell of a ghost piece to place it</li><li>Or use its assigned keyboard key</li><li>Cycle through the highlighted choices with the cycle button</li>
-          <li>Hold: swap pieces freely, as often as you like</li><li>Hard drop: instantly lock the piece</li>
+          <li>Tap a ghost to put a piece there</li>
+          <li>Or use its assigned keyboard key</li>
+          <li>Dont like your options? Use the cycle button to look for more positions</li>
+          <li>Dont like your piece? Use the hold button to save it for later, or swap it out</li>
         </ul>
       </div>
     </section>
@@ -326,7 +328,7 @@
       <div class="dialog settings-dialog">
         <button id="close-settings-button" class="dialog-close" aria-label="Close">×</button>
 <h2>OPTIONS</h2>
-        <p class="settings-intro">Customize your keyboard controls.</p>
+        <p class="settings-intro">Configure your keybinds, profile, and more</p>
         <div class="settings-section online-account-section">
           <div class="section-heading"><h3>ONLINE PROFILE</h3><span>PLAYER ID</span></div>
           <p id="online-status" class="online-status">Checking online services...</p>
@@ -377,10 +379,10 @@
     <div class="loading-architecture" aria-hidden="true"></div>
     <div class="asset-loading-content">
       <img class="loading-logo-placeholder" src="./assets/logo.png" alt="Stack Blitz logo">
-      <p class="loading-tagline">THE ARENA IS LOADING</p>
+      <p class="loading-tagline">LOADING</p>
     </div>
     <div class="asset-loading-panel">
-      <strong id="asset-loading-message">Preparing the arena...</strong>
+      <strong id="asset-loading-message">Loading game...</strong>
       <div class="asset-loading-track"><span id="asset-loading-progress"></span></div>
       <div class="asset-loading-meta"><span id="asset-loading-count">0%</span><span>STACK BLITZ</span></div>
     </div>
