@@ -1674,7 +1674,7 @@ body.reduced-flashing .game-score-text {
 
 /* Home menu panels keep a very tight gap between content and the 9-slice frame. */
 .menu-tile {
-  padding: 2px 1px 0px 1px;
+  padding: 4px 0px 0px 0px;
   background: transparent;
   border: 15px solid transparent;
   border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
