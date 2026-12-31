@@ -1682,7 +1682,7 @@ body.reduced-flashing .game-score-text {
   background: transparent;
   border: 7px solid transparent;
   border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
-  border-image-slice: 20 fill;
+  border-image-slice: 25 fill;
   border-image-width: 7px;
   border-image-repeat: stretch;
   box-shadow: none;
