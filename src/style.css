@@ -1658,3 +1658,43 @@ body.reduced-flashing .game-score-text {
   .powerup-row > .powerup-row-actions { grid-column:2; grid-row:3; justify-self:start; flex-wrap:nowrap; }
   .powerup-row .powerup-level-up { min-width:82px; }
 }
+
+/* Home menu panel and full-stretch button artwork. */
+.menu-tile {
+  background-image: url("../assets/home-artwork/singleplayer-panel.png");
+  background-position: center;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  border: 0;
+  box-shadow: none;
+}
+.tournament-tile {
+  background-image: url("../assets/home-artwork/tournaments-panel.png");
+}
+.guide-tile {
+  background-image: url("../assets/home-artwork/howto-panel.png");
+}
+
+.home-grid .play-tile > .button {
+  background: url("../assets/home-artwork/singleplayer-button.png") center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  color: #17172a;
+}
+.home-grid .tournament-tile > .button {
+  background: url("../assets/home-artwork/tournaments-button.png") center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+}
+.home-grid .guide-tile > .button {
+  background: url("../assets/home-artwork/howto-button.png") center / 100% 100% no-repeat;
+  border: 0;
+  box-shadow: none;
+  color: #fff;
+}
+.home-grid .menu-tile > .button {
+  width: 100%;
+  align-self: stretch;
+  flex: 0 0 auto;
+}
