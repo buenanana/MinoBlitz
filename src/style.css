@@ -1713,3 +1713,32 @@ body.reduced-flashing .game-score-text {
   align-self: stretch;
   flex: 0 0 auto;
 }
+
+
+/* Search-friendly introduction beneath the home menu. */
+.home-seo-content {
+  width: min(100%, 720px);
+  margin: 28px auto 8px;
+  padding: 18px 20px;
+  color: #d4def2;
+  background: linear-gradient(145deg, rgba(16,26,54,.88), rgba(8,13,32,.88));
+  border: 1px solid #354d83;
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.025);
+  line-height: 1.65;
+}
+.home-seo-content h1,
+.home-seo-content h2 {
+  margin: 0 0 9px;
+  color: var(--white);
+  font-family: var(--font-display);
+  font-weight: 900;
+  letter-spacing: .4px;
+  line-height: 1.2;
+}
+.home-seo-content h1 { font-size: clamp(19px, 4vw, 25px); }
+.home-seo-content h2 { margin-top: 18px; color: var(--cyan); font-size: clamp(15px, 3.5vw, 19px); }
+.home-seo-content p { margin: 0; color: #c1cde5; font-size: 13px; }
+@media (max-width: 430px) {
+  .home-seo-content { margin-top: 20px; padding: 15px; }
+  .home-seo-content p { font-size: 12px; }
+}
