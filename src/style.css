@@ -1417,6 +1417,8 @@ body.reduced-flashing .game-score-text {
 .bonus-prize-tile.active{transform:scale(1.07);filter:brightness(1.8);border-color:#fff;box-shadow:0 0 18px #ffd45c}
 .bonus-spin-button{width:min(100%,440px);margin:2px auto 0;min-height:48px;font-size:22px;letter-spacing:2px}
 .bonus-spin-button:disabled{opacity:.48;filter:grayscale(.5)}
+.bonus-use-all-button{width:min(100%,440px);margin:-8px auto 0;min-height:42px;border:2px solid #ffc45b;background:linear-gradient(145deg,#4b3474,#182650);color:#ffe08a;font-weight:900;letter-spacing:1.5px;box-shadow:0 4px 14px #05091b88}
+.bonus-use-all-button:disabled{opacity:.42;filter:grayscale(.5)}
 .bonus-spin-status{text-align:center;color:#d4dff9;font-size:12px;min-height:20px}
 .bonus-result{width:min(100%,440px);margin:0 auto;padding:14px;text-align:center;border:1px solid #ffc45b;background:linear-gradient(145deg,#4d3474,#182650);box-shadow:0 0 24px #e8a44255;border-radius:10px;font-weight:900;font-size:18px}
 .bonus-result small{display:block;color:#d7e0f5;font-size:11px;margin-top:5px}
