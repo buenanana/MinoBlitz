@@ -17,6 +17,7 @@ let hasDisplayName = false;
 let onStartTournament = null;
 let onStartBattle = null;
 let battlesBusy = false;
+let currentBattlePlayerId = null;
 
 function message(text, isError = false) {
   messageNode.textContent = text;
@@ -753,7 +754,7 @@ function renderBattleCard(battle, isSeek = false) {
     accept.type = "button";
     accept.addEventListener("click", () => acceptBattleSeek(battle));
     actions.append(accept);
-  } else if (battle.status === "accepted" && battle.opponent_id) {
+  } else if (battle.status === "accepted" && battle.opponent_id === currentBattlePlayerId) {
     // Only the opponent can launch the second round. The creator waits for it.
     const play = makeElement("button", "button button-primary",
       attempts.some(item => item.seat === "opponent") ? "RESULT RECORDED" : "PLAY BATTLE");
@@ -778,6 +779,7 @@ async function loadBattles() {
   mineNode.replaceChildren(makeElement("div", "tournament-empty", "Loading your battles..."));
   try {
     const result = await tournamentRequest("list_battles");
+    currentBattlePlayerId = result.player_id || null;
     const rating = result.rating || {};
     $("battle-rating-value").textContent = Number(rating.rating ?? 1000).toLocaleString();
     $("battle-rating-record").textContent =
