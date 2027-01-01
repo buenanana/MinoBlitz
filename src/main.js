@@ -718,10 +718,12 @@ async function loadBlitzSpinStatus() {
     if(coins) coins.textContent=($("wallet-coins")?.textContent||"0");
     if(gems) gems.textContent=($("wallet-gems")?.textContent||"0");
     $("bonus-spin-button").disabled=bonusTickets<1;
+    $("bonus-use-all-button").disabled=bonusTickets<1;
     $("bonus-spin-status").textContent=bonusTickets ? "A ticket is ready. Let it rip!" : "Complete a game to earn your next ticket.";
   } catch(error) {
     $("bonus-spin-status").textContent=error.message||"Connect online to load your tickets.";
     $("bonus-spin-button").disabled=true;
+    $("bonus-use-all-button").disabled=true;
   }
 }
 function openBlitzSpin() {
@@ -770,6 +772,83 @@ async function spinBlitzWheel() {
     bonusSpinBusy=false;
     button.disabled=bonusTickets<1;
     button.textContent="SPIN ↻";
+  }
+}
+
+async function useAllBlitzTickets() {
+  if (bonusSpinBusy || bonusTickets < 1) return;
+  bonusSpinBusy = true;
+  const spinButton = $("bonus-spin-button");
+  const allButton = $("bonus-use-all-button");
+  const status = $("bonus-spin-status");
+  const resultNode = $("bonus-result");
+  const total = bonusTickets;
+  const rewards = new Map();
+  let used = 0;
+
+  spinButton.disabled = true;
+  allButton.disabled = true;
+  spinButton.textContent = "SPINNING...";
+  resultNode.hidden = true;
+
+  try {
+    while (bonusTickets > 0) {
+      const response = await tournamentRequest("blitz_spin", { spin_id: crypto.randomUUID() });
+      const prize = response.spin;
+      const key = prize.category === "coins" || prize.category === "gems"
+        ? prize.category
+        : `${prize.category}:${prize.item_id || "unknown"}`;
+      const entry = rewards.get(key) || {
+        category: prize.category,
+        item_id: prize.item_id || "",
+        quantity: 0,
+        value: 0
+      };
+      if (prize.category === "coins" || prize.category === "gems") {
+        entry.value += Number(prize.reward_value) || 0;
+      } else {
+        entry.quantity += Number(prize.quantity) || 0;
+      }
+      rewards.set(key, entry);
+      used++;
+      bonusTickets = Number(prize.tickets ?? Math.max(0, bonusTickets - 1));
+      $("bonus-ticket-count").textContent = bonusTickets.toLocaleString();
+      status.textContent = `Using tickets... ${used} of ${total} complete.`;
+    }
+
+    const lines = [...rewards.values()].map(reward => {
+      if (reward.category === "coins") return `+${reward.value.toLocaleString()} coins`;
+      if (reward.category === "gems") return `+${reward.value.toLocaleString()} gems`;
+      return `+${reward.quantity.toLocaleString()} ${reward.item_id.replaceAll("_", " ")} uses`;
+    });
+    resultNode.innerHTML = "";
+    const heading = document.createElement("strong");
+    heading.textContent = `ALL ${used} TICKETS USED!`;
+    const details = document.createElement("small");
+    details.textContent = lines.join(" · ");
+    resultNode.append(heading, details);
+    resultNode.hidden = false;
+    status.textContent = `Finished! ${used} reward spins collected.`;
+
+    await Promise.all([refreshWallet(), loadShopInventory()]);
+    $("bonus-coins").textContent = $("wallet-coins")?.textContent || "0";
+    $("bonus-gems").textContent = $("wallet-gems")?.textContent || "0";
+  } catch (error) {
+    status.textContent = `${used} ticket${used === 1 ? "" : "s"} used before the next spin failed: ${error.message || "Please try again."}`;
+    if (used > 0) {
+      const heading = document.createElement("strong");
+      heading.textContent = ` ${used} REWARDS COLLECTED`;
+      resultNode.append(heading);
+      resultNode.hidden = false;
+      await Promise.all([refreshWallet(), loadShopInventory()]);
+      $("bonus-coins").textContent = $("wallet-coins")?.textContent || "0";
+      $("bonus-gems").textContent = $("wallet-gems")?.textContent || "0";
+    }
+  } finally {
+    bonusSpinBusy = false;
+    spinButton.disabled = bonusTickets < 1;
+    allButton.disabled = bonusTickets < 1;
+    spinButton.textContent = "SPIN ↻";
   }
 }
 
@@ -1943,6 +2022,7 @@ function displayKey(key) {
 $("bonus-spin-button-home").addEventListener("click",openBlitzSpin);
 $("bonus-back").addEventListener("click",()=>showScreen("home"));
 $("bonus-spin-button").addEventListener("click",spinBlitzWheel);
+$("bonus-use-all-button").addEventListener("click",useAllBlitzTickets);
 renderBonusBoard();
 ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();void loadShopInventory();showScreen("loadout");});
 $("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
