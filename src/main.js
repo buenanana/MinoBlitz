@@ -15,7 +15,9 @@ loadingCurtainPreload.decode?.().catch(() => {});
 
 const $ = id => document.getElementById(id);
 const ui = {
-  home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"), bonus: $("bonus-spin-screen"), pause: $("pause-overlay"),
+  home: $("home-screen"), game: $("game-screen"), loadout: $("loadout-screen"),
+  tournament: $("tournament-screen"), battles: $("battles-screen"),
+  bonus: $("bonus-spin-screen"), pause: $("pause-overlay"),
   results: $("results-overlay"), help: $("help-overlay"), settings: $("settings-overlay"),
   play: $("play-button"), howTo: $("how-to-button"), closeHelp: $("close-help-button"),
   settingsButton: $("settings-button"), closeSettings: $("close-settings-button"),
@@ -109,9 +111,14 @@ function formatTime(seconds) {
   return Math.floor(whole / 60) + ":" + String(whole % 60).padStart(2, "0");
 }
 function showScreen(name) {
+  // Main screens are mutually exclusive. Online hubs are opened by the
+  // tournament UI module, but must also be hidden when the game switches
+  // to a loadout or gameplay screen.
   ui.home.hidden = name !== "home";
   ui.game.hidden = name !== "game";
   ui.loadout.hidden = name !== "loadout";
+  if (ui.tournament) ui.tournament.hidden = true;
+  if (ui.battles) ui.battles.hidden = true;
   if (ui.bonus) ui.bonus.hidden = name !== "bonus";
 }
 function updateBestScore() {
