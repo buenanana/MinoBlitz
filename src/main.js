@@ -2326,7 +2326,6 @@ ui.resume.addEventListener("click", pauseRound);
 ui.quit.addEventListener("click", returnHome);
 ui.homeButton.addEventListener("click", returnHome);
 $("tournament-submit-retry").addEventListener("click", () => { if (activeTournamentAttempt) void submitTournamentResult(activeTournamentAttempt); });
-$("create-battle-seek-button").addEventListener("click", createBattleSeek);
 $("battle-submit-retry").addEventListener("click", () => { if (activeBattle) void submitBattleResult(activeBattle); });
 ui.howTo.addEventListener("click", () => { ui.help.hidden = false; });
 ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
