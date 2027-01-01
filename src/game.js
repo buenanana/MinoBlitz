@@ -11,7 +11,7 @@ export const BUFFER_ROWS = 20;
 export const BOARD_HEIGHT = BOARD_VISIBLE_HEIGHT + BUFFER_ROWS;
 export const ROUND_LENGTH_SECONDS = 120;
 
-const LOCK_DELAY_SECONDS = 0.5;
+const LOCK_DELAY_SECONDS = 1;
 const PLACEMENT_LIMIT = 4;
 const MAX_LOCK_RESETS = 15;
 
@@ -376,7 +376,7 @@ export class GameEngine {
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.clearTopFiveVisibleRows();
+    if (this.collides(this.currentPiece)) this.gameOver = true;
     return true;
   }
 
@@ -482,8 +482,7 @@ export class GameEngine {
     // stale/reused piece IDs from making older tetrominoes join a Frenzy split.
     const lockedPieceId = this.nextPieceId++;
     piece.pieceId = lockedPieceId;
-    let minY = BOARD_HEIGHT;
-    let toppedOut = false;
+
     for (let row = 0; row < piece.shape.length; row++) {
       for (let col = 0; col < piece.shape[row].length; col++) {
         if (!piece.shape[row][col]) continue;
@@ -491,23 +490,16 @@ export class GameEngine {
         const y = piece.y + row;
         const x = piece.x + col;
 
-        // Anything above the hidden buffer counts as overflow. Do not write
-        // negative rows into the board array.
-        if (y < BUFFER_ROWS) toppedOut = true;
+        // Hidden-buffer rows are valid stack space. Top-out is decided by
+        // whether the next piece can occupy its spawn position.
         if (y < 0) continue;
 
         this.board[y][x] = piece.color;
         this.pieceIdBoard[y][x] = lockedPieceId;
         if (piece.powerup) this.powerupBoard[y][x] = piece.powerup;
         if (piece.coin) this.coinBoard[y][x] = true;
-        minY = Math.min(minY, y);
       }
     }
-
-    // Clear the five visible top rows AND the hidden buffer above them.
-    // This keeps the board dimensions fixed while ensuring the next spawn
-    // cannot remain blocked by leftover overflow cells.
-    if (toppedOut || minY < BUFFER_ROWS) this.clearTopFiveVisibleRows();
 
     this.score += 80;
     if (this.timeLeft >= ROUND_LENGTH_SECONDS - 30) this.scoreFirst30 += 80;
@@ -541,7 +533,7 @@ export class GameEngine {
     }
 
     this.lastLockEvent = {
-      pieceId: lockedPieceId, spin, cleared, toppedOut, triggeredPowerups, allClear
+      pieceId: lockedPieceId, spin, cleared, toppedOut: false, triggeredPowerups, allClear
     };
     if (this.timeExpired) return;
 
@@ -555,12 +547,12 @@ export class GameEngine {
   }
 
   recoverBlockedSpawn() {
-    if (this.collides(this.currentPiece)) {
-      this.clearTopFiveVisibleRows();
-      if (this.collides(this.currentPiece)) {
-        this.currentPiece.y = Math.max(0, BUFFER_ROWS - this.currentPiece.shape.length);
-      }
-    }
+    // A stack may extend into the hidden buffer without ending the round.
+    // Top out only when the next piece cannot occupy its spawn position.
+    if (!this.collides(this.currentPiece)) return true;
+    this.gameOver = true;
+    if (this.lastLockEvent) this.lastLockEvent.toppedOut = true;
+    return false;
   }
 
   clearTopFiveVisibleRows() {
