@@ -705,6 +705,37 @@ export function initTournamentUI(startTournamentHandler) {
   if (!screen || !listNode || !createForm) return;
   onStartTournament = startTournamentHandler;
 
+  const battlesButton = $("battles-button");
+  const battlesScreen = $("battles-screen");
+  battlesButton?.addEventListener("click", async () => {
+    battlesButton.disabled = true;
+    const originalLabel = battlesButton.textContent;
+    battlesButton.textContent = "CHECKING ACCESS...";
+    try {
+      // The tournament API's list response is the authoritative admin check.
+      const access = await tournamentRequest("list");
+      if (!access.is_admin) {
+        window.alert("Battles is currently available to administrators only.");
+        return;
+      }
+      screen.hidden = true;
+      $("home-screen").hidden = true;
+      $("game-screen").hidden = true;
+      $("loadout-screen").hidden = true;
+      battlesScreen.hidden = false;
+    } catch (error) {
+      window.alert(error.message || "Could not verify administrator access.");
+    } finally {
+      battlesButton.disabled = false;
+      battlesButton.textContent = originalLabel;
+    }
+  });
+
+  $("battles-back")?.addEventListener("click", () => {
+    battlesScreen.hidden = true;
+    $("home-screen").hidden = false;
+  });
+
   $("tournaments-button").addEventListener("click", () => {
     screen.hidden = false;
     $("home-screen").hidden = true;
