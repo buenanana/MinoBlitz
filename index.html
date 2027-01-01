@@ -268,9 +268,20 @@
         <h1>BATTLE<br><span>HUB</span></h1>
         <p>Challenge other players and climb the ratings.</p>
       </div>
-      <section class="battles-placeholder">
-        <h2>BATTLES ARE UNDER CONSTRUCTION</h2>
-        <p>The battle system is coming soon. This is where Battle Seeks, matchups, and your battle history will live.</p>
+      <section class="battles-dashboard">
+        <div class="battle-rating-panel">
+          <div><span class="battle-panel-kicker">YOUR BATTLE RATING</span><strong id="battle-rating-value">1,000</strong><small id="battle-rating-record">0 W · 0 L · 0 D</small></div>
+          <button id="battles-refresh" class="button button-secondary" type="button">REFRESH</button>
+        </div>
+        <section class="battle-section">
+          <div class="battle-section-heading"><h2>OPEN BATTLE SEEKS</h2><span>CHOOSE A CHALLENGE</span></div>
+          <div id="battle-seek-list" class="battle-list"><div class="tournament-empty">Loading Battle Seeks...</div></div>
+        </section>
+        <section class="battle-section">
+          <div class="battle-section-heading"><h2>YOUR BATTLES</h2><span>RECENT MATCHES</span></div>
+          <div id="my-battle-list" class="battle-list"><div class="tournament-empty">Your battle history will appear here.</div></div>
+        </section>
+        <p id="battles-message" class="tournament-message" aria-live="polite"></p>
       </section>
     </section>
 
