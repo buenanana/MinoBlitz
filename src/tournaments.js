@@ -816,7 +816,7 @@ async function acceptBattleSeek(battle, button) {
   }
 }
 
-export function initTournamentUI(startTournamentHandler, startBattleHandler) {
+export function initTournamentUI(startTournamentHandler, startBattleHandler, startBattleSeekHandler) {
   if (!screen || !listNode || !createForm) return;
   onStartTournament = startTournamentHandler;
   onStartBattle = startBattleHandler;
@@ -853,6 +853,14 @@ export function initTournamentUI(startTournamentHandler, startBattleHandler) {
     $("home-screen").hidden = false;
   });
   $("battles-refresh")?.addEventListener("click", loadBattles);
+  $("create-battle-seek-hub")?.addEventListener("click", () => {
+    if (!hasDisplayName) {
+      battleMessage("Create an online profile and choose a display name before posting a Battle Seek.", true);
+      return;
+    }
+    if (startBattleSeekHandler) startBattleSeekHandler();
+    else battleMessage("Battle Seek setup is unavailable. Refresh and try again.", true);
+  });
 
   $("tournaments-button").addEventListener("click", () => {
     screen.hidden = false;
