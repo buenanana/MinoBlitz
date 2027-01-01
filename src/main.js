@@ -66,6 +66,8 @@ let previousFrame = 0;
 let animationId = null;
 let resultShown = false;
 let activeTournamentAttempt = null;
+let activeBattle = null;
+let pendingBattle = null;
 let activeGameRunId = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
@@ -947,7 +949,21 @@ function finishRound() {
   void awardCompletedGame(activeGameRunId, Math.max(0, Math.floor(game.score)));
   const tournamentStatus = $("tournament-result-status");
   const retryButton = $("tournament-submit-retry");
-  if (activeTournamentAttempt) {
+  const createSeekButton = $("create-battle-seek-button");
+  const battleStatus = $("battle-result-status");
+  const battleRetry = $("battle-submit-retry");
+  if (createSeekButton) {
+    createSeekButton.hidden = Boolean(activeTournamentAttempt || activeBattle);
+    createSeekButton.disabled = false;
+    createSeekButton.textContent = "CREATE BATTLE SEEK";
+  }
+  if (battleStatus) { battleStatus.hidden = true; battleStatus.textContent = ""; }
+  if (battleRetry) battleRetry.hidden = true;
+  if (activeBattle) {
+    ui.replay.hidden = true;
+    if (battleStatus) { battleStatus.hidden = false; battleStatus.textContent = "Submitting your battle result..."; }
+    void submitBattleResult(activeBattle);
+  } else if (activeTournamentAttempt) {
     ui.replay.hidden = true;
     if (tournamentStatus) { tournamentStatus.hidden = false; tournamentStatus.textContent = "Submitting tournament score..."; }
     if (retryButton) retryButton.hidden = true;
@@ -958,6 +974,79 @@ function finishRound() {
     if (retryButton) retryButton.hidden = true;
   }
 }
+
+async function createBattleSeek() {
+  const button = $("create-battle-seek-button");
+  const status = $("battle-result-status");
+  if (!button || button.disabled || activeTournamentAttempt || activeBattle) return;
+  button.disabled = true;
+  button.textContent = "POSTING SEEK...";
+  if (status) { status.hidden = false; status.textContent = "Posting your Battle Seek..."; }
+  try {
+    const result = await tournamentRequest("create_battle_seek", {
+      round_time_seconds: 120,
+      scoring_mode: "classic",
+      score: Math.max(0, Math.floor(game.score)),
+      lines_cleared: Math.max(0, Math.floor(game.lines)),
+      t_spins: Math.max(0, Math.floor(game.tSpins || 0)),
+      loadout: {
+        powerups: [...(game.equippedPowerups || selectedPowerups)],
+        finisher: game.selectedFinisher || selectedFinisher
+      },
+      run_stats: {
+        powerups_used: [...(game.powerupsUsed || [])],
+        multiplier: game.multiplier,
+        coins_earned: game.coins,
+        finisher_used: game.finisherUsed ? game.selectedFinisher : null
+      }
+    });
+    button.textContent = "BATTLE SEEK POSTED";
+    if (status) status.textContent = "Your Battle Seek is live! Other players can accept it from the Battles Hub.";
+    console.info("Mino Blitz: Battle Seek created", result.battle);
+  } catch (error) {
+    button.disabled = false;
+    button.textContent = "CREATE BATTLE SEEK";
+    if (status) { status.hidden = false; status.textContent = "Could not post Battle Seek: " + (error.message || "Try again."); }
+  }
+}
+
+async function submitBattleResult(battle) {
+  const status = $("battle-result-status");
+  const retry = $("battle-submit-retry");
+  if (!battle || battle.submitted || battle.submitting) return;
+  battle.submitting = true;
+  if (status) { status.hidden = false; status.textContent = "Submitting your battle result..."; }
+  if (retry) retry.hidden = true;
+  try {
+    const result = await tournamentRequest("submit_battle_result", {
+      battle_id: battle.id || battle.battle_id,
+      score: Math.max(0, Math.floor(game.score)),
+      lines_cleared: Math.max(0, Math.floor(game.lines)),
+      t_spins: Math.max(0, Math.floor(game.tSpins || 0)),
+      loadout: {
+        powerups: [...(game.equippedPowerups || selectedPowerups)],
+        finisher: game.selectedFinisher || selectedFinisher
+      },
+      run_stats: {
+        powerups_used: [...(game.powerupsUsed || [])],
+        multiplier: game.multiplier,
+        coins_earned: game.coins,
+        finisher_used: game.finisherUsed ? game.selectedFinisher : null
+      }
+    });
+    battle.submitted = true;
+    const outcome = result.result?.is_draw ? "It's a draw!" :
+      result.result?.winner_id === battle.created_by ? "The creator won!" : "You won!";
+    const delta = Number(result.result?.opponent_rating_change || 0);
+    if (status) status.textContent = "Battle complete — " + outcome + " Your rating " + (delta >= 0 ? "+" : "") + delta + ".";
+  } catch (error) {
+    if (status) status.textContent = "Battle result submission failed: " + (error.message || "Please retry.");
+    if (retry) retry.hidden = false;
+  } finally {
+    battle.submitting = false;
+  }
+}
+
 async function submitTournamentResult(activeAttempt) {
   const status = $("tournament-result-status");
   const retryButton = $("tournament-submit-retry");
@@ -1709,6 +1798,7 @@ function initializeRound() {
   game.selectedFinisher = tournamentAttempt ? (tournamentAttempt.selected_finisher || "none") : selectedFinisher;
   game.reset();
   if (tournamentAttempt) game.timeLeft = Math.max(30, Math.min(600, Number(tournamentAttempt.round_time_seconds) || 120));
+  if (activeBattle) game.timeLeft = Math.max(30, Math.min(600, Number(activeBattle.round_time_seconds) || 120));
   ui.replay.hidden = false;
   $("tournament-result-status").hidden = true;
   $("tournament-submit-retry").hidden = true;
@@ -1880,6 +1970,19 @@ function startTournamentRound(tournament, attempt) {
   $("loadout-play").textContent = "PLAY ▶";
   startRound();
 }
+function openBattleLoadout(battle) {
+  pendingBattle = battle;
+  pendingTournamentLoadout = null;
+  activeTournamentAttempt = null;
+  tournamentRequiredPowerups = new Set();
+  $("loadout-title").textContent = "BATTLE LOADOUT";
+  $("loadout-play").textContent = "PLAY BATTLE ▶";
+  $("loadout-play").disabled = false;
+  renderLoadout();
+  void loadShopInventory();
+  void refreshWallet();
+  showScreen("loadout");
+}
 function openTournamentLoadout(tournament) {
   const allowed = tournament.allowed_powerups || [];
   const required = tournament.required_powerups || [];
@@ -1905,6 +2008,20 @@ function openTournamentLoadout(tournament) {
   showScreen("loadout");
 }
 async function beginSelectedRound() {
+  if (pendingBattle) {
+    const button = $("loadout-play");
+    button.disabled = true;
+    button.textContent = "STARTING BATTLE...";
+    activeBattle = { ...pendingBattle, id: pendingBattle.id || pendingBattle.battle_id, submitted: false, submitting: false };
+    pendingBattle = null;
+    activeTournamentAttempt = null;
+    pendingTournamentLoadout = null;
+    tournamentRequiredPowerups = new Set();
+    button.disabled = false;
+    button.textContent = "PLAY ▶";
+    startRound();
+    return;
+  }
   if (!pendingTournamentLoadout) {
     startRound();
     return;
@@ -1953,6 +2070,8 @@ function initializeHome() {
   ui.pause.hidden = true; ui.results.hidden = true;
   showScreen("home");
   activeTournamentAttempt = null;
+  activeBattle = null;
+  pendingBattle = null;
   pendingTournamentLoadout = null;
   tournamentRequiredPowerups = new Set();
   if (savedNormalPowerups) selectedPowerups = savedNormalPowerups;
@@ -1961,6 +2080,7 @@ function initializeHome() {
   savedNormalFinisher = null;
   $("loadout-play").disabled = false;
   $("loadout-play").textContent = "PLAY ▶";
+  $("loadout-title").textContent = "CHOOSE YOUR POWER-UPS";
 }
 function returnHome() {
   runDoorTransition(initializeHome, () => audio.playTrack("menu"));
@@ -2189,6 +2309,8 @@ ui.resume.addEventListener("click", pauseRound);
 ui.quit.addEventListener("click", returnHome);
 ui.homeButton.addEventListener("click", returnHome);
 $("tournament-submit-retry").addEventListener("click", () => { if (activeTournamentAttempt) void submitTournamentResult(activeTournamentAttempt); });
+$("create-battle-seek-button").addEventListener("click", createBattleSeek);
+$("battle-submit-retry").addEventListener("click", () => { if (activeBattle) void submitBattleResult(activeBattle); });
 ui.howTo.addEventListener("click", () => { ui.help.hidden = false; });
 ui.closeHelp.addEventListener("click", () => { ui.help.hidden = true; });
 ui.settingsButton.addEventListener("click", () => { ui.settings.hidden = false; renderSettings(); });
@@ -2253,7 +2375,7 @@ ui.board.addEventListener("pointerdown", event => {
 
 renderSettings();
 void initOnlineProfile().then(loadShopInventory);
-initTournamentUI(openTournamentLoadout);
+initTournamentUI(openTournamentLoadout, openBattleLoadout);
 updateBestScore();
 showScreen("home");
 audio.playTrack("menu");
