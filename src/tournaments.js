@@ -752,7 +752,7 @@ function renderBattleCard(battle, isSeek = false) {
   if (isSeek) {
     const accept = makeElement("button", "button button-primary", "ACCEPT CHALLENGE");
     accept.type = "button";
-    accept.addEventListener("click", () => acceptBattleSeek(battle));
+    accept.addEventListener("click", () => acceptBattleSeek(battle, accept));
     actions.append(accept);
   } else if (battle.status === "accepted" && battle.opponent_id === currentBattlePlayerId) {
     // Only the opponent can launch the second round. The creator waits for it.
@@ -802,8 +802,7 @@ async function loadBattles() {
   }
 }
 
-async function acceptBattleSeek(battle) {
-  const button = [...$("battle-seek-list").querySelectorAll("button")].find(node => node.textContent === "ACCEPTING..." || node.closest(".battle-card")?.querySelector(".battle-card-title")?.textContent === (battle.attempts?.find(item => item.seat === "creator")?.player_display_name || "Mino Blitz player") + "'s Battle Seek");
+async function acceptBattleSeek(battle, button) {
   if (button) { button.disabled = true; button.textContent = "ACCEPTING..."; }
   try {
     const result = await tournamentRequest("accept_battle_seek", { battle_id: battle.id });
