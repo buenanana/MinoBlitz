@@ -736,6 +736,13 @@ function renderBattleCard(battle, isSeek = false) {
     creator ? Number(creator.score).toLocaleString() + " points · " + Number(creator.lines_cleared || 0).toLocaleString() + " lines" : "Creator's result unavailable");
   const setup = makeElement("p", "battle-card-meta", battleLoadoutSummary(creator));
   card.append(top, title, details, setup);
+  if (battle.status === "open" && battle.expires_at) {
+    const remaining = Math.max(0, Date.parse(battle.expires_at) - Date.now());
+    const hours = Math.floor(remaining / 3600000);
+    const minutes = Math.floor((remaining % 3600000) / 60000);
+    card.append(makeElement("p", "battle-card-meta",
+      remaining > 0 ? "EXPIRES IN " + hours + "H " + minutes + "M" : "EXPIRING / CLEANUP PENDING"));
+  }
   if (opponent) {
     card.append(makeElement("p", "battle-card-meta",
       "Opponent: " + Number(opponent.score).toLocaleString() + " points · " + Number(opponent.lines_cleared || 0).toLocaleString() + " lines"));
@@ -754,6 +761,11 @@ function renderBattleCard(battle, isSeek = false) {
     accept.type = "button";
     accept.addEventListener("click", () => acceptBattleSeek(battle, accept));
     actions.append(accept);
+  } else if (battle.status === "open" && battle.created_by === currentBattlePlayerId) {
+    const cancel = makeElement("button", "button button-danger", "CANCEL SEEK");
+    cancel.type = "button";
+    cancel.addEventListener("click", () => cancelBattleSeek(battle, cancel));
+    actions.append(cancel);
   } else if (battle.status === "accepted" && battle.opponent_id === currentBattlePlayerId) {
     // Only the opponent can launch the second round. The creator waits for it.
     const play = makeElement("button", "button button-primary",
@@ -812,6 +824,19 @@ async function acceptBattleSeek(battle, button) {
     else await loadBattles();
   } catch (error) {
     battleMessage(error.message || "Could not accept this Battle Seek.", true);
+    await loadBattles();
+  }
+}
+
+async function cancelBattleSeek(battle, button) {
+  if (!window.confirm("Delete this Battle Seek? It will disappear completely and cannot be restored.")) return;
+  if (button) { button.disabled = true; button.textContent = "DELETING..."; }
+  try {
+    await tournamentRequest("cancel_battle_seek", { battle_id: battle.id });
+    battleMessage("Battle Seek deleted.");
+    await loadBattles();
+  } catch (error) {
+    battleMessage(error.message || "Could not delete this Battle Seek.", true);
     await loadBattles();
   }
 }
