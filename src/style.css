@@ -1773,3 +1773,30 @@ body.reduced-flashing .game-score-text {
   font-size: clamp(18px, 4vw, 25px);
 }
 .battles-placeholder p { margin: 0; color: #d4def2; line-height: 1.6; }
+
+
+/* Battle hub */
+.battles-dashboard { width:min(100% - 28px, 760px); margin:0 auto 36px; display:grid; gap:18px; }
+.battle-rating-panel { display:flex; align-items:center; justify-content:space-between; gap:16px; padding:18px 20px; border:2px solid #f39a35; background:linear-gradient(135deg,#42264a,#17213e); box-shadow:0 8px 24px #0007; }
+.battle-rating-panel > div { display:grid; gap:3px; }
+.battle-panel-kicker { color:#ffc45b; font-size:11px; font-weight:900; letter-spacing:.12em; }
+#battle-rating-value { color:#fff; font-family:var(--font-display); font-size:clamp(30px,7vw,42px); line-height:1; }
+#battle-rating-record { color:#c8d5ed; font-size:11px; letter-spacing:.08em; }
+.battle-section { padding:16px; border:1px solid #586184; background:linear-gradient(145deg,#25213fdd,#10182fdd); }
+.battle-section-heading { display:flex; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; }
+.battle-section-heading h2 { margin:0; color:#ffc45b; font-family:var(--font-display); font-size:clamp(15px,3.5vw,21px); }
+.battle-section-heading span { color:#aab7d4; font-size:9px; letter-spacing:.1em; text-align:right; }
+.battle-list { display:grid; gap:10px; }
+.battle-card { display:grid; gap:10px; padding:13px; border:1px solid #596487; background:#111a32; }
+.battle-card-top { display:flex; justify-content:space-between; align-items:center; gap:8px; color:#aebcda; font-size:10px; }
+.battle-card-title { margin:0; color:#fff; font-size:16px; overflow-wrap:anywhere; }
+.battle-card-meta { margin:0; color:#c2cde2; font-size:12px; line-height:1.5; }
+.battle-card-actions { display:flex; justify-content:flex-end; gap:8px; flex-wrap:wrap; }
+.battle-card-actions .button { min-width:112px; }
+.battle-result-tag { color:#ffc45b; font-weight:900; letter-spacing:.08em; }
+.battle-card-score { color:#fff; font-weight:900; }
+@media(max-width:430px) {
+ .battle-rating-panel { padding:14px; }
+ .battle-section { padding:12px; }
+ .battle-section-heading { align-items:flex-start; }
+}
