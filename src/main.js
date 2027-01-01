@@ -771,6 +771,7 @@ async function spinBlitzWheel() {
   } finally {
     bonusSpinBusy=false;
     button.disabled=bonusTickets<1;
+    $("bonus-use-all-button").disabled=bonusTickets<1;
     button.textContent="SPIN ↻";
   }
 }
