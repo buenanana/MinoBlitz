@@ -1382,7 +1382,7 @@ function renderLoadout(){
     else if (!allowedFinishers.has(selectedFinisher)) selectedFinisher = [...allowedFinishers][0] || "none";
   }
   const title = $("loadout-title");
-  if (title) title.textContent = tournamentMode ? "TOURNAMENT LOADOUT" : "CHOOSE YOUR POWER-UPS";
+  if (title) title.textContent = tournamentMode ? "TOURNAMENT LOADOUT" : pendingBattle ? "BATTLE LOADOUT" : "CHOOSE YOUR POWER-UPS";
   const finisherChoice = document.querySelector(".finisher-choice");
   if (finisherChoice) finisherChoice.hidden = false;
   const finisherButton = $("change-finisher");
