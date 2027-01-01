@@ -68,6 +68,7 @@ let resultShown = false;
 let activeTournamentAttempt = null;
 let activeBattle = null;
 let pendingBattle = null;
+let pendingBattleSeek = false;
 let activeGameRunId = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
@@ -949,15 +950,9 @@ function finishRound() {
   void awardCompletedGame(activeGameRunId, Math.max(0, Math.floor(game.score)));
   const tournamentStatus = $("tournament-result-status");
   const retryButton = $("tournament-submit-retry");
-  const createSeekButton = $("create-battle-seek-button");
   const battleStatus = $("battle-result-status");
   const battleRetry = $("battle-submit-retry");
-  if (createSeekButton) {
-    createSeekButton.hidden = Boolean(activeTournamentAttempt || activeBattle);
-    createSeekButton.disabled = false;
-    createSeekButton.textContent = "CREATE BATTLE SEEK";
-  }
-  if (battleStatus) { battleStatus.hidden = true; battleStatus.textContent = ""; }
+remove result button handling  if (battleStatus) { battleStatus.hidden = true; battleStatus.textContent = ""; }
   if (battleRetry) battleRetry.hidden = true;
   if (activeBattle) {
     ui.replay.hidden = true;
@@ -972,15 +967,17 @@ function finishRound() {
     ui.replay.hidden = false;
     if (tournamentStatus) tournamentStatus.hidden = true;
     if (retryButton) retryButton.hidden = true;
+    if (pendingBattleSeek) {
+      pendingBattleSeek = false;
+      if (battleStatus) { battleStatus.hidden = false; battleStatus.textContent = "Posting your Battle Seek..."; }
+      void createBattleSeek();
+    }
   }
 }
 
 async function createBattleSeek() {
-  const button = $("create-battle-seek-button");
   const status = $("battle-result-status");
-  if (!button || button.disabled || activeTournamentAttempt || activeBattle) return;
-  button.disabled = true;
-  button.textContent = "POSTING SEEK...";
+  if (activeTournamentAttempt || activeBattle) return;
   if (status) { status.hidden = false; status.textContent = "Posting your Battle Seek..."; }
   try {
     const result = await tournamentRequest("create_battle_seek", {
@@ -1000,12 +997,9 @@ async function createBattleSeek() {
         finisher_used: game.finisherUsed ? game.selectedFinisher : null
       }
     });
-    button.textContent = "BATTLE SEEK POSTED";
     if (status) status.textContent = "Your Battle Seek is live! Other players can accept it from the Battles Hub.";
     console.info("Mino Blitz: Battle Seek created", result.battle);
   } catch (error) {
-    button.disabled = false;
-    button.textContent = "CREATE BATTLE SEEK";
     if (status) { status.hidden = false; status.textContent = "Could not post Battle Seek: " + (error.message || "Try again."); }
   }
 }
@@ -1970,6 +1964,20 @@ function startTournamentRound(tournament, attempt) {
   $("loadout-play").textContent = "PLAY ▶";
   startRound();
 }
+function openBattleSeekLoadout() {
+  pendingBattleSeek = true;
+  pendingBattle = null;
+  pendingTournamentLoadout = null;
+  activeTournamentAttempt = null;
+  tournamentRequiredPowerups = new Set();
+  $("loadout-title").textContent = "BATTLE SEEK LOADOUT";
+  $("loadout-play").textContent = "PLAY ▶";
+  $("loadout-play").disabled = false;
+  renderLoadout();
+  void loadShopInventory();
+  void refreshWallet();
+  showScreen("loadout");
+}
 function openBattleLoadout(battle) {
   pendingBattle = battle;
   pendingTournamentLoadout = null;
@@ -2008,6 +2016,13 @@ function openTournamentLoadout(tournament) {
   showScreen("loadout");
 }
 async function beginSelectedRound() {
+  if (pendingBattleSeek) {
+    pendingBattleSeek = false;
+    $("loadout-play").disabled = false;
+    $("loadout-play").textContent = "PLAY ▶";
+    startRound();
+    return;
+  }
   if (pendingBattle) {
     const button = $("loadout-play");
     button.disabled = true;
@@ -2146,7 +2161,7 @@ $("bonus-spin-button").addEventListener("click",spinBlitzWheel);
 $("bonus-use-all-button").addEventListener("click",useAllBlitzTickets);
 renderBonusBoard();
 ui.play.addEventListener("click",()=>{pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();void refreshWallet();void loadShopInventory();showScreen("loadout");});
-$("loadout-back").addEventListener("click",()=>{if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
+$("loadout-back").addEventListener("click",()=>{if(pendingBattleSeek){pendingBattleSeek=false;$("loadout-title").textContent="CHOOSE YOUR POWER-UPS";$("loadout-play").textContent="PLAY ▶";$("battles-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else if(pendingTournamentLoadout){pendingTournamentLoadout=null;tournamentRequiredPowerups=new Set();if(savedNormalPowerups)selectedPowerups=savedNormalPowerups;if(savedNormalFinisher)selectedFinisher=savedNormalFinisher;savedNormalPowerups=null;savedNormalFinisher=null;$("loadout-play").disabled=false;$("loadout-play").textContent="PLAY ▶";renderLoadout();$("tournament-screen").hidden=false;$("home-screen").hidden=true;$("loadout-screen").hidden=true;}else showScreen("home");});
 $("loadout-play").addEventListener("click",beginSelectedRound);
 $("change-finisher").addEventListener("click",openFinisherPicker);
 $("close-finisher-picker").addEventListener("click",()=>$("finisher-picker").hidden=true);
@@ -2375,7 +2390,7 @@ ui.board.addEventListener("pointerdown", event => {
 
 renderSettings();
 void initOnlineProfile().then(loadShopInventory);
-initTournamentUI(openTournamentLoadout, openBattleLoadout);
+initTournamentUI(openTournamentLoadout, openBattleLoadout, openBattleSeekLoadout);
 updateBestScore();
 showScreen("home");
 audio.playTrack("menu");
