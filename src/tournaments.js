@@ -15,6 +15,8 @@ let tournaments = [];
 let isAdmin = false;
 let hasDisplayName = false;
 let onStartTournament = null;
+let onStartBattle = null;
+let battlesBusy = false;
 
 function message(text, isError = false) {
   messageNode.textContent = text;
@@ -701,9 +703,122 @@ async function createTournament(event) {
   }
 }
 
-export function initTournamentUI(startTournamentHandler) {
+
+function battleMessage(text, isError = false) {
+  const node = $("battles-message");
+  if (!node) return;
+  node.textContent = text;
+  node.classList.toggle("is-error", isError);
+}
+
+function battleLoadoutSummary(attempt) {
+  const loadout = attempt?.loadout || {};
+  const powerups = Array.isArray(loadout.powerups) ? loadout.powerups : [];
+  const finisher = typeof loadout.finisher === "string" && loadout.finisher !== "none" ? loadout.finisher : "No finisher";
+  return (powerups.length ? powerups.join(" · ") : "No power-ups") + " · " + finisher;
+}
+
+function renderBattleCard(battle, isSeek = false) {
+  const card = makeElement("article", "battle-card");
+  const attempts = battle.attempts || [];
+  const creator = attempts.find(item => item.seat === "creator");
+  const opponent = attempts.find(item => item.seat === "opponent");
+  const top = makeElement("div", "battle-card-top");
+  top.append(
+    makeElement("span", "battle-result-tag", isSeek ? "OPEN CHALLENGE" : String(battle.status || "BATTLE").toUpperCase()),
+    makeElement("span", "", (Number(battle.round_time_seconds) || 120) + " SEC · " + String(battle.scoring_mode || "classic").toUpperCase())
+  );
+  const title = makeElement("h3", "battle-card-title",
+    isSeek ? (creator?.player_display_name || "Mino Blitz player") + "'s Battle Seek" :
+      (creator?.player_display_name || "Battle") + (opponent ? " vs " + opponent.player_display_name : ""));
+  const details = makeElement("p", "battle-card-meta",
+    creator ? Number(creator.score).toLocaleString() + " points · " + Number(creator.lines_cleared || 0).toLocaleString() + " lines" : "Creator's result unavailable");
+  const setup = makeElement("p", "battle-card-meta", battleLoadoutSummary(creator));
+  card.append(top, title, details, setup);
+  if (opponent) {
+    card.append(makeElement("p", "battle-card-meta",
+      "Opponent: " + Number(opponent.score).toLocaleString() + " points · " + Number(opponent.lines_cleared || 0).toLocaleString() + " lines"));
+  }
+  if (battle.status === "completed") {
+    const outcome = battle.winner_id
+      ? (battle.winner_id === battle.created_by ? creator?.player_display_name : opponent?.player_display_name) + " won"
+      : "It's a draw";
+    card.append(makeElement("p", "battle-card-meta battle-result-tag", outcome));
+  } else if (battle.status === "accepted" && !opponent) {
+    card.append(makeElement("p", "battle-card-meta", "Waiting for the opponent's round."));
+  }
+  const actions = makeElement("div", "battle-card-actions");
+  if (isSeek) {
+    const accept = makeElement("button", "button button-primary", "ACCEPT CHALLENGE");
+    accept.type = "button";
+    accept.addEventListener("click", () => acceptBattleSeek(battle));
+    actions.append(accept);
+  } else if (battle.status === "accepted" && battle.opponent_id) {
+    // Only the opponent can launch the second round. The creator waits for it.
+    const play = makeElement("button", "button button-primary",
+      attempts.some(item => item.seat === "opponent") ? "RESULT RECORDED" : "PLAY BATTLE");
+    play.type = "button";
+    play.disabled = attempts.some(item => item.seat === "opponent") || !onStartBattle;
+    if (battle.opponent_id && !attempts.some(item => item.seat === "opponent")) {
+      play.addEventListener("click", () => onStartBattle?.(battle));
+    }
+    actions.append(play);
+  }
+  if (actions.childElementCount) card.append(actions);
+  return card;
+}
+
+async function loadBattles() {
+  if (battlesBusy) return;
+  battlesBusy = true;
+  const seeksNode = $("battle-seek-list");
+  const mineNode = $("my-battle-list");
+  if (!seeksNode || !mineNode) { battlesBusy = false; return; }
+  seeksNode.replaceChildren(makeElement("div", "tournament-empty", "Loading Battle Seeks..."));
+  mineNode.replaceChildren(makeElement("div", "tournament-empty", "Loading your battles..."));
+  try {
+    const result = await tournamentRequest("list_battles");
+    const rating = result.rating || {};
+    $("battle-rating-value").textContent = Number(rating.rating ?? 1000).toLocaleString();
+    $("battle-rating-record").textContent =
+      Number(rating.wins || 0) + " W · " + Number(rating.losses || 0) + " L · " + Number(rating.draws || 0) + " D";
+    seeksNode.replaceChildren();
+    const seeks = result.seeks || [];
+    if (!seeks.length) seeksNode.append(makeElement("div", "tournament-empty", "No open Battle Seeks right now. Check back later."));
+    for (const battle of seeks) seeksNode.append(renderBattleCard(battle, true));
+    mineNode.replaceChildren();
+    const mine = result.my_battles || [];
+    if (!mine.length) mineNode.append(makeElement("div", "tournament-empty", "Your battles will appear here after you create or accept a Seek."));
+    for (const battle of mine) mineNode.append(renderBattleCard(battle, false));
+    battleMessage("Battle data updated.");
+  } catch (error) {
+    seeksNode.replaceChildren(makeElement("div", "tournament-empty", error.message || "Could not load Battle Seeks."));
+    mineNode.replaceChildren(makeElement("div", "tournament-empty", "Battle history could not be loaded."));
+    battleMessage(error.message || "Could not load Battles.", true);
+  } finally {
+    battlesBusy = false;
+  }
+}
+
+async function acceptBattleSeek(battle) {
+  const button = [...$("battle-seek-list").querySelectorAll("button")].find(node => node.textContent === "ACCEPTING..." || node.closest(".battle-card")?.querySelector(".battle-card-title")?.textContent === (battle.attempts?.find(item => item.seat === "creator")?.player_display_name || "Mino Blitz player") + "'s Battle Seek");
+  if (button) { button.disabled = true; button.textContent = "ACCEPTING..."; }
+  try {
+    const result = await tournamentRequest("accept_battle_seek", { battle_id: battle.id });
+    const accepted = { ...battle, ...result.battle, id: result.battle?.battle_id || battle.id };
+    battleMessage("Challenge accepted. Choose your setup and play your round.");
+    if (onStartBattle) onStartBattle(accepted);
+    else await loadBattles();
+  } catch (error) {
+    battleMessage(error.message || "Could not accept this Battle Seek.", true);
+    await loadBattles();
+  }
+}
+
+export function initTournamentUI(startTournamentHandler, startBattleHandler) {
   if (!screen || !listNode || !createForm) return;
   onStartTournament = startTournamentHandler;
+  onStartBattle = startBattleHandler;
 
   const battlesButton = $("battles-button");
   const battlesScreen = $("battles-screen");
@@ -723,6 +838,7 @@ export function initTournamentUI(startTournamentHandler) {
       $("game-screen").hidden = true;
       $("loadout-screen").hidden = true;
       battlesScreen.hidden = false;
+      await loadBattles();
     } catch (error) {
       window.alert(error.message || "Could not verify administrator access.");
     } finally {
@@ -735,6 +851,7 @@ export function initTournamentUI(startTournamentHandler) {
     battlesScreen.hidden = true;
     $("home-screen").hidden = false;
   });
+  $("battles-refresh")?.addEventListener("click", loadBattles);
 
   $("tournaments-button").addEventListener("click", () => {
     screen.hidden = false;
