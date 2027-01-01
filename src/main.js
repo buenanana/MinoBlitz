@@ -953,7 +953,7 @@ function finishRound() {
   const retryButton = $("tournament-submit-retry");
   const battleStatus = $("battle-result-status");
   const battleRetry = $("battle-submit-retry");
-remove result button handling  if (battleStatus) { battleStatus.hidden = true; battleStatus.textContent = ""; }
+  if (battleStatus) { battleStatus.hidden = true; battleStatus.textContent = ""; }
   if (battleRetry) battleRetry.hidden = true;
   if (activeBattle) {
     ui.replay.hidden = true;
