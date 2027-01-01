@@ -376,7 +376,7 @@ export class GameEngine {
     this.holdUsed = false;
     this.lastMoveWasRotation = false;
     this.lastKickIndex = -1;
-    if (this.collides(this.currentPiece)) this.gameOver = true;
+    this.recoverBlockedSpawn();
     return true;
   }
 
@@ -548,11 +548,16 @@ export class GameEngine {
 
   recoverBlockedSpawn() {
     // A stack may extend into the hidden buffer without ending the round.
-    // Top out only when the next piece cannot occupy its spawn position.
+    // If the next piece cannot spawn, clear the top five visible rows and
+    // the hidden overflow above them, then continue the round.
     if (!this.collides(this.currentPiece)) return true;
-    this.gameOver = true;
+
     if (this.lastLockEvent) this.lastLockEvent.toppedOut = true;
-    return false;
+    this.clearTopFiveVisibleRows();
+
+    // The recovery clear should open the spawn area. Keep a final validity
+    // check as a safeguard rather than ending the round on the first block.
+    return !this.collides(this.currentPiece);
   }
 
   clearTopFiveVisibleRows() {
