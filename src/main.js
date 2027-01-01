@@ -69,6 +69,7 @@ let activeTournamentAttempt = null;
 let activeBattle = null;
 let pendingBattle = null;
 let pendingBattleSeek = false;
+let activeBattleSeekRound = false;
 let activeGameRunId = null;
 let pendingTournamentLoadout = null;
 let tournamentRequiredPowerups = new Set();
@@ -967,8 +968,8 @@ remove result button handling  if (battleStatus) { battleStatus.hidden = true; b
     ui.replay.hidden = false;
     if (tournamentStatus) tournamentStatus.hidden = true;
     if (retryButton) retryButton.hidden = true;
-    if (pendingBattleSeek) {
-      pendingBattleSeek = false;
+    if (activeBattleSeekRound) {
+      activeBattleSeekRound = false;
       if (battleStatus) { battleStatus.hidden = false; battleStatus.textContent = "Posting your Battle Seek..."; }
       void createBattleSeek();
     }
@@ -2018,6 +2019,7 @@ function openTournamentLoadout(tournament) {
 async function beginSelectedRound() {
   if (pendingBattleSeek) {
     pendingBattleSeek = false;
+    activeBattleSeekRound = true;
     $("loadout-play").disabled = false;
     $("loadout-play").textContent = "PLAY ▶";
     startRound();
