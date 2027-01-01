@@ -830,6 +830,9 @@ export function initTournamentUI(startTournamentHandler, startBattleHandler, sta
     try {
       // The tournament API's list response is the authoritative admin check.
       const access = await tournamentRequest("list");
+      // Keep the profile gate in sync when Battles is opened directly,
+      // without requiring the player to visit the Tournaments screen first.
+      hasDisplayName = Boolean(access.display_name);
       if (!access.is_admin) {
         window.alert("Battles is currently available to administrators only.");
         return;
