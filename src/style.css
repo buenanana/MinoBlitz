@@ -1796,3 +1796,10 @@ body.reduced-flashing .game-score-text {
  .battle-section { padding:12px; }
  .battle-section-heading { align-items:flex-start; }
 }
+
+
+/* Powerup loadout slots stay square at every screen width. */
+.selected-slot {
+  aspect-ratio: 1 / 1;
+  min-height: 0;
+}
