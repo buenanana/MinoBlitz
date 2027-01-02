@@ -1708,19 +1708,18 @@ body.reduced-flashing .game-score-text {
 }
 .home-grid .play-tile > .button {
   border-image-source: url("../assets/home-artwork/singleplayer-button.png");
-  color: #17172a;
 }
 .home-grid .tournament-tile > .button {
   border-image-source: url("../assets/home-artwork/tournaments-button.png");
-  color: #fff;
 }
 .home-grid .guide-tile > .button {
   border-image-source: url("../assets/home-artwork/howto-button.png");
-  color: #fff;
 }
 .home-grid .battles-tile > .button {
   border-image-source: url("../assets/home-artwork/battles-button.png");
-  color: #fff;
+}
+.home-grid .menu-tile > .button {
+  color: #000;
 }
 
 
