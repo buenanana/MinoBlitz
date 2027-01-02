@@ -604,7 +604,7 @@ button:focus-visible { outline: 3px solid var(--cyan); outline-offset: 3px; }
 .loadout-orange.chosen { color:#183400; border:10px solid transparent; border-image-source:url("../assets/StandardButton_Green_Small.png"); border-image-slice:10 fill; border-image-width:10px; border-image-repeat:stretch; background:transparent; box-shadow:none; filter:none; }
 .selected-slot {
   border:10px solid transparent;
-  border-image-source:url("../assets/button-grey.png");
+  border-image-source:url("../assets/powerup-slot.png");
   border-image-slice:10 fill;
   border-image-width:10px;
   border-image-repeat:stretch;
