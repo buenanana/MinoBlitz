@@ -1692,28 +1692,33 @@ body.reduced-flashing .game-score-text {
   border-image-source: url("../assets/home-artwork/howto-panel.png");
 }
 
-.home-grid .play-tile > .button {
-  background: url("../assets/home-artwork/singleplayer-button.png") center / 100% 100% no-repeat;
-  border: 0;
-  box-shadow: none;
-  color: #17172a;
-}
-.home-grid .tournament-tile > .button {
-  background: url("../assets/home-artwork/tournaments-button.png") center / 100% 100% no-repeat;
-  border: 0;
-  box-shadow: none;
-  color: #fff;
-}
-.home-grid .guide-tile > .button {
-  background: url("../assets/home-artwork/howto-button.png") center / 100% 100% no-repeat;
-  border: 0;
-  box-shadow: none;
-  color: #fff;
-}
+/* Home tile buttons share the same 10px nine-slice settings as the other UI buttons. */
 .home-grid .menu-tile > .button {
   width: 100%;
   align-self: stretch;
   flex: 0 0 auto;
+  border: 10px solid transparent;
+  border-image-slice: 10 fill;
+  border-image-width: 10px;
+  border-image-repeat: stretch;
+  background: transparent;
+  box-shadow: none;
+}
+.home-grid .play-tile > .button {
+  border-image-source: url("../assets/home-artwork/singleplayer-button.png");
+  color: #17172a;
+}
+.home-grid .tournament-tile > .button {
+  border-image-source: url("../assets/home-artwork/tournaments-button.png");
+  color: #fff;
+}
+.home-grid .guide-tile > .button {
+  border-image-source: url("../assets/home-artwork/howto-button.png");
+  color: #fff;
+}
+.home-grid .battles-tile > .button {
+  border-image-source: url("../assets/home-artwork/battles-button.png");
+  color: #fff;
 }
 
 
@@ -1746,15 +1751,9 @@ body.reduced-flashing .game-score-text {
 }
 
 
-/* Battles currently reuses the orange single-player frame and button artwork. */
+/* Battles uses its own home tile panel and button artwork. */
 .battles-tile {
-  border-image-source: url("../assets/home-artwork/singleplayer-panel.png");
-}
-.home-grid .battles-tile > .button {
-  background: url("../assets/home-artwork/singleplayer-button.png") center / 100% 100% no-repeat;
-  border: 0;
-  box-shadow: none;
-  color: #17172a;
+  border-image-source: url("../assets/home-artwork/battles-panel.png");
 }
 .battles-screen { min-height: 100vh; min-height: 100dvh; }
 .battles-placeholder {
