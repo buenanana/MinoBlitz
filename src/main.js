@@ -1399,7 +1399,7 @@ function renderLoadout(){
   for(let i=0;i<3;i++){
     const name=selectedPowerups[i], slot=document.createElement("button");
     slot.type="button"; slot.className="selected-slot"+(name?" filled":"");
-    if(name) slot.append(makePowerupIcon(name),document.createTextNode(name)); else slot.textContent="EMPTY";
+    if(name) slot.append(makePowerupIcon(name)); else slot.textContent="EMPTY";
     slot.addEventListener("click",()=>{if(name && !required.has(name)){selectedPowerups=selectedPowerups.filter(item=>item!==name);audio.playEffect("unequipPowerup");renderLoadout();}});
     slots.append(slot);
   }
